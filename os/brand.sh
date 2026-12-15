@@ -26,12 +26,15 @@ has() { command -v "$1" > /dev/null 2>&1; }
 
 divert() { # écarte un fichier de paquet, une seule fois
   [[ -e "$1" || -L "$1" ]] || return 0
-  [[ "$(dpkg-divert --listpackage "$1")" == LOCAL ]] || dpkg-divert --quiet --local --rename --divert "$1.itil-orig" --add "$1"
+  [[ "$(dpkg-divert --listpackage "$1")" != LOCAL ]] || return 0
+  cp -a "$1" "$1.itil-orig"
+  dpkg-divert --quiet --local --no-rename --divert "$1.itil-orig" --add "$1"
+  rm -f "$1" # /etc/os-release est un lien : sans cela, on écrirait dans /usr/lib
 }
 undivert() {
   [[ "$(dpkg-divert --listpackage "$1")" == LOCAL && "$(dpkg-divert --truename "$1")" == "$1.itil-orig" ]] || return 0
-  rm -f "$1"
-  dpkg-divert --quiet --local --rename --remove "$1"
+  dpkg-divert --quiet --local --no-rename --remove "$1"
+  mv -f "$1.itil-orig" "$1"
 }
 
 boot_space() { (( $(df -P -BM /boot | awk 'NR==2 {sub("M","",$4); print $4}') >= 150 )); }
@@ -88,8 +91,7 @@ install_splash() {
   install -m 644 "$HERE"/plymouth/*.{png,script,plymouth} "$SPLASH/"
   local key
   for key in boot shutdown reboot updates password; do install -m 644 "$HERE/plymouth/labels/$key.$UI.png" "$SPLASH/label-$key.png"; done
-  # Avec une alternative, dpkg sait revenir au thème précédent ; sinon Plymouth garde son propre réglage
-  if update-alternatives --query default.plymouth > /dev/null 2>&1; then
+  if ! has plymouth-set-default-theme; then # Ubuntu : alternative, qui retrouve seule le thème précédent
     update-alternatives --quiet --install /usr/share/plymouth/themes/default.plymouth default.plymouth "$SPLASH/itil.plymouth" 300
     update-alternatives --quiet --set default.plymouth "$SPLASH/itil.plymouth"
   else
@@ -213,7 +215,7 @@ uninstall_all() {
     [[ ! -d /run/systemd/system ]] || systemctl try-reload-or-restart ssh.service 2> /dev/null || true
   fi
   if [[ -d "$SPLASH" ]]; then
-    if update-alternatives --query default.plymouth > /dev/null 2>&1; then update-alternatives --quiet --remove default.plymouth "$SPLASH/itil.plymouth"
+    if ! has plymouth-set-default-theme; then update-alternatives --quiet --remove default.plymouth "$SPLASH/itil.plymouth"
     elif [[ -s "$STATE/plymouth-avant" ]]; then plymouth-set-default-theme "$(cat "$STATE/plymouth-avant")" || true; fi
     rm -rf "$SPLASH" /etc/initramfs-tools/conf.d/itil-splash
     update-initramfs -u > "$STATE/initramfs.log" 2>&1 || die "échec de update-initramfs, voir $STATE/initramfs.log"
