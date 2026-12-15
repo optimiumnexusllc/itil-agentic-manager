@@ -54,8 +54,8 @@ boot bios bios
 run 'echo "itil:$(head -c 9 /dev/urandom | base64)" | sudo chpasswd; sudo itil --motd > /dev/null; ! sudo grep -q "Première connexion" /etc/issue' && ok "mot de passe retiré de l'écran une fois changé" || ko "mot de passe encore affiché"
 run 'sudo journalctl -b | grep -i "ordering cycle"' && ko "cycle entre services" || ok "aucun cycle entre services"
 run '(. /etc/default/grub; for x in /etc/default/grub.d/*.cfg; do . "$x"; done; echo "$GRUB_DISTRIBUTOR") | grep -qx Ubuntu' && ok "répertoire EFI d'origine conservé pour les mises à jour de GRUB" || ko "GRUB_DISTRIBUTOR"
-run 'grep -q "theme=.*themes/itil" /boot/grub/grub.cfg && grep -q "menuentry .ITIL-AGENTIC-MANAGER" /boot/grub/grub.cfg' && ok "menu GRUB" || ko "menu GRUB"
-run 'lsinitramfs /boot/initrd.img' | grep -q themes/itil/itil.script && ok "écran de démarrage dans l'initramfs" || ko "splash absent de l'initramfs"
+run 'sudo grep -q "theme=.*themes/itil" /boot/grub/grub.cfg && sudo grep -q "menuentry .ITIL-AGENTIC-MANAGER" /boot/grub/grub.cfg' && ok "menu GRUB" || ko "menu GRUB"
+run 'sudo lsinitramfs /boot/initrd.img' | grep -q themes/itil/itil.script && ok "écran de démarrage dans l'initramfs" || ko "splash absent de l'initramfs"
 run 'findmnt -no SOURCE /; cat /proc/cmdline' | grep -q 'root=UUID=' && ok "disque désigné par son identifiant" || ko "racine mal désignée"
 run 'bash -lic itil' 2>&1 | head -1 > /dev/null; run 'cat /run/motd.dynamic' | grep -q 'Mémoire' && ok "tableau de bord à la connexion" || ko "tableau de bord"
 stop
@@ -66,7 +66,7 @@ stop
 
 boot bios avant-retrait
 run 'sudo /opt/itil-agentic-manager/os/brand.sh uninstall'
-run '! grep -q themes/itil /boot/grub/grub.cfg && grep -q ^NAME=.Ubuntu /etc/os-release && ! lsinitramfs /boot/initrd.img | grep -q themes/itil' && ok "habillage retiré, menu et initramfs compris" || ko "restes après le retrait"
+run '! sudo grep -q themes/itil /boot/grub/grub.cfg && grep -q ^NAME=.Ubuntu /etc/os-release && ! sudo lsinitramfs /boot/initrd.img | grep -q themes/itil' && ok "habillage retiré, menu et initramfs compris" || ko "restes après le retrait"
 stop
 boot bios retrait
 run 'sudo grep -q "Première connexion" /etc/issue' && ko "le premier démarrage a été rejoué" || ok "premier démarrage non rejoué"
