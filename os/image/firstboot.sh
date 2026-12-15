@@ -12,14 +12,18 @@ if growpart "$disk" "$(cat "/sys/class/block/${root##*/}/partition")"; then resi
 if [[ ! -f /var/lib/itil-os/compte.fait ]]; then
   # Aucun mot de passe commun à toutes les images : il est tiré au sort ici et affiché sur la console de la machine
   password="$(LC_ALL=C tr -dc 'a-hjkmnp-z2-9' < /dev/urandom | head -c 12)"
-  if [[ -n "$password" ]] && echo "itil:$password" | chpasswd && chage -d 0 itil; then
+  if [[ -n "$password" ]] && echo "itil:$password" | chpasswd; then
+    install -d /var/lib/itil-os
+    (umask 077; getent shadow itil | cut -d: -f2 | sha256sum > /var/lib/itil-os/acces-initial)
+    # Avec une clé SSH, un mot de passe expiré bloquerait la connexion par clé
+    [[ -s /home/itil/.ssh/authorized_keys ]] || chage -d 0 itil
     cat /etc/issue > /etc/issue.sans-acces
     if grep -q '^UI=en' /etc/itil-os.conf; then
-      printf '  First login: \e[1;97mitil\e[0m / \e[1;33m%s\e[0m (to be changed at once)\n\n' "$password" >> /etc/issue
+      printf '  First login: \e[1;97mitil\e[0m / \e[1;33m%s\e[0m (to be changed)\n\n' "$password" >> /etc/issue
     else
-      printf '  Première connexion : \e[1;97mitil\e[0m / \e[1;33m%s\e[0m (à changer aussitôt)\n\n' "$password" >> /etc/issue
+      printf '  Première connexion : \e[1;97mitil\e[0m / \e[1;33m%s\e[0m (à changer)\n\n' "$password" >> /etc/issue
     fi
-    install -d /var/lib/itil-os && touch /var/lib/itil-os/compte.fait
+    touch /var/lib/itil-os/compte.fait
     systemctl --no-block restart getty@tty1.service
   fi
 fi
