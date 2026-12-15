@@ -47,7 +47,7 @@ cleanup() {
   if mountpoint -q "$M"; then umount -R "$M" || umount -Rl "$M"; fi
   for device in "$EFI" "$ROOT" "$LOOP"; do [[ -z "$device" ]] || losetup -d "$device"; done
   # Rien n'est effacé tant qu'un montage subsiste
-  if ! mountpoint -q "$M"; then rm -f "$RAW" "$WORK/debootstrap.log" "$WORK/grub.cfg"; rmdir "$M" "$WORK"; fi
+  if ! mountpoint -q "$M"; then rm -f "$RAW" "$WORK/debootstrap.log" "$WORK/grub.cfg" "$WORK/grub-probe"; rmdir "$M" "$WORK"; fi
   exit "$rc"
 }
 trap cleanup EXIT
@@ -121,9 +121,6 @@ UNIT
   in_image systemctl enable --quiet itil-firstboot.service
 fi
 # Amorçage BIOS et UEFI sur le même disque
-# Sans udev (conteneur), GRUB ne trouverait pas l'identifiant du disque et écrirait un nom de boucle dans le menu
-by_uuid="$M/dev/disk/by-uuid/$(blkid -s UUID -o value "$ROOT")"
-if [[ ! -e "$by_uuid" ]]; then mkdir -p "${by_uuid%/*}"; ln -s "$ROOT" "$by_uuid"; else by_uuid=""; fi
 in_image grub-install --target=i386-pc --modules="part_gpt ext2" "$LOOP" > "$M/var/log/itil-grub.log" 2>&1 || { cat "$M/var/log/itil-grub.log"; exit 1; }
 # Chargeurs signés, pour Secure Boot : chemin qu'ils attendent (EFI/ubuntu) et chemin par défaut des cartes mères (EFI/BOOT)
 cp -r "$M/usr/lib/grub/x86_64-efi" "$M/boot/grub/"
@@ -138,9 +135,26 @@ for dir in BOOT ubuntu; do
 done
 rm -f "$WORK/grub.cfg"
 [[ -f "$M/etc/default/grub" ]] || cp "$M/usr/share/grub/default/grub" "$M/etc/default/grub"
+# La racine est montée par décalage, ce que grub-probe ne sait pas décrire : ses réponses sont fournies, puis le vrai outil reprend sa place
+cat > "$WORK/grub-probe" <<PROBE
+#!/bin/sh
+for arg; do case "\$arg" in --target=*) target="\${arg#*=}" ;; esac; done
+[ "\$1" != -t ] || target="\$2"
+case "\$target" in
+  device) echo /dev/disk/by-uuid/$(blkid -s UUID -o value "$ROOT") ;;
+  fs_uuid) echo $(blkid -s UUID -o value "$ROOT") ;;
+  fs) echo ext2 ;;
+  partmap) echo gpt ;;
+  *) ;;
+esac
+PROBE
+chmod 755 "$WORK/grub-probe"; mount --bind "$WORK/grub-probe" "$M/usr/sbin/grub-probe"
+mkdir -p "$M/dev/disk/by-uuid"; by_uuid="$M/dev/disk/by-uuid/$(blkid -s UUID -o value "$ROOT")"
+[[ ! -e "$by_uuid" ]] && ln -s "$ROOT" "$by_uuid" || by_uuid=""
 in_image update-grub >> "$M/var/log/itil-grub.log" 2>&1 || { tail -5 "$M/var/log/itil-grub.log"; exit 1; }
 in_image /opt/itil-agentic-manager/os/brand.sh install --lang "$UI"
 [[ -z "$by_uuid" ]] || rm -f "$by_uuid"
+umount "$M/usr/sbin/grub-probe"; rm -f "$WORK/grub-probe"
 
 echo "5/5 Nettoyage"
 # Chaque machine issue de l'image doit tirer ses propres identifiants et clés
