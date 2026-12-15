@@ -20,7 +20,7 @@ SetupWebPage::AddModule(
 			'enabled' => false,
 			'provider' => 'ollama',
 			'url' => 'http://ollama:11434',
-			'model' => 'qwen2.5:7b',
+			'model' => 'qwen3:4b',
 			'embed_model' => 'bge-m3',
 		],
 	]

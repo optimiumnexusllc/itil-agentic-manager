@@ -74,7 +74,7 @@ Le modèle par défaut, `qwen3:4b`, demande 8 Go de mémoire. Essai de la CI, qu
 | Modèle | Catégories justes | Durée pour les quatre tickets |
 |---|---|---|
 | `qwen2.5:1.5b` | 3 sur 4, le dernier laissé à une personne | 29 s |
-| `qwen3:4b` | 4 sur 4 | 66 s |
+| `qwen3:4b` | 4 sur 4 | 66 à 157 s selon la machine |
 | `qwen2.5:7b` | 4 sur 4 | 125 s |
 
 C'est un échantillon minuscule : il écarte un modèle trop faible, il ne garantit pas le résultat sur vos tickets. Les trois ajoutent parfois à une réponse des phrases absentes des sources. Avant de passer les réponses au demandeur en autonomie, suivez quelques semaines ce qu'il propose.
