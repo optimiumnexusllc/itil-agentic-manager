@@ -138,7 +138,7 @@ install_console() {
   if has setvtrgb; then
     cat > /etc/systemd/system/itil-console.service <<UNIT
 [Unit]
-Description=Couleurs de la console
+Description=Couleurs et taille de texte de la console
 After=setvtrgb.service console-setup.service plymouth-quit-wait.service
 Before=getty@tty1.service
 ConditionPathExists=/dev/tty0
@@ -146,7 +146,7 @@ ConditionPathExists=/dev/tty0
 [Service]
 Type=oneshot
 RemainAfterExit=yes
-ExecStart=$(command -v setvtrgb) $LIB/console/vtrgb
+ExecStart=$LIB/console/init.sh
 
 [Install]
 WantedBy=multi-user.target
@@ -187,6 +187,7 @@ install_all() {
   echo "Habillage du système"
   install -d -m 755 "$LIB/console" "$STATE"
   install -m 644 "$HERE"/console/{logo-256.ans,logo-16.ans,vtrgb} "$LIB/console/"
+  install -m 755 "$HERE/console/init.sh" "$LIB/console/"
   install -m 755 "$HERE/bin/itil" /usr/local/bin/itil
   printf '# Réglages de la commande itil, écrits par os/brand.sh\nDIR=%q\nUI=%s\nWITHOUT=%s\n' "$DIR" "$UI" "$WITHOUT" > /etc/itil-os.conf
   install_console

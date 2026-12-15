@@ -45,7 +45,7 @@ case "$state" in
 esac
 url="$(setting PUBLIC_URL)"
 ai="$(timeout 4 docker ps --filter "label=com.docker.compose.project.working_dir=$DIR" --filter label=com.docker.compose.service=ollama --format '{{.Status}}' 2> /dev/null | head -n 1)"
-if [[ -n "$ai" ]]; then ai="${G}●${N} $(setting AI_MODEL)"; else ai="${D}○${N} $(t 'arrêtée : itil ai on' 'off: itil ai on')"; fi
+if [[ -n "$ai" ]]; then ai="${G}●${N} $(setting AI_MODEL)"; else ai="${D}●${N} $(t 'arrêtée : itil ai on' 'off: itil ai on')"; fi
 
 # --- Sauvegarde ---
 last="$(find "$DIR/backups" -maxdepth 1 -name '*.tar.gz' -printf '%T@\n' 2> /dev/null | sort -n | tail -n 1)"
@@ -69,7 +69,7 @@ base="$(sed -n 's/^PRETTY_NAME="\(.*\)"$/\1/p' /usr/lib/os-release)"
 
 row() { printf '%s%-12s%s %s' "$D" "$1" "$N" "$2"; }
 lines=(
-  "" "$B$(sed -n 's/^NAME="\(.*\)"$/\1/p' /etc/os-release)$N"
+  "" "" "$B$(sed -n 's/^NAME="\(.*\)"$/\1/p' /etc/os-release)$N"
   "$D$(hostname)  $ip$N"
   ""
   "$(row "$(t Service Service)" "$service")"
@@ -83,8 +83,8 @@ lines=(
 mapfile -t logo < <(if [[ -n "$N" ]]; then cat "$LIB/console/logo-256.ans"; else sed 's/\x1b\[[0-9;]*m//g' "$LIB/console/logo-256.ans"; fi)
 echo
 for i in "${!lines[@]}"; do
-  art="${logo[$i]:-}"; [[ -n "$art" ]] || printf -v art '%22s' ''
-  printf '  %s   %s\n' "$art" "${lines[$i]}"
+  art="${logo[$i]:-}"; [[ -n "$art" ]] || printf -v art '%26s' ''
+  printf '  %s  %s\n' "$art" "${lines[$i]}"
 done
 echo
 [[ ! -f /run/reboot-required ]] || echo "  ${O}$(t 'Un redémarrage est nécessaire pour terminer des mises à jour : sudo reboot' 'A restart is needed to finish updates: sudo reboot')$N"

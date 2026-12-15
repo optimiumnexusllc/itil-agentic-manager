@@ -52,7 +52,7 @@ def grub():
     png((HERE / "assets/logo-inline-on-dark.svg").read_text(), 560).save(out / "logo.png")
     # Ligne choisie : fond plein et repère orange, découpés en neuf morceaux par GRUB
     sel = png(svg(60, 48, f'<rect width="60" height="48" rx="8" fill="{P["700"]}"/><rect x="0" y="9" width="5" height="30" rx="2.5" fill="{ACCENT}"/>'), 60)
-    xs, ys = (0, 12, 48, 60), (0, 10, 38, 48)
+    xs, ys = (0, 22, 48, 60), (0, 10, 38, 48)
     for j, v in enumerate("ncs"):
         for i, h in enumerate("wce"):
             part = {"nw": "nw", "nc": "n", "ne": "ne", "cw": "w", "cc": "c", "ce": "e", "sw": "sw", "sc": "s", "se": "se"}[v + h]
@@ -83,34 +83,24 @@ def plymouth():
 
 
 def console():
-    """Symbole en demi-blocs : deux points par caractère, en 256 et en 16 couleurs (console Linux)."""
-    size = 22
-    im = png(svg(250, 250, mark(125, 125, 92, P["400"], ACCENT, "#fff")), size * 8).resize((size, size), Image.LANCZOS)
+    """Symbole en blocs pleins, seuls dessins présents dans toutes les polices de console. Un point = deux caractères."""
+    size = 13
+    im = png(svg(250, 250, mark(125, 125, 98, P["400"], ACCENT, "#fff")), size * 16).resize((size, size), Image.BOX)
     rgb = lambda h: tuple(int(h[i:i + 2], 16) for i in (1, 3, 5))
-    palette = [(rgb(P["400"]), "36"), (rgb(ACCENT), "33"), ((255, 255, 255), "97")]
-
-    def pick(x, y):
-        r, g, b, a = im.getpixel((x, y))
-        return None if a < 118 else min(range(3), key=lambda k: sum((v - w) ** 2 for v, w in zip((r, g, b), palette[k][0])))
     cube = lambda c: 16 + sum(round(v / 51) * m for v, m in zip(c, (36, 6, 1)))
-    for name, fg, bg in (("logo-256", lambda k: f"38;5;{cube(palette[k][0])}", lambda k: f"48;5;{cube(palette[k][0])}"),
-                         ("logo-16", lambda k: palette[k][1], lambda k: {"36": "46", "33": "43", "97": "47"}[palette[k][1]])):
+    palette = [(rgb(P["400"]), "36"), (rgb(ACCENT), "33"), ((255, 255, 255), "1;97")]
+    for name in ("logo-256", "logo-16"):
         rows = []
-        for y in range(0, size, 2):
-            row = ""
+        for y in range(size):
+            row, last = "", None
             for x in range(size):
-                top, low = pick(x, y), pick(x, y + 1)
-                if top is None and low is None:
-                    row += " "
-                elif low is None:
-                    row += f"\033[{fg(top)}m▀\033[0m"
-                elif top is None:
-                    row += f"\033[{fg(low)}m▄\033[0m"
-                elif top == low:
-                    row += f"\033[{fg(top)}m█\033[0m"
-                else:
-                    row += f"\033[{fg(top)};{bg(low)}m▀\033[0m"
-            rows.append(row)
+                r, g, b, a = im.getpixel((x, y))
+                k = None if a < 120 else min(range(3), key=lambda k: sum((v - w) ** 2 for v, w in zip((r, g, b), palette[k][0])))
+                if k != last:
+                    row += "\033[0m" + ("" if k is None else f"\033[38;5;{cube(palette[k][0])}m" if name == "logo-256" else f"\033[{palette[k][1]}m")
+                    last = k
+                row += "  " if k is None else "██"
+            rows.append(row + "\033[0m")
         (OS / "console" / f"{name}.ans").write_text("\n".join(rows) + "\n")
     # Seize couleurs de la console virtuelle, au format de setvtrgb : rouges, verts puis bleus
     base = [P["950"], "#E0654F", "#5FB878", ACCENT, "#5B9BD5", "#C58AC9", P["400"], "#D5E3E4", "#51767C", "#FF8B77", "#8FDB9F", "#FFC979", "#8FC1EE", "#E3B2E6", P["300"], "#FFFFFF"]
