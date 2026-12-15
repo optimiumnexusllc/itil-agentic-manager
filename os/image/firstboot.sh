@@ -28,6 +28,7 @@ if [[ ! -f /var/lib/itil-os/compte.fait ]]; then
   fi
 fi
 
+[[ "${1:-}" != --system-only ]] || { touch "$DONE"; exit 0; }
 for _ in $(seq 60); do ip -4 route show default | grep -q . && break; sleep 2; done
 ip="$(ip -4 -o route get 1.1.1.1 2> /dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')"
 [[ -n "$ip" ]] || { echo "Pas de réseau : nouvel essai au prochain démarrage, ou « systemctl restart itil-firstboot »."; exit 1; }

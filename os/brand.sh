@@ -240,8 +240,8 @@ status() {
   [[ ",$WITHOUT," == *,shell,* ]] || check "invite de commandes" "[[ -f /etc/profile.d/itil.sh ]]"
   [[ ",$WITHOUT," == *,ssh,* ]] || check "bannière SSH" "[[ -f /etc/ssh/sshd_config.d/60-itil.conf ]]"
   if [[ ",$WITHOUT," != *,boot,* ]]; then
-    check "écran de démarrage" "[[ \$(readlink -f /usr/share/plymouth/themes/default.plymouth) == $SPLASH/itil.plymouth ]] || grep -qs '^Theme=itil' /etc/plymouth/plymouthd.conf"
-    check "menu de démarrage" "grep -qs themes/itil /boot/grub/grub.cfg"
+    [[ ! -d /etc/initramfs-tools ]] || check "écran de démarrage" "[[ \$(readlink -f /usr/share/plymouth/themes/default.plymouth) == $SPLASH/itil.plymouth ]] || grep -qs '^Theme=itil' /etc/plymouth/plymouthd.conf"
+    [[ ! -f /etc/default/grub ]] || check "menu de démarrage" "grep -qs themes/itil /boot/grub/grub.cfg"
   fi
   return "$ok"
 }

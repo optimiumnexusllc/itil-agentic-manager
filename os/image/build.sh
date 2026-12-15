@@ -105,11 +105,11 @@ if git -C "$REPO" rev-parse --is-inside-work-tree > /dev/null 2>&1; then
   git -c safe.directory="$REPO" clone -q --depth 1 "file://$REPO" "$M/opt/itil-agentic-manager"
   git -C "$M/opt/itil-agentic-manager" remote set-url origin https://github.com/optimiumnexusllc/itil-agentic-manager
 else rsync -a --exclude .env --exclude backups "$REPO/" "$M/opt/itil-agentic-manager/"; fi
-if [[ $APPLICATION == 1 ]]; then
-  install -m 755 "$HERE/firstboot.sh" "$M/usr/local/sbin/itil-firstboot"
-  cat > "$M/etc/systemd/system/itil-firstboot.service" <<'UNIT'
+mode=""; [[ $APPLICATION == 1 ]] || mode=" --system-only"
+install -m 755 "$HERE/firstboot.sh" "$M/usr/local/sbin/itil-firstboot"
+cat > "$M/etc/systemd/system/itil-firstboot.service" <<UNIT
 [Unit]
-Description=Installation d'ITIL-AGENTIC-MANAGER au premier démarrage
+Description=Premier démarrage d'ITIL-AGENTIC-MANAGER
 After=network-online.target docker.service
 Wants=network-online.target
 ConditionPathExists=!/var/lib/itil-os/firstboot.fait
@@ -117,13 +117,12 @@ ConditionPathExists=!/var/lib/itil-os/firstboot.fait
 [Service]
 # « exec » et non « oneshot » : l'installation dure plusieurs minutes, le démarrage ne l'attend pas
 Type=exec
-ExecStart=/usr/local/sbin/itil-firstboot
+ExecStart=/usr/local/sbin/itil-firstboot$mode
 
 [Install]
 WantedBy=multi-user.target
 UNIT
-  in_image systemctl enable --quiet itil-firstboot.service
-fi
+in_image systemctl enable --quiet itil-firstboot.service
 # Amorçage BIOS et UEFI sur le même disque
 in_image grub-install --target=i386-pc --modules="part_gpt ext2" "$LOOP" > "$M/var/log/itil-grub.log" 2>&1 || { cat "$M/var/log/itil-grub.log"; exit 1; }
 # Chargeurs signés, pour Secure Boot : chemin qu'ils attendent (EFI/ubuntu) et chemin par défaut des cartes mères (EFI/BOOT)
