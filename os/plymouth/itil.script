@@ -68,32 +68,33 @@ fun SystemUpdate(percent) {
 }
 Plymouth.SetSystemUpdateFunction(SystemUpdate);
 
-// Disque chiffré : la saisie remplace le libellé
+// Disque chiffré : la saisie remplace le libellé. Les éléments sont créés d'avance, invisibles
+BULLETS = 24;
+ask = Centered("label-password.png", cx, cy + 318, 4);
+entry = Centered("entry.png", cx, cy + 366, 4);
+bullet_image = Image("bullet.png");
+for (i = 0; i < BULLETS; i++) {
+    bullet[i] = Sprite(bullet_image);
+    bullet[i].SetPosition(cx - 196 + i * 16, cy + 359, 5);
+}
+
+fun ShowPassword(visible, count) {
+    label.SetOpacity(1 - visible);
+    ask.SetOpacity(visible);
+    entry.SetOpacity(visible);
+    for (i = 0; i < BULLETS; i++) {
+        if (visible && i < count) bullet[i].SetOpacity(1); else bullet[i].SetOpacity(0);
+    }
+}
+ShowPassword(0, 0);
+
 fun Password(prompt, count) {
-    if (!global.entry) {
-        global.entry = Centered("entry.png", cx, cy + 366, 4);
-        global.ask = Centered("label-password.png", cx, cy + 318, 4);
-    }
-    entry.SetOpacity(1);
-    ask.SetOpacity(1);
-    label.SetOpacity(0);
-    for (i = 0; i < 24; i++) {
-        if (!bullet[i]) {
-            global.bullet[i] = Sprite(Image("bullet.png"));
-            bullet[i].SetPosition(cx - 198 + i * 16, cy + 359, 5);
-        }
-        bullet[i].SetOpacity(i < count);
-    }
+    ShowPassword(1, count);
 }
 Plymouth.SetDisplayPasswordFunction(Password);
 
 fun Normal() {
-    label.SetOpacity(1);
-    if (global.entry) {
-        entry.SetOpacity(0);
-        ask.SetOpacity(0);
-        for (i = 0; i < 24; i++) if (bullet[i]) bullet[i].SetOpacity(0);
-    }
+    ShowPassword(0, 0);
 }
 Plymouth.SetDisplayNormalFunction(Normal);
 
