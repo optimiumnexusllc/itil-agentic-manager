@@ -5,6 +5,7 @@ source /opt/itil/deploy/lib.sh
 
 install -d -m 1775 -o root -g www-data "$APP"
 install -d -m 700 -o root -g root "$STATE"
+check_dirs
 install -d -m 750 -o www-data -g www-data "$APP"/{conf,data,log}
 load_settings
 db_client_file

@@ -7,5 +7,11 @@ defines=()
 [[ "$PUBLIC_URL" == https://* && "${BEHIND_PROXY:-0}" != 1 ]] && defines+=(-D Tls)
 [[ "${BEHIND_PROXY:-0}" == 1 ]] && defines+=(-D BehindProxy)
 [[ "${ALLOW_SETUP_WIZARD:-0}" == 1 ]] && defines+=(-D SetupWizard)
+[[ "$PUBLIC_URL" == https://* ]] && defines+=(-D SecureCookie)
+if [[ -z "${TRUSTED_PROXY:-}" ]]; then # par défaut : la passerelle Docker, seule source des connexions publiées
+  gw="$(awk '$2 == "00000000" {print $3; exit}' /proc/net/route)"
+  [[ -z "$gw" ]] || TRUSTED_PROXY="$((16#${gw:6:2})).$((16#${gw:4:2})).$((16#${gw:2:2})).$((16#${gw:0:2}))"
+fi
+export TRUSTED_PROXY="${TRUSTED_PROXY:-127.0.0.1}"
 export PUBLIC_ORIGIN="${PUBLIC_URL%/}"
 exec /usr/sbin/apache2 -D FOREGROUND "${defines[@]}"

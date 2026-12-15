@@ -47,6 +47,8 @@ for path in conf/production/config-itop.php .itil/ data/ log/setup.log setup/wiz
 done
 ok "chemins sensibles fermés"
 
+curl -sk -D - -o /dev/null "$URL/pages/UI.php" | grep -i '^set-cookie:.*secure' > /dev/null && ok "cookie de session réservé à HTTPS" || ko "cookie sans attribut Secure"
+
 echo "Tâches planifiées"
 for _ in $(seq 40); do
   runs="$(in_app mariadb -N -B itil -e 'SELECT COALESCE(SUM(total_exec_count),0) FROM priv_backgroundtask' 2>/dev/null || echo 0)"
@@ -73,6 +75,17 @@ tar -czf "$work/bad.tar.gz" -C "$work/bad" .
 ./itilctl restore "$work/bad.tar.gz" --yes > "$work/bad.log" 2>&1 && ko "une archive défectueuse est acceptée" || ok "archive refusée"
 grep 'état précédent a été rétabli' "$work/bad.log" > /dev/null && ok "retour arrière automatique" || { cat "$work/bad.log"; ko "pas de retour arrière"; }
 [[ "$(fixture check E2E-Temoin)" == present ]] && login "$password" && ok "service et données intacts" || ko "service ou données altérés"
+
+echo "Archives piégées"
+tar -xzf "$work/backup.tar.gz" -C "$work/bad"
+{ printf '%s\n' '\! touch /var/www/itil/.itil/PIEGE'; tar -xzOf "$work/backup.tar.gz" ./itop-dump.sql; } > "$work/bad/itop-dump.sql"
+head -1 "$work/bad/itop-dump.sql" | in_app mariadb && in_app rm /var/www/itil/.itil/PIEGE || ko "le piège devrait fonctionner sans protection"
+tar -czf "$work/bad.tar.gz" -C "$work/bad" .
+./itilctl restore "$work/bad.tar.gz" --yes > "$work/bad.log" 2>&1 || true
+in_app test ! -e /var/www/itil/.itil/PIEGE && ok "commande système dans un export neutralisée" || ko "commande exécutée"
+rm "$work/bad/config-itop.php"; ln -s /etc/shadow "$work/bad/config-itop.php"
+tar -czf "$work/bad.tar.gz" -C "$work/bad" .
+./itilctl restore "$work/bad.tar.gz" --yes > "$work/bad.log" 2>&1 && ko "lien symbolique accepté" || ok "lien symbolique refusé"
 
 echo "Restauration interrompue"
 last="$(in_app sh -c 'ls /var/www/itil/.itil/backups/pre-restore/*.tar.gz | tail -1' | tr -d '\r')"

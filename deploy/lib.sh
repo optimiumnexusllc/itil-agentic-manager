@@ -15,6 +15,14 @@ log() { echo "[itil] $(date '+%H:%M:%S') $*"; }
 die() { echo "[itil] ERREUR : $*" >&2; exit 1; }
 as_web() { runuser -u www-data -- "$@"; }
 
+# www-data possède ces répertoires : un lien symbolique à leur place ferait écrire root ailleurs
+check_dirs() {
+  local dir
+  for dir in conf conf/production data log extensions; do
+    [[ ! -L "$APP/$dir" ]] || die "$APP/$dir est un lien symbolique : instance altérée, arrêt par sécurité"
+  done
+}
+
 load_settings() {
   : "${PUBLIC_URL:=https://localhost}" "${APP_LANGUAGE:=FR FR}" "${TZ:=Europe/Paris}" "${ADMIN_USER:=admin}"
   : "${DB_HOST:=}" "${DB_NAME:=itil}" "${DB_USER:=itil}" "${DB_PASSWORD:=}" "${DB_PREFIX:=}" "${SAMPLE_DATA:=0}"
@@ -48,7 +56,11 @@ db_client_file() {
   local pwd="${DB_PASSWORD//\\/\\\\}"; pwd="${pwd//\"/\\\"}"
   { echo "[client]"; echo "host=${DB_HOST%%:*}"; [[ "$DB_HOST" == *:* ]] && echo "port=${DB_HOST##*:}"
     echo "user=$DB_USER"; echo "password=\"$pwd\""
-    if [[ "${DB_TLS:-0}" == 1 ]]; then echo "ssl"; [[ -n "${DB_TLS_CA:-}" ]] && echo "ssl-ca=$DB_TLS_CA"; fi
+    if [[ "${DB_TLS:-0}" == 1 ]]; then
+      echo "ssl"
+      if [[ -n "${DB_TLS_CA:-}" ]]; then echo "ssl-ca=$DB_TLS_CA"; echo "ssl-verify-server-cert"
+      else log "ATTENTION : DB_TLS sans DB_TLS_CA, l'identité du serveur de base n'est pas vérifiée" >&2; fi
+    fi
   } > "$DB_CNF"
 }
 db() { mariadb --defaults-extra-file="$DB_CNF" "$@"; }
@@ -57,8 +69,9 @@ db_tables() { db -N -B -e "SELECT COUNT(*) FROM information_schema.tables WHERE 
 
 run_setup() { # install|upgrade
   local mode="$1" response rc=0 args=()
-  response="$(mktemp)"; chown www-data "$response"; chmod 600 "$response"
+  response="$(mktemp)" # mode 600
   as_web env SETUP_MODE="$mode" php "$PHP_TOOLS/response.php" > "$response" || { rm -f "$response"; return 1; }
+  chown www-data "$response" # après l'écriture : le noyau interdit à root d'écrire dans /tmp sur le fichier d'un autre (fs.protected_regular)
   # Le fichier de réponses contient des mots de passe : supprimé quoi qu'il arrive
   [[ "$mode" == upgrade ]] && args+=(--use_itop_config)
   rm -f "$APP/data/.maintenance" "$APP/data/.readonly"
@@ -91,10 +104,11 @@ make_backup() { # chemin de l'archive .tar.gz (même format que les sauvegardes 
 fill_backup() {
   mariadb-dump --defaults-extra-file="$DB_CNF" --max-allowed-packet=1G --single-transaction --opt --default-character-set=utf8mb4 "$DB_NAME" > "$1/itop-dump.sql" || return 1
   tail -n 3 "$1/itop-dump.sql" | grep 'Dump completed' > /dev/null || { echo "Export de la base incomplet" >&2; return 1; }
-  cp "$CONFIG" "$1/config-itop.php" || return 1
-  if [[ -f "$APP/data/production.delta.xml" ]]; then cp "$APP/data/production.delta.xml" "$1/delta.xml" || return 1; fi
-  if [[ -d "$APP/data/production-modules" ]]; then cp -a "$APP/data/production-modules" "$1/production-modules" || return 1; fi
-  cp -a "$APP/extensions" "$1/extensions"
+  # Lecture avec les droits de www-data : un lien posé par lui ne donne accès à aucun fichier de root
+  as_web cat "$CONFIG" > "$1/config-itop.php" || return 1
+  if [[ -f "$APP/data/production.delta.xml" ]]; then as_web cat "$APP/data/production.delta.xml" > "$1/delta.xml" || return 1; fi
+  if [[ -d "$APP/data/production-modules" ]]; then as_web tar -C "$APP/data" -cf - production-modules | tar -xf - -C "$1" --no-same-owner || return 1; fi
+  as_web tar -C "$APP" -cf - extensions | tar -xf - -C "$1" --no-same-owner
 }
 
 pack_backup() {
@@ -111,18 +125,21 @@ apply_archive() { # remplace les données par celles de l'archive, puis reconstr
 }
 
 load_backup() {
+  [[ -z "$(find "$1" -maxdepth 1 -type l)" ]] || { echo "Archive refusée : lien symbolique à la racine" >&2; return 1; }
   db -e "DROP DATABASE IF EXISTS \`$DB_NAME\`; CREATE DATABASE \`$DB_NAME\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;" || return 1
-  db --max-allowed-packet=1G "$DB_NAME" < "$1/itop-dump.sql" || return 1
-  install -o www-data -g www-data -m 640 "$1/config-itop.php" "$CONFIG.new" && mv -f "$CONFIG.new" "$CONFIG" || return 1
-  rm -rf "$APP/data/production.delta.xml" "$APP/data/production-modules"
+  # --sandbox : interdit les commandes système (\!) que pourrait contenir un export
+  db --sandbox --max-allowed-packet=1G "$DB_NAME" < "$1/itop-dump.sql" || return 1
+  chown -R www-data:www-data "$1" || return 1
+  as_web install -m 640 "$1/config-itop.php" "$CONFIG.new" && as_web mv -f "$CONFIG.new" "$CONFIG" || return 1
+  as_web rm -rf "$APP/data/production.delta.xml" "$APP/data/production-modules"
   if [[ -f "$1/delta.xml" ]]; then
-    install -o www-data -g www-data -m 640 "$1/delta.xml" "$APP/data/production.delta.xml" || return 1
+    as_web install -m 640 "$1/delta.xml" "$APP/data/production.delta.xml" || return 1
   fi
   if [[ -d "$1/production-modules" ]]; then
-    rsync -a --chown=www-data:www-data "$1/production-modules/" "$APP/data/production-modules/" || return 1
+    as_web rsync -a "$1/production-modules/" "$APP/data/production-modules/" || return 1
   fi
   if [[ -d "$1/extensions" ]]; then # absent des sauvegardes natives d'iTop
-    rsync -a --delete --chown=www-data:www-data "$1/extensions/" "$APP/extensions/" || return 1
+    as_web rsync -a --delete --omit-dir-times --exclude='/.htaccess' --exclude='/web.config' --exclude='/readme.txt' "$1/extensions/" "$APP/extensions/" || return 1
   fi
   as_web php "$PHP_TOOLS/configure.php" && run_setup upgrade && configure
 }

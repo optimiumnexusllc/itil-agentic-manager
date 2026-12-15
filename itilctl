@@ -39,9 +39,9 @@ backup() {
   file="${1:-backups/itil-$(date +%Y%m%d-%H%M%S).tar.gz}"
   # shellcheck disable=SC2174 # un répertoire existant garde ses droits
   mkdir -p -m 700 "$(dirname "$file")"
-  docker exec "$id" itil-admin backup /tmp/itil-backup.tar.gz
-  docker cp -q "$id:/tmp/itil-backup.tar.gz" "$file"
-  docker exec "$id" rm -f /tmp/itil-backup.tar.gz
+  docker exec "$id" itil-admin backup /var/www/itil/.itil/export.tar.gz
+  docker cp -q "$id:/var/www/itil/.itil/export.tar.gz" "$file"
+  docker exec "$id" rm -f /var/www/itil/.itil/export.tar.gz
   chmod 600 "$file"
   gzip -t "$file" || die "Archive corrompue : $file"
   echo "Sauvegarde : $file"
@@ -73,9 +73,9 @@ case "${1:-help}" in
       [[ "$answer" == OUI ]] || die "Restauration annulée"
     fi
     id="$(container)"
-    docker cp -q "$file" "$id:/tmp/itil-restore.tar.gz"
-    rc=0; docker exec "$id" itil-admin restore /tmp/itil-restore.tar.gz || rc=$?
-    docker exec "$id" rm -f /tmp/itil-restore.tar.gz
+    docker cp -q "$file" "$id:/var/www/itil/.itil/import.tar.gz"
+    rc=0; docker exec "$id" itil-admin restore /var/www/itil/.itil/import.tar.gz || rc=$?
+    docker exec "$id" rm -f /var/www/itil/.itil/import.tar.gz
     [[ $rc -eq 0 ]] || exit "$rc"
     wait_healthy ;;
   update)
@@ -106,7 +106,8 @@ case "${1:-help}" in
   extension)
     dir="${2:-}"; [[ -d "$dir" ]] || die "Usage : ./itilctl extension <répertoire de l'extension>"
     id="$(container)"
-    docker cp -q "$(readlink -f "$dir")" "$id:/var/www/itil/extensions/"
+    dir="$(readlink -f "$dir")"
+    tar -C "$(dirname "$dir")" -cf - "$(basename "$dir")" | docker exec -i "$id" itil-admin extension
     docker exec "$id" itil-admin rebuild ;;
   rebuild) docker exec "$(container)" itil-admin rebuild ;;
   reset-password)

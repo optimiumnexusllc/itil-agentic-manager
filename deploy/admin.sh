@@ -23,6 +23,7 @@ case "${1:-}" in
     log "Sauvegarde de l'état actuel"
     was_running=0; svc status web | grep RUNNING > /dev/null && was_running=1
     svc stop web scheduler > /dev/null
+    check_dirs
     if ! auto_backup pre-restore; then
       [[ $was_running -eq 0 ]] || svc start web scheduler > /dev/null
       die "Sauvegarde de sécurité impossible, restauration annulée"
@@ -41,10 +42,14 @@ case "${1:-}" in
       die "Restauration échouée ; l'état précédent a été rétabli"
     fi
     ;;
+  extension) # archive tar lue sur l'entrée standard
+    as_web tar -xf - -C "$APP/extensions"
+    ;;
   rebuild)
     auto_backup pre-rebuild || die "Sauvegarde impossible, reconstruction annulée"
-    chown -R www-data:www-data "$APP/extensions"
     svc stop web scheduler > /dev/null
+    check_dirs
+    chown -R www-data:www-data "$APP/extensions"
     rm -f "$STAMP" # une reconstruction interrompue est reprise au prochain démarrage
     rc=0; run_setup upgrade && configure || rc=1
     svc start web scheduler > /dev/null
@@ -56,6 +61,6 @@ case "${1:-}" in
     as_web php "$PHP_TOOLS/reset-password.php" "$2"
     ;;
   *)
-    die "Commandes : backup, restore, rebuild, reset-password"
+    die "Commandes : backup, restore, extension, rebuild, reset-password"
     ;;
 esac

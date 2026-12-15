@@ -15,6 +15,7 @@ Options :
   --http-port N          port HTTP publié (défaut : 80)
   --https-port N         port HTTPS publié (défaut : 443)
   --behind-proxy         un proxy inverse termine TLS devant l'application
+                         (HTTP publié sur 127.0.0.1 seulement, modifiable dans .env)
   --demo                 charger les données de démonstration
   --language CODE        langue par défaut, par exemple "EN US" (défaut : "FR FR")
   --install-docker       installer Docker s'il est absent (script officiel get.docker.com)
@@ -85,11 +86,12 @@ cd "$DIR"
 if [[ -f .env ]]; then
   echo "Configuration existante conservée : $DIR/.env (les options de cette commande sont ignorées)"
 else
+  BIND=""; [[ "$PROXY" == 0 ]] || BIND="127.0.0.1:" # derrière un proxy, pas de HTTP clair sur le réseau
   random() { od -An -N"$1" -tx1 /dev/urandom | tr -d ' \n'; }
   (
     umask 077
     sed -e "s|^PUBLIC_URL=.*|PUBLIC_URL=$URL|" \
-        -e "s|^HTTP_PORT=.*|HTTP_PORT=$HTTP_PORT|" -e "s|^HTTPS_PORT=.*|HTTPS_PORT=$HTTPS_PORT|" \
+        -e "s|^HTTP_PORT=.*|HTTP_PORT=$BIND$HTTP_PORT|" -e "s|^HTTPS_PORT=.*|HTTPS_PORT=$HTTPS_PORT|" \
         -e "s|^BEHIND_PROXY=.*|BEHIND_PROXY=$PROXY|" -e "s|^SAMPLE_DATA=.*|SAMPLE_DATA=$SAMPLE|" \
         -e "s|^APP_LANGUAGE=.*|APP_LANGUAGE=$LANGUAGE|" \
         -e "s|^ADMIN_PASSWORD=.*|ADMIN_PASSWORD=Adm-$(random 10)|" \
