@@ -12,6 +12,11 @@
           <description>All the base objects that are mandatory in the ITIL-AGENTIC-MANAGER CMDB: Organizations, Locations, Teams, Persons, etc.</description>
           <modules type="array">
             <module>authent-token</module>
+            <module>itil-ai-agents</module>
+            <module>itil-directory</module>
+            <module>itil-expiry</module>
+            <module>itil-suite-base</module>
+            <module>itil-white-label</module>
             <module>combodo-backoffice-darkmoon-theme</module>
             <module>combodo-backoffice-fullmoon-high-contrast-theme</module>
             <module>combodo-backoffice-fullmoon-protanopia-deuteranopia-theme</module>

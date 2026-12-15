@@ -3,11 +3,23 @@
   "slug": "itil-agentic-manager",
   "repository": "https://github.com/optimiumnexusllc/itil-agentic-manager",
   "documentation": "https://github.com/optimiumnexusllc/itil-agentic-manager#readme",
-  "upstream": { "name": "iTop", "publisher": "Combodo", "version": "3.3.0-1" },
+  "upstream": {
+    "name": "iTop",
+    "publisher": "Combodo",
+    "version": "3.3.0-1"
+  },
   "palette": {
-    "100": "#EFFAF9", "200": "#CDEFEC", "300": "#9EDDD8", "400": "#5CC0BA", "500": "#1FA29C",
-    "600": "#0F7F7F", "700": "#0E686B", "800": "#0D5257", "900": "#0D4046", "950": "#0A2C32"
+    "100": "#EFFAF9",
+    "200": "#CDEFEC",
+    "300": "#9EDDD8",
+    "400": "#5CC0BA",
+    "500": "#1FA29C",
+    "600": "#0F7F7F",
+    "700": "#0E686B",
+    "800": "#0D5257",
+    "900": "#0D4046",
+    "950": "#0A2C32"
   },
   "ink": "#102A30",
-  "accent": "#F2B134"
+  "accent": "#F4A63A"
 }

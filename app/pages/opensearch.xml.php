@@ -28,8 +28,8 @@ $sPNGFullUrl = utils::GetAbsoluteUrlAppRoot().'images/itop-logo-square-64.png';
 header('Content-type: text/xml');
 ?>
 <OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/" xmlns:moz="http://www.mozilla.org/2006/browser/search/">
-<ShortName>ITIL-AGENTIC-MANAGER</ShortName>
-<Description>Search in ITIL-AGENTIC-MANAGER</Description>
+<ShortName><?php echo utils::EscapeHtml(ITOP_APPLICATION); ?></ShortName>
+<Description>Search in <?php echo utils::EscapeHtml(ITOP_APPLICATION); ?></Description>
 <InputEncoding>UTF-8</InputEncoding>
 <Url type="text/html" method="get" template="<?php echo $sFullUrl;?>?text={searchTerms}&amp;operation=full_text"/>
 <moz:SearchForm><?php echo $sFullUrl;?></moz:SearchForm>

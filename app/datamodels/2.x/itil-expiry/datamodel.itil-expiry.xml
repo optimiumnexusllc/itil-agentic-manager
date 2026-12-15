@@ -1,0 +1,538 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<itop_design xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="3.3">
+  <classes>
+    <class id="ExpiryRule" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_expiry_rule</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="name"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-time-limit.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="name"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="name" xsi:type="AttributeString">
+          <sql>name</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="status" xsi:type="AttributeEnum">
+          <values>
+            <value id="active"><code>active</code></value>
+            <value id="inactive"><code>inactive</code></value>
+          </values>
+          <sql>status</sql>
+          <default_value>active</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <display_style>list</display_style>
+        </field>
+        <field id="scope_oql" xsi:type="AttributeText">
+          <sql>scope_oql</sql>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="date_attcode" xsi:type="AttributeString">
+          <sql>date_attcode</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="milestones" xsi:type="AttributeString">
+          <sql>milestones</sql>
+          <default_value>90,60,30,15,7,1,0</default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="overdue_every" xsi:type="AttributeInteger">
+          <sql>overdue_every</sql>
+          <default_value>7</default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="overdue_limit" xsi:type="AttributeInteger">
+          <sql>overdue_limit</sql>
+          <default_value>60</default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="mode" xsi:type="AttributeEnum">
+          <values>
+            <value id="digest"><code>digest</code></value>
+            <value id="individual"><code>individual</code></value>
+          </values>
+          <sql>mode</sql>
+          <default_value>digest</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <display_style>list</display_style>
+        </field>
+        <field id="notify_linked" xsi:type="AttributeEnum">
+          <values>
+            <value id="yes"><code>yes</code></value>
+            <value id="no"><code>no</code></value>
+          </values>
+          <sql>notify_linked</sql>
+          <default_value>yes</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <display_style>list</display_style>
+        </field>
+        <field id="contacts_oql" xsi:type="AttributeText">
+          <sql>contacts_oql</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="emails" xsi:type="AttributeText">
+          <sql>emails</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="escalation_days" xsi:type="AttributeInteger">
+          <sql>escalation_days</sql>
+          <default_value>7</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="escalation_emails" xsi:type="AttributeText">
+          <sql>escalation_emails</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="subject" xsi:type="AttributeString">
+          <sql>subject</sql>
+          <default_value>$class$ : $object$ expire le $date$</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="body" xsi:type="AttributeText">
+          <sql>body</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="ticket_days" xsi:type="AttributeInteger">
+          <sql>ticket_days</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="ticket_caller_id" xsi:type="AttributeExternalKey">
+          <sql>ticket_caller_id</sql>
+          <target_class>Person</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:ExpiryRule:what">
+                  <rank>10</rank>
+                  <items>
+                    <item id="name"><rank>10</rank></item>
+                    <item id="status"><rank>20</rank></item>
+                    <item id="scope_oql"><rank>30</rank></item>
+                    <item id="date_attcode"><rank>40</rank></item>
+                  </items>
+                </item>
+                <item id="fieldset:ExpiryRule:when">
+                  <rank>20</rank>
+                  <items>
+                    <item id="milestones"><rank>10</rank></item>
+                    <item id="overdue_every"><rank>20</rank></item>
+                    <item id="overdue_limit"><rank>30</rank></item>
+                    <item id="mode"><rank>40</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+            <item id="col:col2">
+              <rank>20</rank>
+              <items>
+                <item id="fieldset:ExpiryRule:who">
+                  <rank>10</rank>
+                  <items>
+                    <item id="notify_linked"><rank>10</rank></item>
+                    <item id="contacts_oql"><rank>20</rank></item>
+                    <item id="emails"><rank>30</rank></item>
+                    <item id="escalation_days"><rank>40</rank></item>
+                    <item id="escalation_emails"><rank>50</rank></item>
+                  </items>
+                </item>
+                <item id="fieldset:ExpiryRule:message">
+                  <rank>20</rank>
+                  <items>
+                    <item id="subject"><rank>10</rank></item>
+                    <item id="body"><rank>20</rank></item>
+                  </items>
+                </item>
+                <item id="fieldset:ExpiryRule:ticket">
+                  <rank>30</rank>
+                  <items>
+                    <item id="ticket_days"><rank>10</rank></item>
+                    <item id="ticket_caller_id"><rank>20</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="name"><rank>10</rank></item>
+            <item id="status"><rank>20</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="status"><rank>10</rank></item>
+            <item id="date_attcode"><rank>20</rank></item>
+            <item id="milestones"><rank>30</rank></item>
+            <item id="mode"><rank>40</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+    <class id="ExpiryNotification" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_expiry_notification</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="object_name"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-mailing.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="object_name"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="rule_id" xsi:type="AttributeExternalKey">
+          <sql>rule_id</sql>
+          <target_class>ExpiryRule</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="object_class" xsi:type="AttributeString">
+          <sql>object_class</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="object_key" xsi:type="AttributeInteger">
+          <sql>object_key</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="object_name" xsi:type="AttributeString">
+          <sql>object_name</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="expiry_date" xsi:type="AttributeDate">
+          <sql>expiry_date</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="milestone" xsi:type="AttributeInteger">
+          <sql>milestone</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="status" xsi:type="AttributeEnum">
+          <values>
+            <value id="sent"><code>sent</code></value>
+            <value id="failed"><code>failed</code></value>
+            <value id="acknowledged"><code>acknowledged</code></value>
+          </values>
+          <sql>status</sql>
+          <default_value>sent</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <display_style>list</display_style>
+        </field>
+        <field id="recipients" xsi:type="AttributeText">
+          <sql>recipients</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="error" xsi:type="AttributeText">
+          <sql>error</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="attempts" xsi:type="AttributeInteger">
+          <sql>attempts</sql>
+          <default_value>1</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="sent_at" xsi:type="AttributeDateTime">
+          <sql>sent_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="ticket_ref" xsi:type="AttributeString">
+          <sql>ticket_ref</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="comment" xsi:type="AttributeString">
+          <sql>comment</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:ExpiryNotification:object">
+                  <rank>10</rank>
+                  <items>
+                    <item id="object_name"><rank>10</rank></item>
+                    <item id="object_class"><rank>20</rank></item>
+                    <item id="expiry_date"><rank>30</rank></item>
+                    <item id="milestone"><rank>40</rank></item>
+                    <item id="rule_id"><rank>50</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+            <item id="col:col2">
+              <rank>20</rank>
+              <items>
+                <item id="fieldset:ExpiryNotification:delivery">
+                  <rank>10</rank>
+                  <items>
+                    <item id="status"><rank>10</rank></item>
+                    <item id="sent_at"><rank>20</rank></item>
+                    <item id="recipients"><rank>30</rank></item>
+                    <item id="attempts"><rank>40</rank></item>
+                    <item id="error"><rank>50</rank></item>
+                    <item id="ticket_ref"><rank>60</rank></item>
+                    <item id="comment"><rank>70</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="object_name"><rank>10</rank></item>
+            <item id="status"><rank>20</rank></item>
+            <item id="rule_id"><rank>30</rank></item>
+            <item id="sent_at"><rank>40</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="object_class"><rank>10</rank></item>
+            <item id="expiry_date"><rank>20</rank></item>
+            <item id="milestone"><rank>30</rank></item>
+            <item id="status"><rank>40</rank></item>
+            <item id="sent_at"><rank>50</rank></item>
+            <item id="recipients"><rank>60</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+    <class id="TrackedExpiry" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>bizmodel,searchable</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_tracked_expiry</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="name"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-calendar.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="name"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="name" xsi:type="AttributeString">
+          <sql>name</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="org_id" xsi:type="AttributeExternalKey">
+          <sql>org_id</sql>
+          <target_class>Organization</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="type" xsi:type="AttributeEnum">
+          <values>
+            <value id="certificate"><code>certificate</code></value>
+            <value id="domain"><code>domain</code></value>
+            <value id="subscription"><code>subscription</code></value>
+            <value id="insurance"><code>insurance</code></value>
+            <value id="accreditation"><code>accreditation</code></value>
+            <value id="other"><code>other</code></value>
+          </values>
+          <sql>type</sql>
+          <default_value>certificate</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <display_style>list</display_style>
+        </field>
+        <field id="endpoint" xsi:type="AttributeString">
+          <sql>endpoint</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="issuer" xsi:type="AttributeString">
+          <sql>issuer</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="end_date" xsi:type="AttributeDate">
+          <sql>end_date</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="owner_id" xsi:type="AttributeExternalKey">
+          <sql>owner_id</sql>
+          <target_class>Contact</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="last_check" xsi:type="AttributeDateTime">
+          <sql>last_check</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="check_status" xsi:type="AttributeString">
+          <sql>check_status</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="description" xsi:type="AttributeText">
+          <sql>description</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:ExpiryTracked:main">
+                  <rank>10</rank>
+                  <items>
+                    <item id="name"><rank>10</rank></item>
+                    <item id="org_id"><rank>20</rank></item>
+                    <item id="type"><rank>30</rank></item>
+                    <item id="end_date"><rank>40</rank></item>
+                    <item id="owner_id"><rank>50</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+            <item id="col:col2">
+              <rank>20</rank>
+              <items>
+                <item id="fieldset:ExpiryTracked:check">
+                  <rank>10</rank>
+                  <items>
+                    <item id="endpoint"><rank>10</rank></item>
+                    <item id="issuer"><rank>20</rank></item>
+                    <item id="last_check"><rank>30</rank></item>
+                    <item id="check_status"><rank>40</rank></item>
+                  </items>
+                </item>
+                <item id="fieldset:ExpiryTracked:more">
+                  <rank>20</rank>
+                  <items>
+                    <item id="description"><rank>10</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="name"><rank>10</rank></item>
+            <item id="org_id"><rank>20</rank></item>
+            <item id="type"><rank>30</rank></item>
+            <item id="end_date"><rank>40</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="type"><rank>10</rank></item>
+            <item id="org_id"><rank>20</rank></item>
+            <item id="end_date"><rank>30</rank></item>
+            <item id="owner_id"><rank>40</rank></item>
+            <item id="check_status"><rank>50</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+  </classes>
+  <user_rights>
+    <groups>
+      <group id="Configuration" _delta="must_exist">
+        <classes>
+          <class id="TrackedExpiry" _delta="define"/>
+        </classes>
+      </group>
+    </groups>
+  </user_rights>
+  <menus>
+    <menu id="ItilExpiry" xsi:type="WebPageMenuNode" _delta="define">
+      <rank>30</rank>
+      <parent>ServiceManagement</parent>
+      <url>index.php</url>
+    </menu>
+    <menu id="ItilTrackedExpiry" xsi:type="OQLMenuNode" _delta="define">
+      <rank>31</rank>
+      <parent>ServiceManagement</parent>
+      <oql><![CDATA[SELECT TrackedExpiry]]></oql>
+      <do_search>1</do_search>
+      <enable_class>TrackedExpiry</enable_class>
+      <enable_action>UR_ACTION_MODIFY</enable_action>
+    </menu>
+    <menu id="ItilExpiryRule" xsi:type="OQLMenuNode" _delta="define">
+      <rank>60</rank>
+      <parent>ConfigurationTools</parent>
+      <oql><![CDATA[SELECT ExpiryRule]]></oql>
+      <do_search>1</do_search>
+      <enable_class>ExpiryRule</enable_class>
+      <enable_action>UR_ACTION_MODIFY</enable_action>
+    </menu>
+    <menu id="ItilExpiryNotification" xsi:type="OQLMenuNode" _delta="define">
+      <rank>61</rank>
+      <parent>ConfigurationTools</parent>
+      <oql><![CDATA[SELECT ExpiryNotification]]></oql>
+      <do_search>1</do_search>
+      <enable_class>ExpiryNotification</enable_class>
+      <enable_action>UR_ACTION_MODIFY</enable_action>
+    </menu>
+  </menus>
+</itop_design>

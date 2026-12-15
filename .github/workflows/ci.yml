@@ -19,7 +19,11 @@ jobs:
       - name: Scripts shell
         run: shellcheck -x -e SC1091,SC2034,SC2015 install.sh itilctl deploy/*.sh tests/*.sh tools/rebrand/*.sh
       - name: Syntaxe PHP
-        run: find deploy/php tools tests app/application app/core app/setup app/sources app/pages app/dictionaries -name '*.php' -print0 | xargs -0 -n 50 -P 4 sh -c 'for f; do php -l "$f" > /dev/null || exit 255; done' _
+        run: find deploy/php tools tests app/application app/core app/setup app/sources app/pages app/dictionaries suite/modules -name '*.php' -print0 | xargs -0 -n 50 -P 4 sh -c 'for f; do php -l "$f" > /dev/null || exit 255; done' _
+      - name: Syntaxe JavaScript et Python
+        run: |
+          for f in suite/modules/*/assets/*.js; do node --check "$f"; done
+          python3 -m py_compile tests/*.py branding/*.py
       - name: Marque et manifeste
         run: php tools/rebrand/verify.php app
 
@@ -29,7 +33,17 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
+      - name: Annuaire de test
+        run: sudo apt-get update -q && sudo apt-get install -y -q slapd ldap-utils && sudo systemctl disable --now slapd && { sudo aa-complain /usr/sbin/slapd || sudo ln -sf /etc/apparmor.d/usr.sbin.slapd /etc/apparmor.d/disable/ && sudo apparmor_parser -R /etc/apparmor.d/usr.sbin.slapd || true; }
       - run: sudo E2E_INSTALL_ARGS=--build tests/e2e.sh
+
+  ia:
+    name: Agents avec un vrai modèle local
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - run: sudo E2E_INSTALL_ARGS=--build tests/ai_real.sh
 
   publication:
     name: Image ghcr.io

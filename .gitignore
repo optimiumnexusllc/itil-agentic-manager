@@ -4,3 +4,4 @@
 /backups/
 /certs/*
 !/certs/.gitkeep
+__pycache__/

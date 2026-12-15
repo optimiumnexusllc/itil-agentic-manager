@@ -34,7 +34,8 @@ $aSettings = [
 ];
 foreach ($aSettings as $sKey => $value) {
 	if ($value !== null) {
-		$oConfig->Set($sKey, $value);
+		// Sans origine déclarée, iTop n'écrit pas dans le fichier certaines clés (SMTP, TLS de la base)
+		$oConfig->Set($sKey, $value, 'environment');
 	}
 }
 // Une configuration importée d'un iTop existant porte encore ses valeurs par défaut d'origine
@@ -59,6 +60,15 @@ if ($fnEnv('AI_ENGINE') !== null) {
 			'url' => $fnEnv('AI_URL'), 'api_key' => $fnEnv('AI_API_KEY'), 'model' => $fnEnv('AI_MODEL'),
 		], static fn ($v) => $v !== null),
 	];
+	// Les agents IA utilisent le même moteur, sauf réglage fait depuis leur page
+	$aAgents = (array) ($oConfig->GetModuleSetting('itil-ai-agents', 'env', []));
+	$aWanted = array_filter(['provider' => $fnEnv('AI_ENGINE') === 'OllamaAI' ? 'ollama' : 'openai', 'url' => $fnEnv('AI_URL'), 'api_key' => $fnEnv('AI_API_KEY'), 'model' => $fnEnv('AI_MODEL'), 'embed_model' => $fnEnv('AI_EMBED_MODEL')], static fn ($v) => $v !== null);
+	if ($aAgents !== $aWanted && in_array($fnEnv('AI_ENGINE'), ['OllamaAI', 'OpenAI'], true)) {
+		$aModules['itil-ai-agents'] = $aWanted + ['env' => $aWanted];
+	}
+	if ($fnEnv('AI_AGENTS') === '1' && $oConfig->GetModuleSetting('itil-ai-agents', 'since', '') === '') {
+		$aModules['itil-ai-agents'] = ($aModules['itil-ai-agents'] ?? []) + ['enabled' => true, 'since' => date('Y-m-d H:i:s')];
+	}
 }
 foreach ($aModules as $sModule => $aProperties) {
 	foreach ($aProperties as $sProperty => $value) {

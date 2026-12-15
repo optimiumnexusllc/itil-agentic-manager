@@ -1,0 +1,98 @@
+<?php
+
+/** Jeu de données et actions internes des tests de la suite. Usage : php suite-fixture.php <action> [arguments] ; répond en JSON. */
+
+declare(strict_types=1);
+
+require_once '/opt/itil/deploy/php/account.php';
+
+$oAdmin = (new DBObjectSet(DBObjectSearch::FromOQL("SELECT UserLocal WHERE login = 'svc-scheduler'")))->Fetch();
+UserRights::Login($oAdmin->Get('login'));
+CMDBObject::SetTrackInfo('Tests de la suite');
+$fnNew = static function (string $sClass, array $aValues): int {
+	$o = MetaModel::NewObject($sClass, $aValues);
+
+	return (int) $o->DBInsert();
+};
+$fnOne = static fn (string $sOql, array $a = []) => (new DBObjectSet(DBObjectSearch::FromOQL($sOql), [], $a))->Fetch();
+$fnTicket = static function (string $sTitle, string $sDescription, string $sClass = 'UserRequest', string $sCaller = 'ana@suite.test') use ($fnNew, $fnOne): int {
+	$oCaller = $fnOne('SELECT Person WHERE email = :e', ['e' => $sCaller]);
+
+	return $fnNew($sClass, ['org_id' => $oCaller->Get('org_id'), 'caller_id' => $oCaller->GetKey(), 'title' => $sTitle, 'description' => $sDescription]);
+};
+[, $sAction] = $argv;
+$a = array_slice($argv, 2);
+$out = null;
+switch ($sAction) {
+	case 'setup':
+		$iModel = $fnNew('DeliveryModel', ['name' => 'Support suite', 'org_id' => 1]);
+		$iOrg = $fnNew('Organization', ['name' => 'Suite SA', 'code' => 'SUITE', 'deliverymodel_id' => $iModel]);
+		$fnNew('Person', ['name' => 'Diaz', 'first_name' => 'Ana', 'email' => 'ana@suite.test', 'org_id' => $iOrg]);
+		$iTeam = $fnNew('Team', ['name' => 'Messagerie', 'org_id' => $iOrg]);
+		$iTech = $fnNew('Person', ['name' => 'Roy', 'first_name' => 'Tom', 'email' => 'tom@suite.test', 'org_id' => $iOrg]);
+		$fnNew('lnkPersonToTeam', ['team_id' => $iTeam, 'person_id' => $iTech]);
+		$fnNew('lnkDeliveryModelToContact', ['deliverymodel_id' => $iModel, 'contact_id' => $iTeam]);
+		$oProfile = $fnOne("SELECT URP_Profiles WHERE name = 'Support Agent'");
+		$oUser = MetaModel::NewObject('UserLocal', ['login' => 'tom', 'password' => 'Tom-Pass-2026!', 'language' => 'FR FR', 'contactid' => $iTech]);
+		$oLinks = new ormLinkSet('UserLocal', 'profile_list', DBObjectSet::FromScratch('URP_UserProfile'));
+		$oLinks->AddItem(MetaModel::NewObject('URP_UserProfile', ['profileid' => $oProfile->GetKey(), 'reason' => 'test']));
+		$oUser->Set('profile_list', $oLinks);
+		$oUser->DBInsert();
+		$iFamily = $fnNew('ServiceFamily', ['name' => 'Bureautique']);
+		$iService = $fnNew('Service', ['name' => 'Courriel', 'org_id' => $iOrg, 'servicefamily_id' => $iFamily, 'status' => 'production']);
+		foreach (['Boîte de messagerie pleine' => 'service_request', 'Panne du serveur de messagerie' => 'incident', 'Création de liste de diffusion' => 'service_request'] as $sName => $sType) {
+			$fnNew('ServiceSubcategory', ['name' => $sName, 'service_id' => $iService, 'request_type' => $sType, 'status' => 'production']);
+		}
+		$iContract = $fnNew('CustomerContract', ['name' => 'Contrat suite', 'org_id' => $iOrg, 'provider_id' => $iOrg, 'end_date' => date('Y-m-d', strtotime('+28 days'))]);
+		$fnNew('lnkCustomerContractToService', ['customercontract_id' => $iContract, 'service_id' => $iService]);
+		$fnNew('lnkContactToContract', ['contract_id' => $iContract, 'contact_id' => $iTech]);
+		$fnNew('FAQ', ['title' => 'Boîte de messagerie pleine', 'summary' => 'Ma boîte de messagerie est pleine', 'description' => '<p>Boîte pleine, je ne reçois plus rien : archiver la messagerie.</p>', 'category_id' => $fnNew('FAQCategory', ['name' => 'Courriel'])]);
+		$out = ['org' => $iOrg, 'contract' => $iContract, 'service' => $iService];
+		break;
+	case 'tracked':
+		$out = $fnNew('TrackedExpiry', ['name' => $a[0], 'org_id' => (int) $a[1], 'type' => $a[2], 'end_date' => $a[3] !== '' ? date('Y-m-d', strtotime($a[3])) : null, 'endpoint' => $a[4] ?? '', 'owner_id' => $fnOne("SELECT Person WHERE email = 'tom@suite.test'")->GetKey()]);
+		break;
+	case 'ticket':
+		$out = $fnTicket(...$a);
+		break;
+	case 'set':
+		$o = MetaModel::GetObject($a[0], (int) $a[1]);
+		$o->Set($a[2], str_starts_with($a[3], '@') ? date('Y-m-d', strtotime(substr($a[3], 1))) : $a[3]);
+		$o->DBWrite();
+		break;
+	case 'get':
+		$o = MetaModel::GetObject($a[0], (int) $a[1]);
+		foreach (array_slice($a, 2) as $sAtt) {
+			$value = $o->Get($sAtt);
+			$out[$sAtt] = $value instanceof ormCaseLog ? $value->GetText() : $value;
+		}
+		break;
+	case 'deadline':
+		// Attribut calculé d'après les engagements de service : on force sa valeur en base
+		CMDBSource::Query("UPDATE `ticket_incident` SET `ttr_100_deadline` = '".date('Y-m-d H:i:s', time() + 1800)."' WHERE id = ".(int) $a[0]);
+		break;
+	case 'user':
+		$o = $fnOne('SELECT User WHERE login = :l', ['l' => $a[0]]);
+		$out = $o === null ? null : ['id' => (int) $o->GetKey(), 'contact' => (int) $o->Get('contactid'), 'class' => get_class($o), 'status' => $o->Get('status'), 'email' => $o->Get('email'), 'profiles' => $o->Get('profile_list')->GetColumnAsArray('profile', false)];
+		break;
+	case 'credentials':
+		$out = UserRights::CheckCredentials($a[0], $a[1]);
+		break;
+	case 'process':
+		$out = (new $a[0]())->Process(time() + (int) ($a[1] ?? 120));
+		break;
+	case 'ask':
+		$out = ItilSuite\AI\AgentRunner::Answer($a[0]);
+		break;
+	case 'actions':
+		$oSet = new DBObjectSet(DBObjectSearch::FromOQL('SELECT AIAction WHERE object_key = :k AND object_class = :c'), ['id' => true], ['k' => (int) $a[0], 'c' => $a[1] ?? 'UserRequest']);
+		$out = [];
+		while ($o = $oSet->Fetch()) {
+			$out[$o->Get('agent')] = ['id' => (int) $o->GetKey(), 'status' => $o->Get('status'), 'confidence' => (int) $o->Get('confidence'), 'reason' => $o->Get('reason'), 'proposal' => json_decode((string) $o->Get('proposal'), true)];
+		}
+		break;
+	default:
+		fwrite(STDERR, "Action inconnue\n");
+		exit(2);
+}
+echo json_encode($out, JSON_UNESCAPED_UNICODE), "\n";

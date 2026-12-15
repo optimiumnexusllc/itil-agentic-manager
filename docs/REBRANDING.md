@@ -5,7 +5,9 @@
 ## Ce qui change
 
 - Le nom, dans toutes les langues : interface, portail, assistant d'installation, e-mails, exports, messages d'erreur et outils en ligne de commande.
-- Les logos, les icônes, le favicon et la couleur principale (console, portail, connexion, assistant).
+- Les images : logos, favicon, icônes de classes et de modules, avatars, illustrations, fonds du portail (plus de 300 fichiers, générés par les scripts de `branding/`).
+- La couleur principale et la police (console, portail, connexion, assistant), lues dans des variables CSS que la marque blanche modifie sans recompilation.
+- Cinq modules ajoutés depuis `suite/modules/`, et `suite/app/` qui porte la marque au moment de l'exécution.
 - Les liens d'aide, qui mènent à ce dépôt. Quelques liens techniques profonds gardent le wiki iTop, seule documentation existante sur ces sujets.
 - Le connecteur iTop Hub est retiré : il transmet des informations d'instance à Combodo et propose ses services.
 
@@ -21,10 +23,11 @@
 
 ## Changer le nom ou les couleurs
 
-Modifier `branding/brand.json`, puis :
+Pour une instance, la page Marque blanche suffit. Pour changer la marque par défaut du dépôt, modifier `branding/brand.json`, puis :
 
 ```bash
-python3 branding/make_logos.py                      # fonttools, Pillow, rsvg-convert et la police Inter
+python3 branding/make_logos.py                      # fonttools, brotli, Pillow et rsvg-convert
+python3 branding/make_images.py                     # icônes, avatars et illustrations aux nouvelles couleurs
 tools/rebrand/reset-app.sh iTop-3_3_0-1-21956.zip   # reconstruit app/
 php tools/rebrand/verify.php app                    # aucune mention oubliée, manifeste exact
 ```
@@ -33,4 +36,4 @@ php tools/rebrand/verify.php app                    # aucune mention oubliée, m
 
 Lancer `reset-app.sh` avec la nouvelle archive. Si un texte visé a changé en amont, le moteur s'arrête et indique lequel : adapter le correctif, puis relancer. Mettre à jour la version dans `brand.json` et `NOTICE`, et lancer `tests/e2e.sh`.
 
-`app/` étant remplacée, toute modification doit passer par le moteur de rebranding ou par une extension.
+`app/` étant remplacée, toute modification doit passer par le moteur de rebranding, par `suite/` ou par une extension.

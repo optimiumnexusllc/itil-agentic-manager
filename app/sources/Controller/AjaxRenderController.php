@@ -868,7 +868,7 @@ EOF
 		);
 		$sVersionString = Dict::Format('UI:iTopVersion:Short', ITOP_APPLICATION, ITOP_VERSION);
 		$oPage->add('<div id="about_box"><div class="ibo-about-box--top-part">');
-		$oPage->add('<div><a href="https://github.com/optimiumnexusllc/itil-agentic-manager" title="ITIL-AGENTIC-MANAGER" target="_blank"><img style="max-height: 90px" alt="ITIL-AGENTIC-MANAGER" src="'.utils::GetAbsoluteUrlAppRoot().'images/logos/logo-itop-simple-dark.svg?t='.utils::GetCacheBusterTimestamp().'"/></a></div>');
+		$oPage->add('<div><a href="https://github.com/optimiumnexusllc/itil-agentic-manager" title="'.ITOP_APPLICATION.'" target="_blank"><img style="max-height: 90px" alt="'.ITOP_APPLICATION.'" src="'.\Combodo\iTop\Application\Branding::GetLoginLogoAbsoluteUrl().'"/></a></div>');
 		$oPage->add('<div>'.$sVersionString.'</div>');
 		$oPage->add("</div>");
 		$oPage->add('<p>Modified version of <a href="https://github.com/Combodo/iTop" target="_blank">iTop</a>, copyright Combodo SAS. Free software under the GNU AGPL v3, without any warranty. <a href="https://github.com/optimiumnexusllc/itil-agentic-manager" target="_blank">Source code</a></p>');
@@ -951,7 +951,7 @@ EOF
 		// Display
 		//
 		$oPage->add('<div id="about_box"><div class="ibo-about-box--top-part">');
-		$oPage->add('<div><a href="https://github.com/optimiumnexusllc/itil-agentic-manager" title="ITIL-AGENTIC-MANAGER" target="_blank"><img style="max-height: 90px" alt="ITIL-AGENTIC-MANAGER" src="'.utils::GetAbsoluteUrlAppRoot().'images/logos/logo-itop-simple-dark.svg?t='.utils::GetCacheBusterTimestamp().'"/></a></div>');
+		$oPage->add('<div><a href="https://github.com/optimiumnexusllc/itil-agentic-manager" title="'.ITOP_APPLICATION.'" target="_blank"><img style="max-height: 90px" alt="'.ITOP_APPLICATION.'" src="'.\Combodo\iTop\Application\Branding::GetLoginLogoAbsoluteUrl().'"/></a></div>');
 		$oPage->add('<div>'.$sVersionString.'<br/>'.'MySQL: '.$sMySQLVersion.'<br/>'.'PHP: '.$sPHPVersion.'<br/></div>');
 		$oPage->add("</div>");
 

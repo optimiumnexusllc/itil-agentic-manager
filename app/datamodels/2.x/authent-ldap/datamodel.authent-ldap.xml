@@ -104,6 +104,11 @@
 			$this->LogInfo($bDebug, "ldap_set_option('LDAP_OPT_DEBUG_LEVEL', '{$aOptions[LDAP_OPT_DEBUG_LEVEL]}') returned ".($bRet ? 'true' : 'false'));
 		}
 
+		if (($bLDAPStartTLS || stripos($sURI, 'ldaps:') === 0) && class_exists('ItilSuite\\Directory\\LdapClient') && !\ItilSuite\Directory\LdapClient::PrepareTls($aOptions))
+		{
+			IssueLog::Error("ldap_authentication: this process already used other TLS settings, login refused for server '$sServer'");
+			return false;
+		}
 		$hDS = @ldap_connect($sURI);
 		if ($hDS === false)
 		{

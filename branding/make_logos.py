@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Génère tous les logos à partir de brand.json (texte vectorisé, aucune police requise ensuite).
 
-Dépendances : fonttools, Pillow, rsvg-convert. Police : Inter (licence OFL).
-Usage : python3 branding/make_logos.py [--font-dir /usr/share/fonts/opentype/inter]
+Dépendances : fonttools, brotli, Pillow, rsvg-convert. Police : Instrument Sans (licence OFL, branding/fonts).
+Usage : python3 branding/make_logos.py
 """
-import argparse, io, json, pathlib, subprocess
+import io, json, math, pathlib, subprocess
 from fontTools.ttLib import TTFont
+from fontTools.varLib import instancer
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
 from PIL import Image
@@ -29,17 +30,16 @@ def text_path(font, text, size, x, y, tracking=0.0):
     return "".join(out), x - tracking - start
 
 
-def mark(cx, cy, r, ring, core, dot):
-    """Boucle d'amélioration continue (anneau ouvert) et agent (point) qui la parcourt."""
-    import math
-    w, a, b = r * 0.26, math.radians(-12), math.radians(-78)
-    x1, y1 = cx + r * math.cos(a), cy + r * math.sin(a)
-    x2, y2 = cx + r * math.cos(b), cy + r * math.sin(b)
-    m = math.radians(-45)
-    return (f'<path d="M{x1:.2f} {y1:.2f}A{r} {r} 0 1 1 {x2:.2f} {y2:.2f}" fill="none" stroke="{ring}" '
-            f'stroke-width="{w:.2f}" stroke-linecap="round"/>'
-            f'<circle cx="{cx}" cy="{cy}" r="{r*0.34:.2f}" fill="{core}"/>'
-            f'<circle cx="{cx+r*math.cos(m):.2f}" cy="{cy+r*math.sin(m):.2f}" r="{r*0.2:.2f}" fill="{dot}"/>')
+def mark(cx, cy, r, human, agent, core):
+    """Deux arcs qui se relaient autour d'un même point : l'équipe et l'agent, dans la boucle de service."""
+    w = r * 0.3
+
+    def arc(start, end, color):
+        a, b = math.radians(start), math.radians(end)
+        return (f'<path d="M{cx+r*math.cos(a):.2f} {cy+r*math.sin(a):.2f}A{r:g} {r:g} 0 {int(end-start > 180)} 1 '
+                f'{cx+r*math.cos(b):.2f} {cy+r*math.sin(b):.2f}" fill="none" stroke="{color}" stroke-width="{w:.2f}" stroke-linecap="round"/>')
+    return (arc(-28, 168, human) + arc(206, 294, agent)
+            + f'<circle cx="{cx}" cy="{cy}" r="{r*0.34:.2f}" fill="{core}"/>')
 
 
 def svg(w, h, body):
@@ -53,10 +53,10 @@ def png(svg_text, width, height=None):
 
 
 def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--font-dir", default="/usr/share/fonts/opentype/inter")
-    fonts = pathlib.Path(ap.parse_args().font_dir)
-    bold, semi = TTFont(fonts / "InterDisplay-Bold.otf"), TTFont(fonts / "InterDisplay-Medium.otf")
+    def font(weight, width):
+        f = TTFont(HERE / "fonts/instrument-sans-latin-standard-normal.woff2")
+        return instancer.instantiateVariableFont(f, {"wght": weight, "wdth": width})
+    bold, semi = font(700, 88), font(500, 100)
     OUT.mkdir(exist_ok=True)
     first, last = BRAND["name"].rsplit("-", 1)
 
@@ -65,14 +65,14 @@ def main():
         d1, w1 = text_path(bold, first, 46, 150, 82, 0.4)
         _, raw = text_path(semi, last, 30, 0, 0)
         d2, _ = text_path(semi, last, 30, 151, 122, (w1 - raw) / (len(last) - 1))
-        body = mark(72, 82, 50, ring, ring, accent) + f'<path d="{d1}{d2}" fill="{text}"/>'
+        body = mark(74, 82, 48, ring, accent, text) + f'<path d="{d1}{d2}" fill="{text}"/>'
         return svg(150 + w1 + 14, 164, body)
 
     def single(text, ring):
         d, w = text_path(bold, BRAND["name"], 40, 88, 50, 0.3)
-        return svg(88 + w + 8, 72, mark(40, 36, 25, ring, ring, ACCENT) + f'<path d="{d}" fill="{text}"/>')
+        return svg(88 + w + 8, 72, mark(40, 36, 24, ring, ACCENT, text) + f'<path d="{d}" fill="{text}"/>')
 
-    square = svg(250, 250, f'<circle cx="125" cy="125" r="125" fill="{P["600"]}"/>' + mark(125, 125, 78, "#fff", "#fff", ACCENT))
+    square = svg(250, 250, f'<rect width="250" height="250" rx="62" fill="{P["900"]}"/>' + mark(125, 125, 66, P["400"], ACCENT, "#fff"))
     on_dark, on_light = stacked("#fff", P["400"]), stacked(INK, P["600"])
     files = {"logo-on-dark.svg": on_dark, "logo-on-light.svg": on_light, "logo-inline-on-dark.svg": single("#fff", P["400"]),
              "logo-inline-on-light.svg": single(INK, P["600"]), "logo-square.svg": square}
@@ -89,7 +89,11 @@ def main():
     canvas(on_light, 1400, 600, 60).save(OUT / "logo-on-light.png")
     png(square, 250).save(OUT / "logo-square.png")
     png(square, 64).save(OUT / "logo-square-64.png")
-    png(square, 256).save(OUT / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
+    small = svg(250, 250, f'<rect width="250" height="250" rx="56" fill="{P["900"]}"/>' + mark(125, 125, 80, P["400"], ACCENT, "#fff"))
+    (OUT / "favicon.svg").write_text(small)
+    png(small, 256).save(OUT / "favicon.ico", sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
+    for size in (180, 192, 512):
+        png(square, size).save(OUT / f"app-icon-{size}.png")
 
 
 if __name__ == "__main__":

@@ -66,6 +66,35 @@ case "${1:-help}" in
   logs)    shift; dc logs -f --tail 200 "$@" itil ;;
   image)   get_image ;;
   backup)  backup "${2:-}" ;;
+  ai)
+    [[ -f .env ]] || die ".env absent"
+    case "${2:-}" in
+      on)
+        mem="$(awk '/MemTotal/ {print int($2/1048576)}' /proc/meminfo)"
+        model="${3:-}" # les deux tailles proposées sont sous licence Apache 2.0
+        [[ -n "$model" ]] || { if (( mem >= 14 )) || command -v nvidia-smi > /dev/null; then model=qwen2.5:7b; else model=qwen2.5:1.5b; fi; }
+        [[ "$model" =~ ^[A-Za-z0-9._:/-]+$ ]] || die "Nom de modèle invalide : $model"
+        (( mem >= 6 )) || echo "ATTENTION : $mem Go de mémoire, l'IA locale en demande au moins 6." >&2
+        for pair in "AI_ENGINE=OllamaAI" "AI_URL=http://ollama:11434/api/" "AI_MODEL=$model" "AI_EMBED_MODEL=bge-m3" "AI_AGENTS=1" "COMPOSE_PROFILES=ai"; do
+          if grep -q "^${pair%%=*}=" .env; then sed -i "s|^${pair%%=*}=.*|$pair|" .env; else echo "$pair" >> .env; fi
+        done
+        dc up -d --wait ollama
+        "$0" ai pull
+        dc up -d --no-build; wait_healthy
+        echo "IA locale en service avec $model. Autonomie des agents : menu Services > Agents IA." ;;
+      pull)
+        for var in AI_MODEL AI_EMBED_MODEL; do
+          model="$(sed -n "s/^$var=//p" .env)"
+          [[ -n "$model" ]] || die "$var absent de .env (./itilctl ai on)"
+          echo "Téléchargement de $model…"
+          dc exec -T ollama ollama pull "$model" < /dev/null
+        done ;;
+      off)
+        sed -i 's|^AI_AGENTS=.*|AI_AGENTS=0|; s|^COMPOSE_PROFILES=.*|COMPOSE_PROFILES=|' .env
+        dc --profile ai stop ollama
+        echo "Moteur arrêté. Les agents reprendront les tickets en attente à la remise en service." ;;
+      *) die "Usage : ./itilctl ai on [modèle] | off | pull" ;;
+    esac ;;
   restore)
     file="${2:-}"; [[ -f "$file" ]] || die "Usage : ./itilctl restore <archive.tar.gz> [--yes]"
     if [[ "${3:-}" != --yes ]]; then
@@ -124,6 +153,7 @@ Commandes :
   update                  sauvegarde, récupération de la nouvelle version et mise à niveau
   rollback                annuler la dernière mise à jour (version et données)
   extension <répertoire>  installer une extension
+  ai on [modèle] | off    installer ou arrêter l'IA locale
   rebuild                 recompiler le modèle de données
   reset-password [login]  changer le mot de passe d'un compte local
 HELP

@@ -21,7 +21,7 @@ a {
 
 a:hover {
 	text-decoration: underline;
-	color: #1FA29C;
+	color: var(--its-p-500,#1FA29C);
 }
 
 #login-title {

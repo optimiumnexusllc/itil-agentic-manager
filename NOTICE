@@ -14,8 +14,15 @@ Les composants tiers conservent leur propre licence, voir app/setup/licenses/ et
 Principales modifications :
   - nom du produit, logos, palette de couleurs, textes de l'interface et liens ;
   - retrait du module itop-hub-connector (connecteur vers le service iTop Hub de Combodo) ;
+  - remplacement des images (icônes, avatars, illustrations) par des créations propres au projet ;
+  - ajout des modules itil-suite-base, itil-white-label, itil-expiry, itil-directory et itil-ai-agents ;
   - ajout de l'image de conteneur, des scripts d'installation, d'exploitation et de la CI.
 Le détail est visible dans l'historique Git : le premier commit contient l'œuvre d'origine intacte.
+
+Composants ajoutés :
+  - polices Instrument Sans et Hanken Grotesk, SIL Open Font License 1.1 (branding/fonts/OFL.txt) ;
+  - tracés d'icônes Tabler Icons, licence MIT (branding/icons/).
+L'IA locale télécharge séparément Ollama (MIT), les modèles Qwen2.5 1.5B ou 7B (Apache 2.0) et BGE-M3 (MIT).
 
 iTop et Combodo sont des marques de leurs titulaires respectifs. ITIL est une marque déposée
 de PeopleCert. Ce projet n'est ni affilié à Combodo ou PeopleCert, ni approuvé par eux.

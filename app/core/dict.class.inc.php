@@ -112,7 +112,7 @@ class Dict
 	public static function S($sStringCode, $sDefault = null, $bUserLanguageOnly = false)
 	{
 		$aInfo = self::GetLabelAndLangCode($sStringCode, $sDefault, $bUserLanguageOnly);
-		return $aInfo['label'];
+		return is_string($aInfo['label']) ? ItilBrand::Text($aInfo['label']) : $aInfo['label'];
 	}
 
 	/**

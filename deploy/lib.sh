@@ -108,6 +108,9 @@ fill_backup() {
   as_web cat "$CONFIG" > "$1/config-itop.php" || return 1
   if [[ -f "$APP/data/production.delta.xml" ]]; then as_web cat "$APP/data/production.delta.xml" > "$1/delta.xml" || return 1; fi
   if [[ -d "$APP/data/production-modules" ]]; then as_web tar -C "$APP/data" -cf - production-modules | tar -xf - -C "$1" --no-same-owner || return 1; fi
+  if [[ -d "$APP/data/itil-suite" ]]; then # marque blanche, images et autorités de certification
+    mkdir -p "$1/data" && as_web tar -C "$APP/data" -cf - itil-suite | tar -xf - -C "$1/data" --no-same-owner || return 1
+  fi
   as_web tar -C "$APP" -cf - extensions | tar -xf - -C "$1" --no-same-owner
 }
 
@@ -137,6 +140,10 @@ load_backup() {
   fi
   if [[ -d "$1/production-modules" ]]; then
     as_web rsync -a "$1/production-modules/" "$APP/data/production-modules/" || return 1
+  fi
+  as_web rm -rf "$APP/data/itil-suite" || return 1
+  if [[ -d "$1/data/itil-suite" ]]; then
+    as_web rsync -a "$1/data/itil-suite/" "$APP/data/itil-suite/" || return 1
   fi
   if [[ -d "$1/extensions" ]]; then # absent des sauvegardes natives d'iTop
     as_web rsync -a --delete --omit-dir-times --exclude='/.htaccess' --exclude='/web.config' --exclude='/readme.txt' "$1/extensions/" "$APP/extensions/" || return 1

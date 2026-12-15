@@ -1,0 +1,296 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<itop_design xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="3.3">
+  <classes>
+    <class id="AIAction" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_ai_action</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="agent"/>
+            <attribute id="object_name"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-music-robot.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="agent"/>
+            <attribute id="object_name"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="agent" xsi:type="AttributeString">
+          <sql>agent</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="object_class" xsi:type="AttributeString">
+          <sql>object_class</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="object_key" xsi:type="AttributeInteger">
+          <sql>object_key</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="object_name" xsi:type="AttributeString">
+          <sql>object_name</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="status" xsi:type="AttributeEnum">
+          <values>
+            <value id="suggested"><code>suggested</code></value>
+            <value id="applied"><code>applied</code></value>
+            <value id="rejected"><code>rejected</code></value>
+            <value id="reverted"><code>reverted</code></value>
+            <value id="failed"><code>failed</code></value>
+            <value id="ignored"><code>ignored</code></value>
+          </values>
+          <sql>status</sql>
+          <default_value>suggested</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <display_style>list</display_style>
+        </field>
+        <field id="confidence" xsi:type="AttributeInteger">
+          <sql>confidence</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="reason" xsi:type="AttributeText">
+          <sql>reason</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="proposal" xsi:type="AttributeLongText">
+          <sql>proposal</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="before_values" xsi:type="AttributeLongText">
+          <sql>before_values</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="model" xsi:type="AttributeString">
+          <sql>model</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="duration_ms" xsi:type="AttributeInteger">
+          <sql>duration_ms</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="attempts" xsi:type="AttributeInteger">
+          <sql>attempts</sql>
+          <default_value>1</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="content_hash" xsi:type="AttributeString">
+          <sql>content_hash</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="created_at" xsi:type="AttributeDateTime">
+          <sql>created_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="decided_by" xsi:type="AttributeString">
+          <sql>decided_by</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="decided_at" xsi:type="AttributeDateTime">
+          <sql>decided_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:AIAction:what">
+                  <rank>10</rank>
+                  <items>
+                    <item id="agent"><rank>10</rank></item>
+                    <item id="object_name"><rank>20</rank></item>
+                    <item id="object_class"><rank>30</rank></item>
+                    <item id="status"><rank>40</rank></item>
+                    <item id="confidence"><rank>50</rank></item>
+                    <item id="reason"><rank>60</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+            <item id="col:col2">
+              <rank>20</rank>
+              <items>
+                <item id="fieldset:AIAction:trace">
+                  <rank>10</rank>
+                  <items>
+                    <item id="proposal"><rank>10</rank></item>
+                    <item id="before_values"><rank>20</rank></item>
+                    <item id="model"><rank>30</rank></item>
+                    <item id="duration_ms"><rank>40</rank></item>
+                    <item id="created_at"><rank>50</rank></item>
+                    <item id="decided_by"><rank>60</rank></item>
+                    <item id="decided_at"><rank>70</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="agent"><rank>10</rank></item>
+            <item id="status"><rank>20</rank></item>
+            <item id="object_name"><rank>30</rank></item>
+            <item id="created_at"><rank>40</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="object_name"><rank>10</rank></item>
+            <item id="status"><rank>20</rank></item>
+            <item id="confidence"><rank>30</rank></item>
+            <item id="created_at"><rank>40</rank></item>
+            <item id="decided_by"><rank>50</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+    <class id="AIVector" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_ai_vector</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="object_class"/>
+            <attribute id="object_key"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-database-custom.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="object_class"/>
+            <attribute id="object_key"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="object_class" xsi:type="AttributeString">
+          <sql>object_class</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="object_key" xsi:type="AttributeInteger">
+          <sql>object_key</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="org_id" xsi:type="AttributeInteger">
+          <sql>org_id</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="kind" xsi:type="AttributeString">
+          <sql>kind</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="content_hash" xsi:type="AttributeString">
+          <sql>content_hash</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="model" xsi:type="AttributeString">
+          <sql>model</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="vector" xsi:type="AttributeLongText">
+          <sql>vector</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="object_date" xsi:type="AttributeDateTime">
+          <sql>object_date</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:AIVector:main">
+                  <rank>10</rank>
+                  <items>
+                    <item id="object_class"><rank>10</rank></item>
+                    <item id="object_key"><rank>20</rank></item>
+                    <item id="org_id"><rank>30</rank></item>
+                    <item id="kind"><rank>40</rank></item>
+                    <item id="model"><rank>50</rank></item>
+                    <item id="object_date"><rank>60</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="object_class"><rank>10</rank></item>
+            <item id="kind"><rank>20</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="kind"><rank>10</rank></item>
+            <item id="model"><rank>20</rank></item>
+            <item id="object_date"><rank>30</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+  </classes>
+  <menus>
+    <menu id="ItilAI" xsi:type="WebPageMenuNode" _delta="define">
+      <rank>15</rank>
+      <parent>ServiceManagement</parent>
+      <url>index.php</url>
+      <enable_class>AIAction</enable_class>
+      <enable_action>UR_ACTION_MODIFY</enable_action>
+    </menu>
+    <menu id="ItilAIActions" xsi:type="OQLMenuNode" _delta="define">
+      <rank>62</rank>
+      <parent>ConfigurationTools</parent>
+      <oql><![CDATA[SELECT AIAction]]></oql>
+      <do_search>1</do_search>
+      <enable_class>AIAction</enable_class>
+      <enable_action>UR_ACTION_MODIFY</enable_action>
+    </menu>
+  </menus>
+</itop_design>

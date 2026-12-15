@@ -7,6 +7,8 @@ services:
     restart: unless-stopped
     stop_grace_period: 90s
     env_file: .env
+    extra_hosts:
+      - host.docker.internal:host-gateway # annuaire, messagerie ou moteur d'IA installés sur le serveur lui-même
     ports:
       - "${HTTP_PORT:-80}:80"
       - "${HTTPS_PORT:-443}:443"
@@ -17,6 +19,25 @@ services:
     logging:
       driver: json-file
       options: { max-size: "20m", max-file: "5" }
+  # IA locale, démarrée par « ./itilctl ai on ». Aucun port publié : seul l'application y accède.
+  ollama:
+    image: ${OLLAMA_IMAGE:-ollama/ollama:latest}
+    profiles: [ai]
+    restart: unless-stopped
+    environment:
+      OLLAMA_KEEP_ALIVE: 30m
+      OLLAMA_NUM_PARALLEL: "1"
+    volumes:
+      - models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
 volumes:
   app:
   db:
+  models:

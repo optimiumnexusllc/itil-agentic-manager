@@ -1,0 +1,107 @@
+#!/usr/bin/env python3
+"""Services factices pour les tests de la suite : messagerie (SMTP), moteur d'IA (API Ollama).
+
+Le faux moteur répond par des règles simples et prévisibles : il vérifie la mécanique des agents, pas la qualité d'un modèle.
+GET /mails rend les e-mails reçus ; POST /mode {"down": true} simule une panne du moteur.
+"""
+import email, hashlib, html, json, math, re, socketserver, sys, threading, unicodedata
+from email import policy
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+MAILS, STATE = [], {"down": False}
+
+
+def words(text):
+    text = unicodedata.normalize("NFD", text.lower()).encode("ascii", "ignore").decode()
+    return [w for w in re.findall(r"[a-z]{4,}", text)]
+
+
+def embed(text):
+    v = [0.0] * 256
+    for w in words(text):
+        v[int(hashlib.md5(w[:6].encode()).hexdigest(), 16) % 256] += 1
+    n = math.sqrt(sum(x * x for x in v)) or 1
+    return [x / n for x in v]
+
+
+def answer(schema, prompt):
+    props, out = schema["properties"], {}
+    tickets = re.findall(r"<ticket>(.*?)</ticket>", prompt, re.S)
+    best = None
+    if "categorie" in props:
+        lines = re.findall(r"^(C\d+) : (.*)$", prompt, re.M)
+        score = lambda t: len(set(words(t)) & set(words(tickets[0])))
+        best = max(lines, key=lambda l: (score(l[1]), l[0])) if lines else None
+        out["categorie"] = best[0] if best and score(best[1]) else "aucune"
+    for key, d in props.items():
+        if key in out:
+            continue
+        if key == "equipe":
+            out[key] = d["enum"][0]
+        elif key == "meme_probleme":
+            out[key] = True
+        elif key == "sources":
+            out[key] = [d["items"]["enum"][0]]
+        elif key == "confiance":
+            out[key] = 92
+        elif "enum" in d:
+            out[key] = d["enum"][-2]
+        else:
+            out[key] = {"string": f"{key} factice", "boolean": True, "integer": 1, "array": []}[d["type"]]
+    return out
+
+
+class Http(BaseHTTPRequestHandler):
+    def reply(self, data, code=200):
+        body = json.dumps(data).encode()
+        self.send_response(code); self.send_header("Content-Type", "application/json"); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+
+    def do_GET(self):
+        if self.path == "/mails":
+            return self.reply(MAILS)
+        if STATE["down"]:
+            return self.reply({"error": "panne simulee"}, 503)
+        self.reply({"models": [{"name": "factice:latest"}, {"name": "factice-embed:latest"}]})
+
+    def do_POST(self):
+        data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if self.path == "/mode":
+            STATE.update(data); return self.reply(STATE)
+        if STATE["down"]:
+            return self.reply({"error": "panne simulee"}, 503)
+        if self.path == "/api/embed":
+            return self.reply({"embeddings": [embed(data["input"])]})
+        self.reply({"message": {"content": json.dumps(answer(data["format"], data["messages"][-1]["content"]))}})
+
+    def log_message(self, *a):
+        pass
+
+
+class Smtp(socketserver.StreamRequestHandler):
+    def handle(self):
+        say = lambda s: self.wfile.write((s + "\r\n").encode())
+        say("220 test"); to = []
+        for raw in self.rfile:
+            line = raw.decode(errors="replace").strip(); cmd = line[:4].upper()
+            if cmd == "RCPT":
+                to.append(re.search(r"<(.*?)>", line).group(1)); say("250 ok")
+            elif cmd == "DATA":
+                say("354 go"); buf = []
+                for l in self.rfile:
+                    if l == b".\r\n":
+                        break
+                    buf.append(l[1:] if l.startswith(b"..") else l)
+                m = email.message_from_bytes(b"".join(buf), policy=policy.default)
+                part = m.get_body(("html", "plain"))
+                MAILS.append({"to": to, "subject": str(m["subject"]), "body": html.unescape(part.get_content()) if part else ""}); to = []; say("250 ok")
+            elif cmd == "QUIT":
+                say("221 bye"); return
+            else:
+                say("250 ok")
+
+
+if __name__ == "__main__":
+    http, smtp = int(sys.argv[1]), int(sys.argv[2])
+    socketserver.ThreadingTCPServer.allow_reuse_address = True
+    s = socketserver.ThreadingTCPServer(("0.0.0.0", smtp), Smtp); threading.Thread(target=s.serve_forever, daemon=True).start()
+    ThreadingHTTPServer(("0.0.0.0", http), Http).serve_forever()

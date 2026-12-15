@@ -5,7 +5,7 @@ set -euo pipefail
 
 REPO=https://github.com/optimiumnexusllc/itil-agentic-manager
 DIR=/opt/itil-agentic-manager
-URL="" SAMPLE=0 LANGUAGE="FR FR" HTTP_PORT=80 HTTPS_PORT=443 PROXY=0 INSTALL_DOCKER=0
+URL="" SAMPLE=0 LANGUAGE="FR FR" HTTP_PORT=80 HTTPS_PORT=443 PROXY=0 INSTALL_DOCKER=0 AI=0
 
 usage() {
   cat <<'HELP'
@@ -17,6 +17,7 @@ Options :
   --behind-proxy         un proxy inverse termine TLS devant l'application
                          (HTTP publié sur 127.0.0.1 seulement, modifiable dans .env)
   --demo                 charger les données de démonstration
+  --ai                   installer aussi l'IA locale (6 Go de mémoire au moins)
   --language CODE        langue par défaut, par exemple "EN US" (défaut : "FR FR")
   --install-docker       installer Docker s'il est absent (script officiel get.docker.com)
   --build                construire l'image localement sans essayer l'image publiée
@@ -34,6 +35,7 @@ while [[ $# -gt 0 ]]; do
     --language) need "$@"; LANGUAGE="$2"; shift ;;
     --behind-proxy) PROXY=1 ;;
     --demo) SAMPLE=1 ;;
+    --ai) AI=1 ;;
     --install-docker) INSTALL_DOCKER=1 ;;
     --build) export BUILD=1 ;;
     -h|--help) usage; exit 0 ;;
@@ -102,6 +104,7 @@ fi
 
 ./itilctl image
 ./itilctl up
+[[ "$AI" == 0 ]] || ./itilctl ai on
 
 cat <<DONE
 

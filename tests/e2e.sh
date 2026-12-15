@@ -56,16 +56,24 @@ for _ in $(seq 40); do
 done
 [[ "${runs%%.*}" -gt 0 ]] && ok "ordonnanceur actif" || ko "aucune tâche exécutée"
 
+echo "Suite : marque blanche, échéances, annuaire, agents IA"
+printf '%s\n' SMTP_HOST=host.docker.internal SMTP_PORT=2525 MAIL_FROM=itil@suite.test > "$work/smtp"
+sed -i '/^SMTP_HOST=/d; /^SMTP_PORT=/d; /^MAIL_FROM=/d' .env && cat "$work/smtp" >> .env
+./itilctl restart > "$work/smtp.log" 2>&1 || { tail -40 "$work/smtp.log"; exit 1; }
+python3 -B tests/suite_test.py "$URL" "$(docker compose ps -q itil)" "$password"
+load_fixture
+
 echo "Sauvegarde et restauration"
 fixture create E2E-Temoin
 in_app sh -c 'mkdir /var/www/itil/extensions/temoin && echo ok > /var/www/itil/extensions/temoin/fichier.txt'
 ./itilctl backup "$work/backup.tar.gz" > /dev/null
 fixture delete E2E-Temoin
-in_app rm -rf /var/www/itil/extensions/temoin
+in_app rm -rf /var/www/itil/extensions/temoin /var/www/itil/data/itil-suite/brand.json
 [[ "$(fixture check E2E-Temoin)" == absent ]] || ko "suppression du témoin"
 ./itilctl restore "$work/backup.tar.gz" --yes > "$work/restore.log" 2>&1 || { tail -40 "$work/restore.log"; exit 1; }
 [[ "$(fixture check E2E-Temoin)" == present ]] && ok "données et pièce jointe de 20 Mo restaurées" || ko "données non restaurées"
 in_app test -s /var/www/itil/extensions/temoin/fichier.txt && ok "extensions restaurées" || ko "extensions non restaurées"
+curl -sk "$URL/pages/UI.php" | grep 'Hélios Desk' > /dev/null && ok "marque blanche restaurée" || ko "marque blanche perdue"
 login "$password" && ok "connexion après restauration" || ko "connexion après restauration"
 
 echo "Restauration d'une archive défectueuse"

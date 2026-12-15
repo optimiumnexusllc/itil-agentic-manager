@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<itop_design xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="3.3">
+  <classes>
+    <class id="DirectorySync" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_directory_sync</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="server"/>
+            <attribute id="started_at"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-team.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="server"/>
+            <attribute id="started_at"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="server" xsi:type="AttributeString">
+          <sql>server</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="started_at" xsi:type="AttributeDateTime">
+          <sql>started_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="ended_at" xsi:type="AttributeDateTime">
+          <sql>ended_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="status" xsi:type="AttributeEnum">
+          <values>
+            <value id="running"><code>running</code></value>
+            <value id="ok"><code>ok</code></value>
+            <value id="partial"><code>partial</code></value>
+            <value id="failed"><code>failed</code></value>
+          </values>
+          <sql>status</sql>
+          <default_value>running</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <display_style>list</display_style>
+        </field>
+        <field id="found" xsi:type="AttributeInteger">
+          <sql>found</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="created" xsi:type="AttributeInteger">
+          <sql>created</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="updated" xsi:type="AttributeInteger">
+          <sql>updated</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="disabled" xsi:type="AttributeInteger">
+          <sql>disabled</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="skipped" xsi:type="AttributeInteger">
+          <sql>skipped</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="details" xsi:type="AttributeLongText">
+          <sql>details</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:DirectorySync:run">
+                  <rank>10</rank>
+                  <items>
+                    <item id="server"><rank>10</rank></item>
+                    <item id="started_at"><rank>20</rank></item>
+                    <item id="ended_at"><rank>30</rank></item>
+                    <item id="status"><rank>40</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+            <item id="col:col2">
+              <rank>20</rank>
+              <items>
+                <item id="fieldset:DirectorySync:result">
+                  <rank>10</rank>
+                  <items>
+                    <item id="found"><rank>10</rank></item>
+                    <item id="created"><rank>20</rank></item>
+                    <item id="updated"><rank>30</rank></item>
+                    <item id="disabled"><rank>40</rank></item>
+                    <item id="skipped"><rank>50</rank></item>
+                    <item id="details"><rank>60</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="server"><rank>10</rank></item>
+            <item id="status"><rank>20</rank></item>
+            <item id="started_at"><rank>30</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="started_at"><rank>10</rank></item>
+            <item id="status"><rank>20</rank></item>
+            <item id="found"><rank>30</rank></item>
+            <item id="created"><rank>40</rank></item>
+            <item id="updated"><rank>50</rank></item>
+            <item id="disabled"><rank>60</rank></item>
+            <item id="skipped"><rank>70</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+  </classes>
+  <menus>
+    <menu id="ItilDirectory" xsi:type="WebPageMenuNode" _delta="define">
+      <rank>2</rank>
+      <parent>ConfigurationTools</parent>
+      <url>index.php</url>
+      <enable_admin_only>1</enable_admin_only>
+    </menu>
+  </menus>
+</itop_design>

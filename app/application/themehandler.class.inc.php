@@ -386,7 +386,7 @@ CSS;
 				);
 				SetupLog::Info("$sThemeId theme compilation done.");
 				file_put_contents($sThemeFolderPath.'/theme-parameters.json', json_encode($aThemeParameters));
-				file_put_contents($sThemeCssPath, $sSignatureComment.$sTmpThemeCssContent);
+				file_put_contents($sThemeCssPath, $sSignatureComment.ItilBrand::Themable($sTmpThemeCssContent));
 				return true;
 			}
 		}

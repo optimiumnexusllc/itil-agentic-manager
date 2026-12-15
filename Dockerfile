@@ -28,7 +28,9 @@ COPY LICENSE NOTICE /opt/itil/
 # Code de référence : recopié vers le volume applicatif au premier démarrage et à chaque nouvelle version
 COPY app/ /opt/itil/app/
 
+# Les CSS livrées sont plus récentes que leurs sources SCSS : elles ne doivent pas être recompilées à l'exécution
 RUN chmod 755 /opt/itil/deploy/*.sh \
+ && find /opt/itil/app -name '*.css' -exec touch {} + \
  && ln -s /opt/itil/deploy/admin.sh /usr/local/bin/itil-admin \
  && a2ensite -q itil \
  && md5sum /opt/itil/app/manifest.xml | cut -d' ' -f1 > /opt/itil/RELEASE

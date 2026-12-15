@@ -94,6 +94,12 @@ class Branding
 	 */
 	protected static function GetLogoPath(string $sType, string $sAppPath, ?string $sModulePath = null): string
 	{
+		// Marque blanche : favicon commun aux trois interfaces, logos propres à chacune
+		$sSlot = str_ends_with($sType, 'favicon') ? 'main_favicon' : $sType;
+		$sBrandFile = (string) \ItilBrand::Get('asset_'.$sSlot);
+		if ($sBrandFile !== '' && ($sBrandPath = \ItilBrand::AssetPath($sBrandFile)) !== null) {
+			return preg_match('#^https?://#', $sAppPath) ? $sAppPath.\ItilBrand::AssetUrl($sSlot) : $sBrandPath;
+		}
 		$sDefaultLogoPath = static::$aLogoPaths[$sType]['default'];
 		$sWorkingPath = APPROOT.'env-'.utils::GetCurrentEnvironment().'/';
 		$aThemeParameters = json_decode(@file_get_contents($sWorkingPath.'branding/logos.json'), true);
@@ -118,7 +124,7 @@ class Branding
 	 */
 	public static function GetLogoAbsoluteUrl($sType = self::DEFAULT_LOGO_TYPE)
 	{
-		return self::GetLogoPath($sType, utils::GetAbsoluteUrlAppRoot(), utils::GetAbsoluteUrlModulesRoot()).'?t='.utils::GetCacheBusterTimestamp();
+		return self::GetLogoPath($sType, utils::GetAbsoluteUrlAppRoot(), utils::GetAbsoluteUrlModulesRoot()).(\ItilBrand::Get('asset_'.(str_ends_with($sType, 'favicon') ? 'main_favicon' : $sType)) ? '' : '?t='.utils::GetCacheBusterTimestamp());
 	}
 
 	/**

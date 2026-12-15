@@ -20,8 +20,9 @@
  *
  */
 
-define('ITOP_APPLICATION', 'ITIL-AGENTIC-MANAGER');
-define('ITOP_APPLICATION_SHORT', 'ITIL-AGENTIC-MANAGER');
+require_once APPROOT.'application/brand.class.inc.php';
+define('ITOP_APPLICATION', ItilBrand::Name());
+define('ITOP_APPLICATION_SHORT', ITOP_APPLICATION);
 
 /**
  * Constant containing the application version

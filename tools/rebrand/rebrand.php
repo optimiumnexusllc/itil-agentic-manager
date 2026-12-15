@@ -291,14 +291,82 @@ foreach ($aSheets as $sFile) {
 		if ($sFrom === 'C05621' && str_ends_with($sFile, 'setup.scss')) {
 			continue; // couleur sémantique d'avertissement, pas de marque
 		}
-		$sNew = str_ireplace("#$sFrom", $aPalette[$iShade], $sNew);
+		$sColor = str_ends_with($sFile, '.css') ? "var(--its-p-$iShade,{$aPalette[$iShade]})" : $aPalette[$iShade];
+		$sNew = str_ireplace("#$sFrom", $sColor, $sNew);
 	}
 	$sNew = preg_replace('/234,\s*125,\s*30/', "$r, $g, $b", $sNew);
+	if (str_ends_with($sFile, '.css')) {
+		$sNew = preg_replace('/font-family:\s*"Raleway",/', 'font-family:var(--its-font,system-ui),', $sNew);
+	}
 	$sNew !== $sOld && file_put_contents($sFile, $sNew);
 }
 
 // ---------------------------------------------------------------------------------------------
-// 5. Manifeste d'intégrité (contrôlé par le module itop-files-information)
+// 5. Suite : nouvelles images, cœur de la marque blanche et modules
+// ---------------------------------------------------------------------------------------------
+function CopyTree(string $sFrom, string $sTo): int
+{
+	$iCount = 0;
+	foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($sFrom, FilesystemIterator::SKIP_DOTS)) as $oFile) {
+		$sTarget = $sTo.substr($oFile->getPathname(), strlen($sFrom));
+		is_dir(dirname($sTarget)) || mkdir(dirname($sTarget), 0755, true);
+		copy($oFile->getPathname(), $sTarget) || Fail("copie impossible : $sTarget");
+		$iCount++;
+	}
+
+	return $iCount;
+}
+$iImages = CopyTree("$sRoot/branding/overlay", $sApp);
+CopyTree("$sRoot/suite/app", $sApp);
+$aModules = [];
+foreach (glob("$sRoot/suite/modules/*", GLOB_ONLYDIR) as $sDir) {
+	$aModules[] = basename($sDir);
+	CopyTree($sDir, "$sApp/datamodels/2.x/".basename($sDir));
+}
+copy("$sRoot/branding/assets/app-icon-180.png", "$sApp/images/app-icon-180.png");
+$sPaletteCode = "['".implode("', '", array_map(static fn ($k, $v) => "$k' => '$v", array_keys($aPalette), $aPalette))."']";
+$sBrandFile = 'application/brand.class.inc.php';
+Patch($sBrandFile, '@@NAME@@', $sName);
+Patch($sBrandFile, '@@600@@', $aPalette['600']);
+Patch($sBrandFile, '@@900@@', $aPalette['900'], 2);
+Patch($sBrandFile, '@@ACCENT@@', $aBrand['accent']);
+Patch($sBrandFile, '@@PALETTE@@', $sPaletteCode);
+
+// Le nom affiché vient de la marque blanche ; les textes livrés le citent par son nom d'origine
+Patch('core/config.class.inc.php', "define('ITOP_APPLICATION', '$sName');\ndefine('ITOP_APPLICATION_SHORT', '$sName');", "require_once APPROOT.'application/brand.class.inc.php';\ndefine('ITOP_APPLICATION', ItilBrand::Name());\ndefine('ITOP_APPLICATION_SHORT', ITOP_APPLICATION);");
+Patch('core/dict.class.inc.php', "\$aInfo = self::GetLabelAndLangCode(\$sStringCode, \$sDefault, \$bUserLanguageOnly);\n\t\treturn \$aInfo['label'];", "\$aInfo = self::GetLabelAndLangCode(\$sStringCode, \$sDefault, \$bUserLanguageOnly);\n\t\treturn is_string(\$aInfo['label']) ? ItilBrand::Text(\$aInfo['label']) : \$aInfo['label'];");
+Patch('sources/Application/Branding.php', "\t\t\$sDefaultLogoPath = static::\$aLogoPaths[\$sType]['default'];\n", "\t\t// Marque blanche : favicon commun aux trois interfaces, logos propres à chacune\n\t\t\$sSlot = str_ends_with(\$sType, 'favicon') ? 'main_favicon' : \$sType;\n\t\t\$sBrandFile = (string) \\ItilBrand::Get('asset_'.\$sSlot);\n\t\tif (\$sBrandFile !== '' && (\$sBrandPath = \\ItilBrand::AssetPath(\$sBrandFile)) !== null) {\n\t\t\treturn preg_match('#^https?://#', \$sAppPath) ? \$sAppPath.\\ItilBrand::AssetUrl(\$sSlot) : \$sBrandPath;\n\t\t}\n\t\t\$sDefaultLogoPath = static::\$aLogoPaths[\$sType]['default'];\n");
+PatchRegex('sources/Application/Branding.php', "/(GetAbsoluteUrlModulesRoot\(\)\))\.'\?t='\.utils::GetCacheBusterTimestamp\(\);/", "$1.(\\ItilBrand::Get('asset_'.(str_ends_with(\$sType, 'favicon') ? 'main_favicon' : \$sType)) ? '' : '?t='.utils::GetCacheBusterTimestamp());");
+
+// Hors dictionnaires, les textes que voient les utilisateurs lisent aussi le nom de la marque
+Patch('templates/pages/backoffice/webpage/layout.html.twig', "title=\"$sName\"", "title=\"{{ constant('ITOP_APPLICATION')|e('html_attr') }}\"");
+Patch('datamodels/2.x/itop-portal-base/portal/templates/layout.html.twig', "class=\"ipb-copyright\">$sName</a>", "class=\"ipb-copyright\">{{ constant('ITOP_APPLICATION') }}</a>");
+Patch('pages/opensearch.xml.php', "<ShortName>$sName</ShortName>", '<ShortName><?php echo utils::EscapeHtml(ITOP_APPLICATION); ?></ShortName>');
+Patch('pages/opensearch.xml.php', "Search in $sName", 'Search in <?php echo utils::EscapeHtml(ITOP_APPLICATION); ?>');
+Patch('sources/Application/WebPage/PDFPage.php', "SetAuthor('$sName')", 'SetAuthor(ITOP_APPLICATION)');
+Patch('synchro/synchrodatasource.class.inc.php', "'$sName Data Sync - '", "ITOP_APPLICATION.' Data Sync - '");
+Patch('sources/Controller/AjaxRenderController.php', "title=\"$sName\" target=\"_blank\"><img style=\"max-height: 90px\" alt=\"$sName\"", "title=\"'.ITOP_APPLICATION.'\" target=\"_blank\"><img style=\"max-height: 90px\" alt=\"'.ITOP_APPLICATION.'\"", 2);
+Patch('sources/Controller/AjaxRenderController.php', "src=\"'.utils::GetAbsoluteUrlAppRoot().'images/logos/logo-itop-simple-dark.svg?t='.utils::GetCacheBusterTimestamp().'\"", "src=\"'.\\Combodo\\iTop\\Application\\Branding::GetLoginLogoAbsoluteUrl().'\"", 2);
+
+// Connexion LDAP native : même garde que la page Annuaire sur la vérification des certificats
+Patch('datamodels/2.x/authent-ldap/datamodel.authent-ldap.xml', '		$hDS = @ldap_connect($sURI);', <<<'PHP'
+		if (($bLDAPStartTLS || stripos($sURI, 'ldaps:') === 0) && class_exists('ItilSuite\\Directory\\LdapClient') && !\ItilSuite\Directory\LdapClient::PrepareTls($aOptions))
+		{
+			IssueLog::Error("ldap_authentication: this process already used other TLS settings, login refused for server '$sServer'");
+			return false;
+		}
+		$hDS = @ldap_connect($sURI);
+PHP);
+
+// Les feuilles compilées lisent la couleur principale dans une variable : elle change sans recompilation
+Patch('application/themehandler.class.inc.php', "file_put_contents(\$sThemeCssPath, \$sSignatureComment.\$sTmpThemeCssContent);", "file_put_contents(\$sThemeCssPath, \$sSignatureComment.ItilBrand::Themable(\$sTmpThemeCssContent));");
+Patch($sBrandFile, "\t/** Texte lisible", "\t/** Remplace les nuances d'origine d'une feuille de style par des variables */\n\tpublic static function Themable(string \$sCss): string\n\t{\n\t\tforeach (self::NATIVE as \$iShade => \$sHex) {\n\t\t\t\$sCss = preg_replace('/(?<![\\w-])'.\$sHex.'\\b/i', \"var(--its-p-\$iShade,\$sHex)\", \$sCss);\n\t\t}\n\n\t\treturn preg_replace('/font-family:\s*\"Raleway\",/', 'font-family:var(--its-font,system-ui),', \$sCss);\n\t}\n\n\t/** Texte lisible");
+// Réglages de la suite servis à toute page : dépendances d'installation
+$sModuleTags = implode('', array_map(static fn ($s) => "\n            <module>$s</module>", $aModules));
+PatchRegex('datamodels/2.x/installation.xml', '#(<module>authent-token</module>)#', '$1'.$sModuleTags);
+
+// ---------------------------------------------------------------------------------------------
+// 6. Manifeste d'intégrité (contrôlé par le module itop-files-information)
 // ---------------------------------------------------------------------------------------------
 $oManifest = new DOMDocument();
 $oManifest->load("$sApp/manifest.xml", LIBXML_PARSEHUGE) || Fail('manifest.xml illisible');
@@ -311,6 +379,21 @@ foreach (iterator_to_array($oManifest->getElementsByTagName('file')) as $oNode) 
 	$oNode->getElementsByTagName('md5')->item(0)->textContent = md5_file($sPath);
 	$oNode->getElementsByTagName('size')->item(0)->textContent = (string) filesize($sPath);
 }
+// Fichiers ajoutés par la suite
+$aListed = [];
+foreach ($oManifest->getElementsByTagName('path') as $oNode) {
+	$aListed[$oNode->textContent] = true;
+}
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator($sApp, FilesystemIterator::SKIP_DOTS)) as $oFile) {
+	$sRel = substr($oFile->getPathname(), strlen($sApp) + 1);
+	if (isset($aListed[$sRel]) || !preg_match('#^(datamodels/2\.x/itil-|application/brand|pages/brand|images/app-icon)#', $sRel)) {
+		continue;
+	}
+	$oNode = $oManifest->documentElement->appendChild($oManifest->createElement('file'));
+	foreach (['path' => $sRel, 'md5' => md5_file($oFile->getPathname()), 'size' => (string) $oFile->getSize()] as $sTag => $sValue) {
+		$oNode->appendChild($oManifest->createElement($sTag))->appendChild($oManifest->createTextNode($sValue));
+	}
+}
 $oManifest->save("$sApp/manifest.xml");
 
-echo "$sName : $iChanged fichiers de texte réécrits, ".count($aAssets).' images remplacées, manifeste '.$oManifest->getElementsByTagName('file')->length." fichiers.\n";
+echo "$sName : $iChanged fichiers de texte réécrits, ".(count($aAssets) + $iImages).' images remplacées, manifeste '.$oManifest->getElementsByTagName('file')->length." fichiers.\n";
