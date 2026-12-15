@@ -52,7 +52,7 @@ get_image() { # image publiée si elle est accessible, sinon construction locale
     echo "Image publiée récupérée."
   else
     [[ "${BUILD:-0}" == 1 ]] || echo "Image publiée indisponible (cause ci-dessus)."
-    [[ "${1:-}" != update || -d .git ]] || die "Mise à jour impossible : ni image publiée, ni dépôt Git pour actualiser les sources"
+    [[ "${BUILD:-0}" == 1 || "${1:-}" != update || -d .git ]] || die "Mise à jour impossible : ni image publiée, ni dépôt Git pour actualiser les sources"
     echo "Construction locale de l'image…"
     dc build itil
   fi
