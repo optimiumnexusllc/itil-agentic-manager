@@ -57,7 +57,7 @@ run '(. /etc/default/grub; for x in /etc/default/grub.d/*.cfg; do . "$x"; done; 
 run 'sudo grep -q "theme=.*themes/itil" /boot/grub/grub.cfg && sudo grep -q "menuentry .ITIL-AGENTIC-MANAGER" /boot/grub/grub.cfg' && ok "menu GRUB" || ko "menu GRUB"
 run 'sudo lsinitramfs /boot/initrd.img' | grep -q themes/itil/itil.script && ok "écran de démarrage dans l'initramfs" || ko "splash absent de l'initramfs"
 run 'findmnt -no SOURCE /; cat /proc/cmdline' | grep -q 'root=UUID=' && ok "disque désigné par son identifiant" || ko "racine mal désignée"
-run 'bash -lic itil' 2>&1 | head -1 > /dev/null; run 'cat /run/motd.dynamic' | grep -q 'Mémoire' && ok "tableau de bord à la connexion" || ko "tableau de bord"
+run 'grep -q Mémoire /run/motd.dynamic' && ok "tableau de bord à la connexion" || ko "tableau de bord"
 stop
 boot uefi uefi
 run 'od -An -tu1 /sys/firmware/efi/efivars/SecureBoot-* | grep -q "1$"' && ok "Secure Boot actif" || ko "Secure Boot inactif"

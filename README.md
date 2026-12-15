@@ -22,6 +22,22 @@ C'est une version modifiée d'[iTop](https://github.com/Combodo/iTop) 3.3.0-1 de
 
 Mode d'emploi : [docs/MODULES.md](docs/MODULES.md).
 
+## Jusqu'au système d'exploitation
+
+Le serveur peut porter la marque dès l'allumage : menu GRUB, écran de démarrage, console, SSH, message d'accueil et shell.
+
+| | |
+|---|---|
+| ![Menu GRUB](docs/images/os-1grub.png) | ![Écran de démarrage](docs/images/os-2demarrage.png) |
+| ![Console](docs/images/os-5console.png) | ![Tableau de bord à la connexion](docs/images/os-6connexion.png) |
+
+```bash
+sudo ./itilctl os on                        # habille ce serveur (Ubuntu, Debian) ; « os off » rétablit tout
+sudo os/image/build.sh --out itil.qcow2     # ou construit une image système complète, prête à démarrer
+```
+
+Détails, garanties et limites : [docs/SYSTEME.md](docs/SYSTEME.md).
+
 ## Installer
 
 Sur un serveur Linux avec Docker et 2 Go de mémoire :
@@ -31,7 +47,7 @@ curl -fsSL https://raw.githubusercontent.com/optimiumnexusllc/itil-agentic-manag
   | sudo bash -s -- --url https://itil.mondomaine.fr
 ```
 
-Ajouter `--ai` pour l'IA locale (8 Go de mémoire), `--install-docker` si Docker est absent, `--demo` pour des données d'exemple. `install.sh --help` liste les options.
+Ajouter `--ai` pour l'IA locale (8 Go de mémoire), `--os` pour habiller aussi le serveur, `--install-docker` si Docker est absent, `--demo` pour des données d'exemple. `install.sh --help` liste les options.
 
 La commande crée les secrets, installe la base et l'application, active HTTPS et les tâches planifiées, puis attend que le service réponde.
 Le mot de passe du compte `admin` est dans `/opt/itil-agentic-manager/.env` ; changez-le après la première connexion.
@@ -52,6 +68,7 @@ Depuis `/opt/itil-agentic-manager`, en root :
 | `./itilctl extension <répertoire>` | installation d'une extension iTop |
 | `./itilctl reset-password [login]` | nouveau mot de passe |
 | `./itilctl ai on` / `off` | démarre ou arrête l'IA locale |
+| `./itilctl os on` / `off` | habille le serveur aux couleurs du produit, ou le rétablit |
 | `./itilctl restart` | applique les changements de `.env` |
 
 Détails, migration depuis iTop, base externe, proxy inverse et dépannage : [docs/EXPLOITATION.md](docs/EXPLOITATION.md).
@@ -62,6 +79,7 @@ Détails, migration depuis iTop, base externe, proxy inverse et dépannage : [do
 |---|---|
 | `app/` | l'application, générée à partir d'iTop par `tools/rebrand/` |
 | `suite/` | les modules ajoutés et le cœur de la marque blanche |
+| `os/` | habillage du système et générateur d'image |
 | `branding/` | nom, palette (`brand.json`), logos, icônes, illustrations et polices |
 | `deploy/`, `Dockerfile`, `compose.yaml` | image tout-en-un : Apache, PHP 8.3, MariaDB, ordonnanceur |
 | `tests/` | installation, sauvegarde, restauration, mise à niveau et modules (avec un vrai annuaire LDAP et un vrai modèle d'IA), rejoués par la CI |

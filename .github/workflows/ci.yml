@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Scripts shell
-        run: shellcheck -x -e SC1091,SC2034,SC2015 install.sh itilctl deploy/*.sh tests/*.sh tools/rebrand/*.sh
+        run: shellcheck -x -e SC1091,SC2034,SC2015 install.sh itilctl deploy/*.sh tests/*.sh tools/rebrand/*.sh os/*.sh os/bin/itil os/console/*.sh os/image/*.sh
       - name: Syntaxe PHP
         run: find deploy/php tools tests app/application app/core app/setup app/sources app/pages app/dictionaries suite/modules -name '*.php' -print0 | xargs -0 -n 50 -P 4 sh -c 'for f; do php -l "$f" > /dev/null || exit 255; done' _
       - name: Syntaxe JavaScript et Python
@@ -58,6 +58,33 @@ jobs:
       - name: Image de base (Docker Hub limite parfois les téléchargements)
         run: for i in 1 2 3 4 5 6; do docker pull -q ubuntu:24.04 && exit 0; sleep $((i * 30)); done; exit 1
       - run: sudo E2E_INSTALL_ARGS=--build AI_TEST_MODEL=${{ matrix.modele }} tests/ai_real.sh
+
+  systeme:
+    name: Habillage du système (${{ matrix.image }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        image: ["ubuntu:22.04", "ubuntu:24.04", "debian:12", "debian:13"]
+    steps:
+      - uses: actions/checkout@v5
+      - run: for i in 1 2 3 4 5 6; do docker pull -q ${{ matrix.image }} && exit 0; sleep $((i * 30)); done; exit 1
+      - run: tests/os_container.sh ${{ matrix.image }}
+
+  image-systeme:
+    name: Image système démarrée en BIOS et UEFI
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          sudo apt-get update -q || true
+          sudo apt-get install -y -q --no-install-recommends debootstrap parted e2fsprogs dosfstools mtools rsync qemu-utils qemu-system-x86 ovmf openssh-client
+      - run: sudo SHOTS=$PWD/ecrans tests/os_vm.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: ecrans, path: ecrans, retention-days: 14, if-no-files-found: ignore }
 
   publication:
     name: Image ghcr.io

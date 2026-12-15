@@ -27,6 +27,7 @@ Pour une instance, la page Marque blanche suffit. Pour changer la marque par dé
 
 ```bash
 python3 branding/make_logos.py                      # fonttools, brotli, Pillow et rsvg-convert
+python3 branding/make_os.py                         # menu GRUB, écran de démarrage, console
 python3 branding/make_images.py                     # icônes, avatars et illustrations aux nouvelles couleurs
 tools/rebrand/reset-app.sh iTop-3_3_0-1-21956.zip   # reconstruit app/
 php tools/rebrand/verify.php app                    # aucune mention oubliée, manifeste exact
