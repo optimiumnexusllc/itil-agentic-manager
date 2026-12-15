@@ -1,0 +1,92 @@
+#!/usr/bin/env bash
+# Tableau de bord du serveur et raccourci vers itilctl.
+#   itil              état du service et du serveur
+#   itil <commande>   équivaut à ./itilctl <commande>
+set -uo pipefail
+LIB=/usr/local/lib/itil-os
+DIR=/opt/itil-agentic-manager UI=fr
+# shellcheck disable=SC1091
+[[ ! -r /etc/itil-os.conf ]] || . /etc/itil-os.conf
+
+motd=0; [[ "${1:-}" != --motd ]] || { motd=1; shift; }
+if [[ $# -gt 0 && "$1" != os-status ]]; then
+  [[ -x "$DIR/itilctl" ]] || { echo "ERREUR : itilctl introuvable dans $DIR" >&2; exit 1; }
+  [[ $EUID -eq 0 ]] && exec "$DIR/itilctl" "$@"
+  exec sudo "$DIR/itilctl" "$@"
+fi
+# L'état du conteneur et .env ne sont lisibles que par root
+[[ $EUID -eq 0 ]] || exec sudo "$0"
+
+t() { if [[ "$UI" == en ]]; then printf '%s' "$2"; else printf '%s' "$1"; fi; }
+B=$'\e[1m' D=$'\e[38;5;109m' T=$'\e[38;5;80m' O=$'\e[38;5;215m' G=$'\e[38;5;114m' R=$'\e[38;5;210m' N=$'\e[0m'
+if [[ $motd == 0 && ( ! -t 1 || -n "${NO_COLOR:-}" ) ]]; then B="" D="" T="" O="" G="" R="" N=""; fi
+
+setting() { sed -n "s/^$1=//p" "$DIR/.env" 2> /dev/null | head -n 1; }
+bar() { # pourcentage -> barre de douze cases, orange puis rouge quand la place manque
+  local p=$1 n color=$T full="" empty=""
+  (( p < 80 )) || color=$O; (( p < 92 )) || color=$R
+  n=$(( (p * 12 + 50) / 100 )); (( n <= 12 )) || n=12
+  printf -v full '%*s' "$n" ''; printf -v empty '%*s' "$((12 - n))" ''
+  printf '%s%s%s%s%s %3d %%' "$color" "${full// /━}" "$D" "${empty// /─}" "$N" "$p"
+}
+
+# Le mot de passe de première connexion disparaît de l'écran d'accueil dès qu'il a été changé
+if [[ -f /etc/issue.sans-acces && "$(passwd -S itil 2> /dev/null | awk '{print $3}')" != 1970-01-01 ]]; then mv /etc/issue.sans-acces /etc/issue; fi
+
+# --- Service ---
+state="$(timeout 4 docker ps -a --filter "label=com.docker.compose.project.working_dir=$DIR" --filter label=com.docker.compose.service=itil --format '{{.State}} {{.Status}}' 2> /dev/null | head -n 1)"
+case "$state" in
+  *"(healthy)"*) service="${G}●${N} $(t 'en service' 'running')" ;;
+  *starting*) service="${O}●${N} $(t 'démarrage en cours' 'starting')" ;;
+  running*) service="${R}●${N} $(t 'en défaut : itil logs' 'failing: itil logs')" ;;
+  "") if [[ -f /run/itil-firstboot ]]; then service="${O}●${N} $(t 'installation en cours : journalctl -fu itil-firstboot' 'installing: journalctl -fu itil-firstboot')"
+      else service="${R}●${N} $(t 'non installé ou Docker arrêté' 'not installed, or Docker is stopped')"; fi ;;
+  *) service="${R}●${N} $(t 'arrêté : itil up' 'stopped: itil up')" ;;
+esac
+url="$(setting PUBLIC_URL)"
+ai="$(timeout 4 docker ps --filter "label=com.docker.compose.project.working_dir=$DIR" --filter label=com.docker.compose.service=ollama --format '{{.Status}}' 2> /dev/null | head -n 1)"
+if [[ -n "$ai" ]]; then ai="${G}●${N} $(setting AI_MODEL)"; else ai="${D}○${N} $(t 'arrêtée : itil ai on' 'off: itil ai on')"; fi
+
+# --- Sauvegarde ---
+last="$(find "$DIR/backups" -maxdepth 1 -name '*.tar.gz' -printf '%T@\n' 2> /dev/null | sort -n | tail -n 1)"
+if [[ -n "$last" ]]; then
+  age=$(( ($(date +%s) - ${last%.*}) / 86400 ))
+  case $age in 0) saved="$(t "aujourd'hui" 'today')" ;; 1) saved="$(t 'hier' 'yesterday')" ;; *) saved="$(t "il y a $age jours" "$age days ago")" ;; esac
+  (( age < 8 )) || saved="$O$saved$N"
+else
+  saved="$O$(t 'aucune : itil backup' 'none: itil backup')$N"
+fi
+
+# --- Serveur ---
+mem="$(awk '/^MemTotal/ {t=$2} /^MemAvailable/ {a=$2} END {printf "%d %.1f", (t-a)*100/t, t/1048576}' /proc/meminfo)"
+disk="$(df -P -BG "$(readlink -f "$DIR" 2> /dev/null || echo /)" 2> /dev/null | awk 'NR==2 {sub("%","",$5); sub("G","",$4); print $5, $4}')"
+[[ -n "$disk" ]] || disk="$(df -P -BG / | awk 'NR==2 {sub("%","",$5); sub("G","",$4); print $5, $4}')"
+read -r load _ < /proc/loadavg
+up=$(( $(cut -d. -f1 /proc/uptime) / 60 ))
+if (( up >= 2880 )); then up="$((up / 1440)) $(t jours days)"; elif (( up >= 120 )); then up="$((up / 60)) $(t heures hours)"; else up="$up min"; fi
+ip="$(ip -4 -o addr show scope global 2> /dev/null | awk '$2 !~ /^(docker|br-|veth)/ {sub("/.*","",$4); print $4}' | paste -sd' ')"
+base="$(sed -n 's/^PRETTY_NAME="\(.*\)"$/\1/p' /usr/lib/os-release)"
+
+row() { printf '%s%-12s%s %s' "$D" "$1" "$N" "$2"; }
+lines=(
+  "" "$B$(sed -n 's/^NAME="\(.*\)"$/\1/p' /etc/os-release)$N"
+  "$D$(hostname)  $ip$N"
+  ""
+  "$(row "$(t Service Service)" "$service")"
+  "$(row "$(t Adresse Address)" "${url:--}")"
+  "$(row "$(t 'IA locale' 'Local AI')" "$ai")"
+  "$(row "$(t Sauvegarde Backup)" "$saved")"
+  "$(row "$(t Mémoire Memory)" "$(bar "${mem% *}") $(t "de ${mem#* } Go" "of ${mem#* } GB")")"
+  "$(row "$(t Disque Disk)" "$(bar "${disk% *}") $(t "${disk#* } Go libres" "${disk#* } GB free")")"
+  "$(row "$(t Charge Load)" "$load $(t "sur $(nproc) cœurs, démarré depuis $up" "on $(nproc) cores, up $up")")"
+)
+mapfile -t logo < <(if [[ -n "$N" ]]; then cat "$LIB/console/logo-256.ans"; else sed 's/\x1b\[[0-9;]*m//g' "$LIB/console/logo-256.ans"; fi)
+echo
+for i in "${!lines[@]}"; do
+  art="${logo[$i]:-}"; [[ -n "$art" ]] || printf -v art '%22s' ''
+  printf '  %s   %s\n' "$art" "${lines[$i]}"
+done
+echo
+[[ ! -f /run/reboot-required ]] || echo "  ${O}$(t 'Un redémarrage est nécessaire pour terminer des mises à jour : sudo reboot' 'A restart is needed to finish updates: sudo reboot')$N"
+echo "  ${D}$(t 'itil help : commandes' 'itil help: commands')${base:+, $(t 'système' 'system') $base}$N"
+echo

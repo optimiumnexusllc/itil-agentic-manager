@@ -1,0 +1,113 @@
+// Écran de démarrage et d'arrêt. Même motif que la page de connexion : les arcs tournent, 48 points marquent la progression.
+Window.SetBackgroundTopColor(0.039, 0.173, 0.196);
+Window.SetBackgroundBottomColor(0.039, 0.173, 0.196);
+
+cx = Window.GetX() + Window.GetWidth() / 2;
+cy = Window.GetY() + Window.GetHeight() * 0.40;
+Pi = 3.14159265;
+
+fun Centered(name, x, y, z) {
+    local.image = Image(name);
+    local.sprite = Sprite(image);
+    sprite.SetPosition(x - image.GetWidth() / 2, y - image.GetHeight() / 2, z);
+    return sprite;
+}
+
+orbit = Centered("orbit.png", cx, cy, 1);
+agent_image = Image("arc-agent.png");
+team_image = Image("arc-team.png");
+agent = Centered("arc-agent.png", cx, cy, 2);
+team = Centered("arc-team.png", cx, cy, 2);
+name = Centered("name.png", cx, cy + 268, 3);
+
+mode = Plymouth.GetMode();
+label_file = "label-boot.png";
+if (mode == "shutdown") label_file = "label-shutdown.png";
+if (mode == "reboot") label_file = "label-reboot.png";
+if (mode == "updates" || mode == "system-upgrade" || mode == "firmware-upgrade") label_file = "label-updates.png";
+label = Centered(label_file, cx, cy + 318, 3);
+
+// Couronne de progression
+DOTS = 48;
+off_image = Image("dot-off.png");
+on_image = Image("dot-on.png");
+for (i = 0; i < DOTS; i++) {
+    angle = -Pi / 2 + 2 * Pi * i / DOTS;
+    dot[i] = Sprite(off_image);
+    dot[i].SetPosition(cx + 178 * Math.Cos(angle) - 7, cy + 178 * Math.Sin(angle) - 7, 1);
+}
+lit = 0;
+
+fun SetProgress(value) {
+    // La progression ne recule jamais : l'estimation de durée, elle, varie
+    while (global.lit < DOTS * value && global.lit < DOTS) {
+        dot[global.lit].SetImage(on_image);
+        global.lit++;
+    }
+}
+
+tick = 0;
+fun Refresh() {
+    global.tick++;
+    // Une image sur deux : la rotation est calculée par le processeur
+    if (global.tick % 2 == 0) {
+        agent.SetImage(agent_image.Rotate(global.tick * 0.045));
+        team.SetImage(team_image.Rotate(global.tick * -0.022));
+    }
+    if (mode != "boot") SetProgress(global.tick / 250);
+}
+Plymouth.SetRefreshFunction(Refresh);
+
+fun BootProgress(time, progress) {
+    if (mode == "boot") SetProgress(progress);
+}
+Plymouth.SetBootProgressFunction(BootProgress);
+
+fun SystemUpdate(percent) {
+    SetProgress(percent / 100);
+}
+Plymouth.SetSystemUpdateFunction(SystemUpdate);
+
+// Disque chiffré : la saisie remplace le libellé
+fun Password(prompt, count) {
+    if (!global.entry) {
+        global.entry = Centered("entry.png", cx, cy + 366, 4);
+        global.ask = Centered("label-password.png", cx, cy + 318, 4);
+    }
+    entry.SetOpacity(1);
+    ask.SetOpacity(1);
+    label.SetOpacity(0);
+    for (i = 0; i < 24; i++) {
+        if (!bullet[i]) {
+            global.bullet[i] = Sprite(Image("bullet.png"));
+            bullet[i].SetPosition(cx - 198 + i * 16, cy + 359, 5);
+        }
+        bullet[i].SetOpacity(i < count);
+    }
+}
+Plymouth.SetDisplayPasswordFunction(Password);
+
+fun Normal() {
+    label.SetOpacity(1);
+    if (global.entry) {
+        entry.SetOpacity(0);
+        ask.SetOpacity(0);
+        for (i = 0; i < 24; i++) if (bullet[i]) bullet[i].SetOpacity(0);
+    }
+}
+Plymouth.SetDisplayNormalFunction(Normal);
+
+// Messages du système (contrôle de disque, phrase de passe refusée…)
+message = Sprite();
+fun Message(text) {
+    local.image = Image.Text(text, 0.62, 0.87, 0.85, 1, "Sans 12");
+    message.SetImage(image);
+    message.SetPosition(cx - image.GetWidth() / 2, cy + 412, 6);
+    message.SetOpacity(1);
+}
+Plymouth.SetMessageFunction(Message);
+
+fun HideMessage(text) {
+    message.SetOpacity(0);
+}
+Plymouth.SetHideMessageFunction(HideMessage);

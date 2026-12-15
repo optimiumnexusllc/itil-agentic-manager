@@ -1,0 +1,46 @@
+# Menu de démarrage ITIL-AGENTIC-MANAGER. Les textes @…@ sont remplis par os/brand.sh.
+desktop-image: "background.png"
+desktop-image-scale-method: "crop"
+desktop-color: "#0A2C32"
+title-text: ""
+terminal-font: "ITIL text"
+terminal-left: "5%"
+terminal-top: "8%"
+terminal-width: "90%"
+terminal-height: "84%"
+terminal-border: "0"
+
++ image { left = 7% top = 16% file = "logo.png" }
++ boot_menu {
+  left = 7%
+  top = 33%
+  width = 44%
+  height = 44%
+  item_font = "ITIL item"
+  item_color = "#9EDDD8"
+  selected_item_font = "ITIL item"
+  selected_item_color = "#FFFFFF"
+  selected_item_pixmap_style = "select_*.png"
+  item_height = 48
+  item_padding = 22
+  item_spacing = 6
+  item_icon_space = 0
+  icon_width = 0
+  icon_height = 0
+  scrollbar = false
+}
++ progress_bar {
+  id = "__timeout__"
+  left = 7%
+  top = 80%
+  width = 30%
+  height = 4
+  font = "ITIL text"
+  text = ""
+  text_color = "#9EDDD8"
+  fg_color = "#F4A63A"
+  bg_color = "#0E686B"
+  border_color = "#0A2C32"
+}
++ label { id = "__timeout__" left = 7% top = 82% width = 44% font = "ITIL text" color = "#9EDDD8" text = "@TIMEOUT@" }
++ label { left = 7% top = 90% width = 60% font = "ITIL text" color = "#5CC0BA" text = "@HELP@" }

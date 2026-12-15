@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=ITIL-AGENTIC-MANAGER
+Description=Deux arcs en orbite autour du service, la progression en couronne
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/itil
+ScriptFile=/usr/share/plymouth/themes/itil/itil.script

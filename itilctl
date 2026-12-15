@@ -94,6 +94,13 @@ case "${1:-help}" in
         echo "Moteur arrêté. Les agents reprendront les tickets en attente à la remise en service." ;;
       *) die "Usage : ./itilctl ai on [modèle] | off | pull" ;;
     esac ;;
+  os)
+    case "${2:-}" in
+      on) shift 2; ./os/brand.sh install --dir "$PWD" "$@" ;;
+      off) ./os/brand.sh uninstall ;;
+      status) ./os/brand.sh status ;;
+      *) die "Usage : ./itilctl os on [--lang fr|en] [--without boot,ssh,shell] | off | status" ;;
+    esac ;;
   restore)
     file="${2:-}"; [[ -f "$file" ]] || die "Usage : ./itilctl restore <archive.tar.gz> [--yes]"
     if [[ "${3:-}" != --yes ]]; then
@@ -153,6 +160,7 @@ Commandes :
   rollback                annuler la dernière mise à jour (version et données)
   extension <répertoire>  installer une extension
   ai on [modèle] | off    installer ou arrêter l'IA locale
+  os on | off | status    habiller le serveur (démarrage, console, SSH, shell) ou le rétablir
   rebuild                 recompiler le modèle de données
   reset-password [login]  changer le mot de passe d'un compte local
 HELP

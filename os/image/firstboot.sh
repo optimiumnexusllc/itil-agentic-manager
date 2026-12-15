@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Premier démarrage de l'image système : identité propre à la machine, disque étendu, puis installation de l'application.
+set -uo pipefail
+DIR=/opt/itil-agentic-manager DONE=/var/lib/itil-os/firstboot.fait
+touch /run/itil-firstboot
+trap 'rm -f /run/itil-firstboot' EXIT
+
+root="$(findmnt -no SOURCE /)"
+disk="/dev/$(lsblk -no PKNAME "$root" | head -n 1)"
+if growpart "$disk" "$(cat "/sys/class/block/${root##*/}/partition")"; then resize2fs "$root"; fi
+
+if [[ ! -f /var/lib/itil-os/compte.fait ]]; then
+  # Aucun mot de passe commun à toutes les images : il est tiré au sort ici et affiché sur la console de la machine
+  password="$(LC_ALL=C tr -dc 'a-hjkmnp-z2-9' < /dev/urandom | head -c 12)"
+  if [[ -n "$password" ]] && echo "itil:$password" | chpasswd && chage -d 0 itil; then
+    cat /etc/issue > /etc/issue.sans-acces
+    if grep -q '^UI=en' /etc/itil-os.conf; then
+      printf '  First login: \e[1;97mitil\e[0m / \e[1;33m%s\e[0m (to be changed at once)\n\n' "$password" >> /etc/issue
+    else
+      printf '  Première connexion : \e[1;97mitil\e[0m / \e[1;33m%s\e[0m (à changer aussitôt)\n\n' "$password" >> /etc/issue
+    fi
+    install -d /var/lib/itil-os && touch /var/lib/itil-os/compte.fait
+    systemctl --no-block restart getty@tty1.service
+  fi
+fi
+
+for _ in $(seq 60); do ip -4 route show default | grep -q . && break; sleep 2; done
+ip="$(ip -4 -o route get 1.1.1.1 2> /dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')"
+[[ -n "$ip" ]] || { echo "Pas de réseau : nouvel essai au prochain démarrage, ou « systemctl restart itil-firstboot »."; exit 1; }
+cd "$DIR" && ./install.sh --url "https://$ip" && touch "$DONE"
