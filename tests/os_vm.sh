@@ -5,11 +5,17 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 work="$(mktemp -d)"; SHOTS="${SHOTS:-$work/ecrans}"; mkdir -p "$SHOTS"; pid=""
-cleanup() { [[ -z "$pid" ]] || kill "$pid" 2> /dev/null || true; rm -f "$work"/* 2> /dev/null || true; }
+cleanup() { [[ -z "$pid" ]] || kill "$pid" 2> /dev/null || true; mountpoint -q "$work/racine" && umount "$work/racine"; rm -f "$work"/* 2> /dev/null || true; }
 trap cleanup EXIT
 ok() { echo "  ok  $*"; }; ko() { echo "  ÉCHEC  $*" >&2; exit 1; }
 ssh-keygen -q -t ed25519 -N '' -f "$work/cle"
-os/image/build.sh --ssh-key "$work/cle.pub" --system-only --size 8G --out "$work/os.qcow2"
+os/image/build.sh --ssh-key "$work/cle.pub" --system-only --size 8G --out "$work/os.img"
+# Accès root pour les contrôles : la racine est montée par son décalage, avant le premier démarrage
+read -r at size <<< "$(parted -ms "$work/os.img" unit B print | awk -F: '$1==3 {gsub("B",""); print $2, $4}')"
+mkdir "$work/racine"; mount -o "loop,offset=$at,sizelimit=$size" "$work/os.img" "$work/racine"
+echo 'itil ALL=(ALL) NOPASSWD: ALL' > "$work/racine/etc/sudoers.d/essai"; chmod 440 "$work/racine/etc/sudoers.d/essai"
+[[ -z "$(ls "$work"/racine/etc/ssh/ssh_host_* 2> /dev/null)" && ! -s "$work/racine/etc/machine-id" ]] && ok "ni clé SSH ni identifiant de machine dans l'image" || ko "identifiants communs à toutes les images"
+umount "$work/racine"
 [[ -z "$(losetup -a | grep itil-image || true)" ]] && ok "aucune boucle oubliée" || ko "boucle oubliée"
 
 run() { ssh -q -o ConnectTimeout=5 -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -i "$work/cle" -p 2299 itil@127.0.0.1 "$@"; }
@@ -24,7 +30,7 @@ q("screendump", filename=sys.argv[3], format="png") if sys.argv[2] == "shot" els
 PY
 }
 boot() { # bios|uefi
-  local args=(-m 2048 -smp 2 -drive "file=$work/os.qcow2,if=virtio,cache=unsafe" -device VGA,edid=on,xres=1280,yres=720 -display none -qmp "unix:$work/qmp,server,nowait"
+  local args=(-m 2048 -smp 2 -drive "file=$work/os.img,format=raw,if=virtio,cache=unsafe" -device VGA,edid=on,xres=1280,yres=720 -display none -qmp "unix:$work/qmp,server,nowait"
     -nic user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:2299-:22 -device virtio-rng-pci)
   if [[ -w /dev/kvm ]]; then args+=(-accel kvm -cpu host); else args+=(-accel "tcg,thread=multi" -cpu max); fi
   if [[ "$1" == uefi ]]; then
@@ -44,7 +50,10 @@ boot() { # bios|uefi
 stop() { monitor system_powerdown; wait "$pid" || true; pid=""; }
 
 boot bios bios
-run 'sudo -n true' 2> /dev/null && ko "sudo sans mot de passe" || ok "sudo demande un mot de passe"
+[[ "$(run 'stat -c %a /etc/issue; sudo grep -c "Première connexion" /etc/issue' | tr '\n' ' ')" == "600 1 " ]] && ok "mot de passe propre à la machine, lisible par root seul" || ko "mot de passe de première connexion"
+run 'echo "itil:$(head -c 9 /dev/urandom | base64)" | sudo chpasswd; sudo itil --motd > /dev/null; ! sudo grep -q "Première connexion" /etc/issue' && ok "mot de passe retiré de l'écran une fois changé" || ko "mot de passe encore affiché"
+run 'sudo journalctl -b | grep -i "ordering cycle"' && ko "cycle entre services" || ok "aucun cycle entre services"
+run '(. /etc/default/grub; for x in /etc/default/grub.d/*.cfg; do . "$x"; done; echo "$GRUB_DISTRIBUTOR") | grep -qx Ubuntu' && ok "répertoire EFI d'origine conservé pour les mises à jour de GRUB" || ko "GRUB_DISTRIBUTOR"
 run 'grep -q "theme=.*themes/itil" /boot/grub/grub.cfg && grep -q "menuentry .ITIL-AGENTIC-MANAGER" /boot/grub/grub.cfg' && ok "menu GRUB" || ko "menu GRUB"
 run 'lsinitramfs /boot/initrd.img' | grep -q themes/itil/itil.script && ok "écran de démarrage dans l'initramfs" || ko "splash absent de l'initramfs"
 run 'findmnt -no SOURCE /; cat /proc/cmdline' | grep -q 'root=UUID=' && ok "disque désigné par son identifiant" || ko "racine mal désignée"
@@ -56,13 +65,9 @@ monitor shot "$SHOTS/console.png"
 stop
 
 boot bios avant-retrait
-password="$(run "sed -n 's/.*33m\([a-z0-9]\{12\}\).*/\1/p' /etc/issue")"
-[[ ${#password} == 12 ]] && ok "mot de passe propre à la machine" || ko "mot de passe absent"
-as_root() { run "sudo -S -p '' $*" <<< "$password"; }
-as_root passwd -S itil > /dev/null
-run 'grep -c . /etc/issue.sans-acces' > /dev/null && ok "écran d'accueil d'origine gardé pour après le changement"
-as_root /opt/itil-agentic-manager/os/brand.sh uninstall
+run 'sudo /opt/itil-agentic-manager/os/brand.sh uninstall'
 run '! grep -q themes/itil /boot/grub/grub.cfg && grep -q ^NAME=.Ubuntu /etc/os-release && ! lsinitramfs /boot/initrd.img | grep -q themes/itil' && ok "habillage retiré, menu et initramfs compris" || ko "restes après le retrait"
 stop
 boot bios retrait
+run 'sudo grep -q "Première connexion" /etc/issue' && ko "le premier démarrage a été rejoué" || ok "premier démarrage non rejoué"
 echo "Système validé."

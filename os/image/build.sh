@@ -41,12 +41,13 @@ for tool in debootstrap parted mkfs.ext4 mkfs.vfat mcopy losetup rsync qemu-img;
   command -v "$tool" > /dev/null || die "$tool est absent : apt-get install debootstrap parted e2fsprogs dosfstools mtools rsync qemu-utils"
 done
 
-WORK="$(mktemp -d -p "${TMPDIR:-/var/tmp}" itil-image.XXXXXX)"; M="$WORK/racine" RAW="$WORK/disque.img" LOOP="" EFI="" ROOT=""
+WORK="$(mktemp -d -p "${TMPDIR:-/var/tmp}" itil-image.XXXXXX)"; M="$WORK/racine" RAW="$WORK/disque.img" LOOP="" EFI="" ROOT="" by_uuid=""
 mkdir "$M"
 cleanup() {
   local rc=$?
   set +e
   [[ $rc -eq 0 ]] || echo "ÉCHEC, code $rc" >&2
+  [[ -z "$by_uuid" || ! -L "$by_uuid" ]] || rm -f "$by_uuid" # posé dans le /dev de cette machine
   if mountpoint -q "$M"; then umount -R "$M" || umount -Rl "$M"; fi
   for device in "$EFI" "$ROOT" "$LOOP"; do [[ -z "$device" ]] || losetup -d "$device"; done
   # Rien n'est effacé tant qu'un montage subsiste
@@ -104,7 +105,7 @@ echo "4/5 Application et habillage"
 if git -C "$REPO" rev-parse --is-inside-work-tree > /dev/null 2>&1; then
   git -c safe.directory="$REPO" clone -q --depth 1 "file://$REPO" "$M/opt/itil-agentic-manager"
   git -C "$M/opt/itil-agentic-manager" remote set-url origin https://github.com/optimiumnexusllc/itil-agentic-manager
-else rsync -a --exclude .env --exclude backups "$REPO/" "$M/opt/itil-agentic-manager/"; fi
+else rsync -a --exclude /.env --exclude '/.env.[!e]*' --exclude /backups --exclude '/certs/*' "$REPO/" "$M/opt/itil-agentic-manager/"; fi
 mode=""; [[ $APPLICATION == 1 ]] || mode=" --system-only"
 install -m 755 "$HERE/firstboot.sh" "$M/usr/local/sbin/itil-firstboot"
 cat > "$M/etc/systemd/system/itil-firstboot.service" <<UNIT
@@ -112,7 +113,7 @@ cat > "$M/etc/systemd/system/itil-firstboot.service" <<UNIT
 Description=Premier démarrage d'ITIL-AGENTIC-MANAGER
 After=network-online.target docker.service
 Wants=network-online.target
-ConditionPathExists=!/var/lib/itil-os/firstboot.fait
+ConditionPathExists=!/var/lib/itil-firstboot/fait
 
 [Service]
 # « exec » et non « oneshot » : l'installation dure plusieurs minutes, le démarrage ne l'attend pas
@@ -157,6 +158,7 @@ mkdir -p "$M/dev/disk/by-uuid"; by_uuid="$M/dev/disk/by-uuid/$(blkid -s UUID -o 
 in_image update-grub >> "$M/var/log/itil-grub.log" 2>&1 || { tail -5 "$M/var/log/itil-grub.log"; exit 1; }
 in_image /opt/itil-agentic-manager/os/brand.sh install --lang "$UI"
 [[ -z "$by_uuid" ]] || rm -f "$by_uuid"
+by_uuid=""
 umount "$M/usr/sbin/grub-probe"; rm -f "$WORK/grub-probe"
 
 echo "5/5 Nettoyage"
@@ -165,6 +167,8 @@ rm -f "$M"/etc/ssh/ssh_host_*; : > "$M/etc/machine-id"; rm -f "$M/var/lib/dbus/m
 cat > "$M/etc/systemd/system/itil-cles-ssh.service" <<'UNIT'
 [Unit]
 Description=Clés SSH propres à cette machine
+DefaultDependencies=no
+After=sysinit.target
 Before=ssh.service ssh.socket
 ConditionPathExists=!/etc/ssh/ssh_host_ed25519_key
 

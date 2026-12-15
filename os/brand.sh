@@ -59,25 +59,49 @@ install_grub() {
   cat > "$GRUB_CFG" <<'CFG'
 # Habillage ITIL-AGENTIC-MANAGER, posé par os/brand.sh et retiré par « os/brand.sh uninstall ».
 # Le nom n'est donné qu'à la génération du menu : grub-install en tire le répertoire EFI, que Secure Boot attend inchangé.
-case "$0" in *grub-mkconfig) GRUB_DISTRIBUTOR="ITIL-AGENTIC-MANAGER" ;; esac
-GRUB_THEME=/boot/grub/themes/itil/theme.txt
-GRUB_GFXMODE=1920x1080,1280x1024,1280x720,1024x768,auto
-GRUB_GFXPAYLOAD_LINUX=keep
+GRUB_DISTRIBUTOR="$(. /usr/lib/os-release; echo "${NAME%% *}")"
+case "$0" in
+  *grub-mkconfig)
+    # Un noyau choisi par son titre ne serait plus retrouvé : dans ce cas les titres d'origine restent
+    itil_default="${GRUB_DEFAULT:-0}"
+    [ "$itil_default" != saved ] || itil_default="$(sed -n 's/^saved_entry=//p' /boot/grub/grubenv 2> /dev/null)"
+    case "$itil_default" in ''|[0-9]*|gnulinux-*|osprober-*) GRUB_DISTRIBUTOR="ITIL-AGENTIC-MANAGER" ;; esac ;;
+esac
 GRUB_TIMEOUT_STYLE=menu
 GRUB_TIMEOUT=5
 GRUB_RECORDFAIL_TIMEOUT=10
 # Une console série déjà configurée reste utilisable
+itil_graphic=1
 case "${GRUB_TERMINAL:-} ${GRUB_TERMINAL_OUTPUT:-}" in
   *serial*) GRUB_TERMINAL_INPUT="console serial"; GRUB_TERMINAL_OUTPUT="gfxterm serial" ;;
+  *console*) itil_graphic=0 ;; # serveur de nuage : le menu texte est renvoyé vers la console du fournisseur
   *) GRUB_TERMINAL_OUTPUT=gfxterm ;;
 esac
-GRUB_TERMINAL=
+if [ "$itil_graphic" = 1 ]; then
+  GRUB_TERMINAL=
+  GRUB_THEME=/boot/grub/themes/itil/theme.txt
+  GRUB_GFXMODE=1920x1080,1280x1024,1280x720,1024x768,auto
+  GRUB_GFXPAYLOAD_LINUX=keep
+fi
 for option in quiet splash; do
   case " ${GRUB_CMDLINE_LINUX_DEFAULT:-} " in *" $option "*) ;; *) GRUB_CMDLINE_LINUX_DEFAULT="${GRUB_CMDLINE_LINUX_DEFAULT:+$GRUB_CMDLINE_LINUX_DEFAULT }$option" ;; esac
 done
 CFG
-  if refresh_grub; then say "menu de démarrage : posé"
+  if refresh_grub; then
+    if grep -q themes/itil /boot/grub/grub.cfg; then say "menu de démarrage : posé"; else say "menu de démarrage : nom posé, console texte déjà réglée sur ce serveur conservée"; fi
   else rm -rf "$GRUB_THEME" "$GRUB_CFG"; echo "  menu de démarrage : configuration refusée par GRUB, menu d'origine conservé ($STATE/update-grub.log)" >&2; FAILED=1; fi
+}
+
+default_splash() { # on|off
+  if ! has plymouth-set-default-theme; then # Ubuntu : alternative, qui retrouve seule le thème précédent
+    if [[ "$1" == on ]]; then
+      update-alternatives --quiet --install /usr/share/plymouth/themes/default.plymouth default.plymouth "$SPLASH/itil.plymouth" 300
+      update-alternatives --quiet --set default.plymouth "$SPLASH/itil.plymouth"
+    else update-alternatives --quiet --remove default.plymouth "$SPLASH/itil.plymouth"; fi
+  elif [[ "$1" == on ]]; then
+    [[ -f "$STATE/plymouth-avant" ]] || plymouth-set-default-theme > "$STATE/plymouth-avant" 2> /dev/null || true
+    plymouth-set-default-theme itil
+  elif [[ -s "$STATE/plymouth-avant" ]]; then plymouth-set-default-theme "$(cat "$STATE/plymouth-avant")" || true; fi
 }
 
 install_splash() {
@@ -91,29 +115,21 @@ install_splash() {
   install -m 644 "$HERE"/plymouth/*.{png,script,plymouth} "$SPLASH/"
   local key
   for key in boot shutdown reboot updates password; do install -m 644 "$HERE/plymouth/labels/$key.$UI.png" "$SPLASH/label-$key.png"; done
-  if ! has plymouth-set-default-theme; then # Ubuntu : alternative, qui retrouve seule le thème précédent
-    update-alternatives --quiet --install /usr/share/plymouth/themes/default.plymouth default.plymouth "$SPLASH/itil.plymouth" 300
-    update-alternatives --quiet --set default.plymouth "$SPLASH/itil.plymouth"
-  else
-    [[ -f "$STATE/plymouth-avant" ]] || plymouth-set-default-theme > "$STATE/plymouth-avant" 2> /dev/null || true
-    plymouth-set-default-theme itil
-  fi
+  default_splash on
   echo "FRAMEBUFFER=y" > /etc/initramfs-tools/conf.d/itil-splash
   if update-initramfs -u > "$STATE/initramfs.log" 2>&1; then say "écran de démarrage et d'arrêt : posé"
-  else echo "  écran de démarrage : échec de update-initramfs ($STATE/initramfs.log)" >&2; FAILED=1; fi
-}
-
-os_release() { # garde ID, VERSION_ID et VERSION_CODENAME, dont dépendent apt et les installateurs
-  local orig=/usr/lib/os-release
-  grep -Ev '^(NAME|PRETTY_NAME|HOME_URL|SUPPORT_URL|BUG_REPORT_URL|DOCUMENTATION_URL|ANSI_COLOR|LOGO|PRIVACY_POLICY_URL)=' "$orig"
-  printf '%s\n' "NAME=\"$NAME\"" "PRETTY_NAME=\"$NAME\"" 'ANSI_COLOR="1;36"' "HOME_URL=\"$REPO\"" "SUPPORT_URL=\"$REPO/issues\"" "BUG_REPORT_URL=\"$REPO/issues\""
+  else
+    # Rien ne doit gêner la prochaine mise à jour du noyau
+    default_splash off; rm -rf "$SPLASH" /etc/initramfs-tools/conf.d/itil-splash; update-initramfs -u > /dev/null 2>&1 || true
+    echo "  écran de démarrage : échec de update-initramfs, thème d'origine rétabli ($STATE/initramfs.log)" >&2; FAILED=1
+  fi
 }
 
 install_console() {
   local f dir
   for f in $DIVERTED; do divert "$f"; done
-  os_release > /etc/os-release
-  [[ ! -f /etc/lsb-release.itil-orig ]] || sed "s|^DISTRIB_DESCRIPTION=.*|DISTRIB_DESCRIPTION=\"$NAME\"|" /etc/lsb-release.itil-orig > /etc/lsb-release
+  "$LIB/console/identity.sh"
+  printf '// Suit les mises à niveau du système, voir %s\nDPkg::Post-Invoke { "test ! -x %s || %s"; };\n' "$LIB/console/identity.sh" "$LIB/console/identity.sh" "$LIB/console/identity.sh" > /etc/apt/apt.conf.d/90itil-identite
   # /etc/issue : agetty remplace \n (nom), \4 (adresse) et \l (console)
   {
     printf '\e[H\e[J\n'
@@ -128,8 +144,9 @@ install_console() {
   for f in $MOTD_OFF; do
     f="/etc/update-motd.d/$f"
     [[ -f "$f" ]] || continue
-    dpkg-statoverride --list "$f" > /dev/null || dpkg-statoverride --update --add root root 0644 "$f"
-    grep -qxF "$f" "$STATE/motd" 2> /dev/null || echo "$f" >> "$STATE/motd"
+    [[ -x "$f" ]] && ! dpkg-statoverride --list "$f" > /dev/null || continue # déjà réglé, par nous ou par l'administrateur
+    echo "$(stat -c %a "$f") $f" >> "$STATE/motd"
+    dpkg-statoverride --update --add root root 0644 "$f"
   done
   [[ ! -s /etc/motd || -e "$STATE/motd-fixe" ]] || { cp -p /etc/motd "$STATE/motd-fixe"; : > /etc/motd; }
   dir=/etc/update-motd.d; install -d "$dir"
@@ -187,7 +204,7 @@ install_all() {
   echo "Habillage du système"
   install -d -m 755 "$LIB/console" "$STATE"
   install -m 644 "$HERE"/console/{logo-256.ans,logo-16.ans,vtrgb} "$LIB/console/"
-  install -m 755 "$HERE/console/init.sh" "$LIB/console/"
+  install -m 755 "$HERE/console/init.sh" "$HERE/console/identity.sh" "$LIB/console/"
   install -m 755 "$HERE/bin/itil" /usr/local/bin/itil
   printf '# Réglages de la commande itil, écrits par os/brand.sh\nDIR=%q\nUI=%s\nWITHOUT=%s\n' "$DIR" "$UI" "$WITHOUT" > /etc/itil-os.conf
   install_console
@@ -200,26 +217,27 @@ install_all() {
 
 uninstall_all() {
   echo "Rétablissement du système"
-  local f
+  install -d "$STATE"
+  local f mode
   for f in $DIVERTED; do undivert "$f"; done
   if [[ -f "$STATE/motd" ]]; then
-    while read -r f; do
+    while read -r mode f; do
       dpkg-statoverride --list "$f" > /dev/null && dpkg-statoverride --remove "$f"
-      [[ ! -f "$f" ]] || chmod 755 "$f"
+      [[ ! -f "$f" ]] || chmod "$mode" "$f"
     done < "$STATE/motd"
   fi
   [[ ! -f "$STATE/motd-fixe" ]] || cp -p "$STATE/motd-fixe" /etc/motd
   systemctl disable --quiet itil-console.service 2> /dev/null || true
-  rm -f /etc/systemd/system/itil-console.service /etc/update-motd.d/01-itil /etc/profile.d/itil.sh /usr/local/bin/itil /etc/itil-os.conf
+  rm -f /etc/systemd/system/itil-console.service /etc/update-motd.d/01-itil /etc/profile.d/itil.sh /usr/local/bin/itil /etc/itil-os.conf /etc/apt/apt.conf.d/90itil-identite
   if [[ -f /etc/ssh/sshd_config.d/60-itil.conf ]]; then
     rm -f /etc/ssh/sshd_config.d/60-itil.conf
     [[ ! -d /run/systemd/system ]] || systemctl try-reload-or-restart ssh.service 2> /dev/null || true
   fi
-  if [[ -d "$SPLASH" ]]; then
-    if ! has plymouth-set-default-theme; then update-alternatives --quiet --remove default.plymouth "$SPLASH/itil.plymouth"
-    elif [[ -s "$STATE/plymouth-avant" ]]; then plymouth-set-default-theme "$(cat "$STATE/plymouth-avant")" || true; fi
+  if [[ -d "$SPLASH" || -f "$STATE/initramfs-a-refaire" ]]; then
+    touch "$STATE/initramfs-a-refaire" # effacé avec le répertoire d'état, donc seulement en cas de succès
+    [[ ! -d "$SPLASH" ]] || default_splash off
     rm -rf "$SPLASH" /etc/initramfs-tools/conf.d/itil-splash
-    update-initramfs -u > "$STATE/initramfs.log" 2>&1 || die "échec de update-initramfs, voir $STATE/initramfs.log"
+    update-initramfs -u > "$STATE/initramfs.log" 2>&1 || die "échec de update-initramfs, voir $STATE/initramfs.log, puis relancer"
   fi
   if [[ -f "$GRUB_CFG" ]]; then
     rm -rf "$GRUB_CFG" "$GRUB_THEME"
@@ -241,7 +259,7 @@ status() {
   [[ ",$WITHOUT," == *,ssh,* ]] || check "bannière SSH" "[[ -f /etc/ssh/sshd_config.d/60-itil.conf ]]"
   if [[ ",$WITHOUT," != *,boot,* ]]; then
     [[ ! -d /etc/initramfs-tools ]] || check "écran de démarrage" "[[ \$(readlink -f /usr/share/plymouth/themes/default.plymouth) == $SPLASH/itil.plymouth ]] || grep -qs '^Theme=itil' /etc/plymouth/plymouthd.conf"
-    [[ ! -f /etc/default/grub ]] || check "menu de démarrage" "grep -qs themes/itil /boot/grub/grub.cfg"
+    [[ ! -f /etc/default/grub ]] || check "menu de démarrage" "[[ -f $GRUB_CFG ]] && grep -qsE 'themes/itil|ITIL-AGENTIC' /boot/grub/grub.cfg"
   fi
   return "$ok"
 }

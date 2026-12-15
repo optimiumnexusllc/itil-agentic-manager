@@ -32,7 +32,7 @@ bar() { # pourcentage -> barre de douze cases, orange puis rouge quand la place 
 }
 
 # Le mot de passe de première connexion disparaît de l'écran d'accueil dès qu'il a été changé
-if [[ -f /etc/issue.sans-acces && "$(getent shadow itil | cut -d: -f2 | sha256sum)" != "$(cat /var/lib/itil-os/acces-initial 2> /dev/null)" ]]; then
+if [[ -f /etc/issue.sans-acces && "$(getent shadow itil | cut -d: -f2 | sha256sum)" != "$(cat /var/lib/itil-firstboot/acces-initial 2> /dev/null)" ]]; then
   mv /etc/issue.sans-acces /etc/issue
 fi
 
