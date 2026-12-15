@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Pose puis retire l'habillage dans des conteneurs Ubuntu et Debian, et vérifie que chaque fichier revient à l'identique.
 # Usage : tests/os_container.sh [image…]. Le démarrage (GRUB, splash) est testé par os_vm.sh.
+# shellcheck disable=SC2016 # commandes évaluées dans le conteneur
 set -euo pipefail
 cd "$(dirname "$0")/.."
 for image in "${@:-ubuntu:24.04}"; do

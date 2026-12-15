@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Construit l'image système, la démarre en BIOS puis en UEFI avec Secure Boot, contrôle l'habillage, le retire et redémarre.
 # En root, avec qemu-system-x86, ovmf et openssh-client. KVM conseillé. Captures d'écran dans $SHOTS.
-# shellcheck disable=SC2054 # les virgules appartiennent aux options de QEMU
+# shellcheck disable=SC2054,SC2016 # virgules des options de QEMU ; commandes évaluées dans la machine testée
 set -euo pipefail
 cd "$(dirname "$0")/.."
 work="$(mktemp -d)"; SHOTS="${SHOTS:-$work/ecrans}"; mkdir -p "$SHOTS"; pid=""
