@@ -5,7 +5,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 work="$(mktemp -d)"; SHOTS="${SHOTS:-$work/ecrans}"; mkdir -p "$SHOTS"; pid=""
-cleanup() { [[ -z "$pid" ]] || kill "$pid" 2> /dev/null || true; mountpoint -q "$work/racine" && umount "$work/racine"; rm -f "$work"/* 2> /dev/null || true; }
+cleanup() { [[ -z "$pid" ]] || kill "$pid" 2> /dev/null || true; mountpoint -q "$work/racine" && umount "$work/racine"; rm -f "$work"/* 2> /dev/null || true; rmdir "$work"/* "$work" 2> /dev/null || true; }
 trap cleanup EXIT
 ok() { echo "  ok  $*"; }; ko() { echo "  ÉCHEC  $*" >&2; exit 1; }
 ssh-keygen -q -t ed25519 -N '' -f "$work/cle"
@@ -40,7 +40,7 @@ boot() { # bios|uefi
   qemu-system-x86_64 "${args[@]}" & pid=$!
   for i in $(seq 1 200); do
     sleep 1; (( i > 40 )) || monitor shot "$SHOTS/$2-$(printf %02d "$i").png" 2> /dev/null || true
-    run true 2> /dev/null && break
+    (( i < 15 )) || { run true 2> /dev/null && break; } # le menu GRUB ne dure que cinq secondes
   done
   run true || ko "la machine ne démarre pas en $1"
   for _ in $(seq 60); do [[ "$(run systemctl is-system-running || true)" =~ ^(running|degraded)$ ]] && break; sleep 2; done

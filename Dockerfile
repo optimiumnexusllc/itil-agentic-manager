@@ -25,6 +25,7 @@ COPY deploy/apache.conf /etc/apache2/sites-available/itil.conf
 COPY deploy/supervisord.conf /etc/supervisor/itil.conf
 COPY deploy/ /opt/itil/deploy/
 COPY LICENSE NOTICE /opt/itil/
+COPY os/console/profile.sh /etc/profile.d/itil.sh
 # Code de référence : recopié vers le volume applicatif au premier démarrage et à chaque nouvelle version
 COPY app/ /opt/itil/app/
 
@@ -33,6 +34,7 @@ RUN chmod 755 /opt/itil/deploy/*.sh \
  && find /opt/itil/app -name '*.css' -exec touch {} + \
  && ln -s /opt/itil/deploy/admin.sh /usr/local/bin/itil-admin \
  && a2ensite -q itil \
+ && echo '. /etc/profile.d/itil.sh' >> /etc/bash.bashrc \
  && md5sum /opt/itil/app/manifest.xml | cut -d' ' -f1 > /opt/itil/RELEASE
 
 VOLUME ["/var/www/itil", "/var/lib/mysql"]

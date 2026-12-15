@@ -14,7 +14,7 @@ terminal-border: "0"
 + boot_menu {
   left = 7%
   top = 33%
-  width = 44%
+  width = 41%
   height = 44%
   item_font = "ITIL item"
   item_color = "#9EDDD8"
