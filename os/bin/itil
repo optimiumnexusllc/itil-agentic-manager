@@ -3,6 +3,7 @@
 #   itil              état du service et du serveur
 #   itil <commande>   équivaut à ./itilctl <commande>
 set -uo pipefail
+export LC_ALL=C.UTF-8 # largeur des lettres accentuées
 LIB=/usr/local/lib/itil-os
 DIR=/opt/itil-agentic-manager UI=fr
 # shellcheck disable=SC1091
@@ -63,13 +64,14 @@ fi
 mem="$(awk '/^MemTotal/ {t=$2} /^MemAvailable/ {a=$2} END {printf "%d %.1f", (t-a)*100/t, t/1048576}' /proc/meminfo)"
 disk="$(df -P -BG "$(readlink -f "$DIR" 2> /dev/null || echo /)" 2> /dev/null | awk 'NR==2 {sub("%","",$5); sub("G","",$4); print $5, $4}')"
 [[ -n "$disk" ]] || disk="$(df -P -BG / | awk 'NR==2 {sub("%","",$5); sub("G","",$4); print $5, $4}')"
+mem_total="${mem#* }"
 read -r load _ < /proc/loadavg
 up=$(( $(cut -d. -f1 /proc/uptime) / 60 ))
 if (( up >= 2880 )); then up="$((up / 1440)) $(t jours days)"; elif (( up >= 120 )); then up="$((up / 60)) $(t heures hours)"; else up="$up min"; fi
 ip="$(ip -4 -o addr show scope global 2> /dev/null | awk '$2 !~ /^(docker|br-|veth)/ {sub("/.*","",$4); print $4}' | paste -sd' ')"
 base="$(sed -n 's/^PRETTY_NAME="\(.*\)"$/\1/p' /usr/lib/os-release)"
 
-row() { printf '%s%-12s%s %s' "$D" "$1" "$N" "$2"; }
+row() { local pad; printf -v pad '%*s' "$((13 - ${#1}))" ''; printf '%s%s%s%s%s' "$D" "$1" "$N" "$pad" "$2"; }
 lines=(
   "" "" "$B$(sed -n 's/^NAME="\(.*\)"$/\1/p' /etc/os-release)$N"
   "$D$(hostname)  $ip$N"
@@ -78,9 +80,9 @@ lines=(
   "$(row "$(t Adresse Address)" "${url:--}")"
   "$(row "$(t 'IA locale' 'Local AI')" "$ai")"
   "$(row "$(t Sauvegarde Backup)" "$saved")"
-  "$(row "$(t Mémoire Memory)" "$(bar "${mem% *}") $(t "de ${mem#* } Go" "of ${mem#* } GB")")"
+  "$(row "$(t Mémoire Memory)" "$(bar "${mem% *}") $(t "de ${mem_total/./,} Go" "of $mem_total GB")")"
   "$(row "$(t Disque Disk)" "$(bar "${disk% *}") $(t "${disk#* } Go libres" "${disk#* } GB free")")"
-  "$(row "$(t Charge Load)" "$load $(t "sur $(nproc) cœurs, démarré depuis $up" "on $(nproc) cores, up $up")")"
+  "$(row "$(t Charge Load)" "$(t "${load/./,} sur $(nproc) cœurs, démarré depuis $up" "$load on $(nproc) cores, up $up")")"
 )
 mapfile -t logo < <(if [[ -n "$N" ]]; then cat "$LIB/console/logo-256.ans"; else sed 's/\x1b\[[0-9;]*m//g' "$LIB/console/logo-256.ans"; fi)
 echo

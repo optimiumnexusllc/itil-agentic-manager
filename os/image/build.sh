@@ -4,12 +4,13 @@
 set -euo pipefail
 
 HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"; REPO="$(readlink -f "$HERE/../..")"
-SUITE=noble MIRROR=http://archive.ubuntu.com/ubuntu OUT=itil-agentic-manager.qcow2 SIZE=12G UI=fr KEY="" HOST=itil APPLICATION=1 KERNEL=(linux-image-virtual)
+SUITE=noble MIRROR=http://archive.ubuntu.com/ubuntu OUT=itil-agentic-manager.qcow2 SIZE=12G UI=fr KEYBOARD="" KEY="" HOST=itil APPLICATION=1 KERNEL=(linux-image-virtual)
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --out) OUT="${2:?}"; shift ;;
     --size) SIZE="${2:?}"; shift ;;
     --lang) UI="${2:?}"; shift ;;
+    --keyboard) KEYBOARD="${2:?}"; shift ;;
     --hostname) HOST="${2:?}"; shift ;;
     --ssh-key) KEY="$(cat "${2:?}")"; shift ;;
     --mirror) MIRROR="${2:?}"; shift ;;
@@ -20,6 +21,7 @@ Options :
   --out FICHIER      image produite, .qcow2 (défaut), .vmdk, .vhdx ou .img
   --size TAILLE      taille du disque, agrandie au premier démarrage s'il est plus grand (défaut : 12G)
   --lang fr|en       langue de l'habillage
+  --keyboard CODE    disposition du clavier (défaut : fr en français, us en anglais)
   --hostname NOM     nom de la machine (défaut : itil)
   --ssh-key FICHIER  clé publique autorisée pour le compte « itil »
   --mirror URL       miroir Ubuntu
@@ -32,7 +34,8 @@ HELP
 done
 die() { echo "ERREUR : $*" >&2; exit 1; }
 [[ $EUID -eq 0 ]] || die "à lancer en root"
-[[ "$UI" =~ ^(fr|en)$ && "$HOST" =~ ^[a-z0-9][a-z0-9-]{0,62}$ && "$SIZE" =~ ^[0-9]+G$ ]] || die "option invalide"
+[[ -n "$KEYBOARD" ]] || { [[ "$UI" == fr ]] && KEYBOARD=fr || KEYBOARD=us; }
+[[ "$KEYBOARD" =~ ^[a-z]{2,6}$ && "$UI" =~ ^(fr|en)$ && "$HOST" =~ ^[a-z0-9][a-z0-9-]{0,62}$ && "$SIZE" =~ ^[0-9]+G$ ]] || die "option invalide"
 case "$OUT" in *.qcow2) FORMAT=qcow2 ;; *.vmdk) FORMAT=vmdk ;; *.vhdx) FORMAT=vhdx ;; *.img) FORMAT=raw ;; *) die "extension attendue : .qcow2, .vmdk, .vhdx ou .img" ;; esac
 for tool in debootstrap parted mkfs.ext4 mkfs.vfat mcopy losetup rsync qemu-img; do
   command -v "$tool" > /dev/null || die "$tool est absent : apt-get install debootstrap parted e2fsprogs dosfstools mtools rsync qemu-utils"
@@ -88,6 +91,7 @@ in_image apt-get install -y -qq --no-install-recommends "${KERNEL[@]}" initramfs
   systemd-sysv systemd-resolved systemd-timesyncd dbus udev kbd console-setup netplan.io iproute2 iputils-ping sudo openssh-server bash-completion less nano curl git \
   cloud-guest-utils unattended-upgrades docker.io docker-compose-v2 plymouth plymouth-label > "$M/var/log/itil-image.log" 2>&1 || { tail -20 "$M/var/log/itil-image.log"; exit 1; }
 case "$UI" in fr) loc=fr_FR.UTF-8 ;; *) loc=en_US.UTF-8 ;; esac
+printf 'XKBMODEL="pc105"\nXKBLAYOUT="%s"\nXKBVARIANT=""\nXKBOPTIONS=""\nBACKSPACE="guess"\n' "$KEYBOARD" > "$M/etc/default/keyboard"
 in_image locale-gen "$loc" > /dev/null; echo "LANG=$loc" > "$M/etc/default/locale"
 printf 'network:\n  version: 2\n  ethernets:\n    toutes:\n      match: { name: "e*" }\n      dhcp4: true\n      dhcp6: true\n      optional: true\n' > "$M/etc/netplan/60-itil.yaml"; chmod 600 "$M/etc/netplan/60-itil.yaml"
 in_image useradd -m -s /bin/bash -G sudo,adm -c "Administrateur" itil # sans mot de passe : tiré au sort au premier démarrage
