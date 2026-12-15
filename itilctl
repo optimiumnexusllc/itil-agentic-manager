@@ -1,0 +1,130 @@
+#!/usr/bin/env bash
+# Exploitation d'ITIL-AGENTIC-MANAGER. Usage : ./itilctl <commande>
+set -euo pipefail
+cd "$(dirname "$(readlink -f "$0")")"
+
+die() { echo "ERREUR : $*" >&2; exit 1; }
+dc() { docker compose "$@"; }
+container() { local id; id="$(dc ps -q itil)"; [[ -n "$id" ]] || die "Le service n'est pas démarré (./itilctl up)"; echo "$id"; }
+
+wait_healthy() {
+  local id state restarts
+  id="$(container)"
+  echo "Attente du service (la première installation prend quelques minutes)…"
+  for _ in $(seq 240); do
+    state="$(docker inspect -f '{{.State.Health.Status}}' "$id")"
+    restarts="$(docker inspect -f '{{.RestartCount}}' "$id")"
+    [[ "$state" == healthy ]] && { echo "Service opérationnel."; return 0; }
+    if (( restarts >= 3 )); then
+      dc logs --tail 40 itil >&2
+      die "Le conteneur redémarre en boucle, voir le journal ci-dessus"
+    fi
+    if docker exec "$id" test -f /var/www/itil/.itil/rescue 2>/dev/null; then
+      dc logs --tail 60 itil >&2
+      die "Application arrêtée en mode secours, voir le journal ci-dessus"
+    fi
+    if docker exec "$id" supervisorctl -c /etc/supervisor/itil.conf status 2>/dev/null | grep -q FATAL; then
+      dc logs --tail 40 itil >&2
+      die "Un service interne ne démarre pas, voir le journal ci-dessus"
+    fi
+    sleep 5
+  done
+  dc logs --tail 40 itil >&2
+  die "Le service n'est pas devenu opérationnel en 20 minutes"
+}
+
+backup() {
+  local id file
+  id="$(container)"
+  file="${1:-backups/itil-$(date +%Y%m%d-%H%M%S).tar.gz}"
+  # shellcheck disable=SC2174 # un répertoire existant garde ses droits
+  mkdir -p -m 700 "$(dirname "$file")"
+  docker exec "$id" itil-admin backup /tmp/itil-backup.tar.gz
+  docker cp -q "$id:/tmp/itil-backup.tar.gz" "$file"
+  docker exec "$id" rm -f /tmp/itil-backup.tar.gz
+  chmod 600 "$file"
+  gzip -t "$file" || die "Archive corrompue : $file"
+  echo "Sauvegarde : $file"
+}
+
+get_image() { # image publiée si elle est accessible, sinon construction locale
+  if [[ "${BUILD:-0}" != 1 ]] && dc pull -q itil; then
+    echo "Image publiée récupérée."
+  else
+    [[ "${BUILD:-0}" == 1 ]] || echo "Image publiée indisponible (cause ci-dessus)."
+    [[ "${1:-}" != update || -d .git ]] || die "Mise à jour impossible : ni image publiée, ni dépôt Git pour actualiser les sources"
+    echo "Construction locale de l'image…"
+    dc build itil
+  fi
+}
+
+case "${1:-help}" in
+  up)      dc up -d --no-build; wait_healthy ;;
+  down)    dc down ;;
+  restart) dc up -d --no-build --force-recreate; wait_healthy ;;
+  status)  dc ps; docker exec "$(container)" supervisorctl -c /etc/supervisor/itil.conf status ;;
+  logs)    shift; dc logs -f --tail 200 "$@" itil ;;
+  image)   get_image ;;
+  backup)  backup "${2:-}" ;;
+  restore)
+    file="${2:-}"; [[ -f "$file" ]] || die "Usage : ./itilctl restore <archive.tar.gz> [--yes]"
+    if [[ "${3:-}" != --yes ]]; then
+      read -r -p "Les données actuelles seront remplacées par $file. Taper OUI pour continuer : " answer
+      [[ "$answer" == OUI ]] || die "Restauration annulée"
+    fi
+    id="$(container)"
+    docker cp -q "$file" "$id:/tmp/itil-restore.tar.gz"
+    rc=0; docker exec "$id" itil-admin restore /tmp/itil-restore.tar.gz || rc=$?
+    docker exec "$id" rm -f /tmp/itil-restore.tar.gz
+    [[ $rc -eq 0 ]] || exit "$rc"
+    wait_healthy ;;
+  update)
+    file="backups/itil-avant-maj-$(date +%Y%m%d-%H%M%S).tar.gz"
+    backup "$file"
+    old="$(docker inspect -f '{{.Image}}' "$(container)")"
+    docker tag "$old" itil-agentic-manager:previous
+    echo "$file" > backups/derniere-maj
+    if [[ -d .git ]]; then git pull --ff-only; fi
+    get_image update
+    dc up -d --no-build; wait_healthy
+    new="$(docker inspect -f '{{.Image}}' "$(container)")"
+    [[ "$new" != "$old" ]] && echo "Nouvelle version en service." || echo "Déjà à jour : aucune nouvelle version." ;;
+  rollback)
+    file="$(cat backups/derniere-maj 2>/dev/null || true)"
+    [[ -f "$file" ]] && docker image inspect itil-agentic-manager:previous > /dev/null 2>&1 || die "Aucune mise à jour à annuler"
+    if [[ "${2:-}" != --yes ]]; then
+      read -r -p "Retour à la version précédente et aux données de $file. Taper OUI : " answer
+      [[ "$answer" == OUI ]] || die "Annulé"
+    fi
+    sed -i 's|^IMAGE=.*|IMAGE=itil-agentic-manager:previous|' .env
+    dc up -d --no-build
+    for _ in $(seq 120); do # application ou mode secours : la restauration fonctionne dans les deux cas
+      docker exec "$(container)" supervisorctl -c /etc/supervisor/itil.conf pid > /dev/null 2>&1 && break; sleep 5
+    done
+    "$0" restore "$file" --yes
+    echo "Version précédente rétablie. Pour revenir aux mises à jour : vider IMAGE= dans .env, puis ./itilctl update" ;;
+  extension)
+    dir="${2:-}"; [[ -d "$dir" ]] || die "Usage : ./itilctl extension <répertoire de l'extension>"
+    id="$(container)"
+    docker cp -q "$(readlink -f "$dir")" "$id:/var/www/itil/extensions/"
+    docker exec "$id" itil-admin rebuild ;;
+  rebuild) docker exec "$(container)" itil-admin rebuild ;;
+  reset-password)
+    login="${2:-admin}"; id="$(container)"
+    read -r -s -p "Nouveau mot de passe pour $login : " pwd; echo
+    printf '%s' "$pwd" | docker exec -i "$id" itil-admin reset-password "$login" ;;
+  *)
+    cat <<'HELP'
+Commandes :
+  up, down, restart       démarrer, arrêter, recréer (restart applique les changements de .env)
+  status, logs            état des services, journal en continu
+  backup [fichier]        sauvegarde complète (base, configuration, extensions) dans backups/
+  restore <archive>       restauration ; accepte aussi une sauvegarde native .tar.gz d'iTop
+  update                  sauvegarde, récupération de la nouvelle version et mise à niveau
+  rollback                annuler la dernière mise à jour (version et données)
+  extension <répertoire>  installer une extension
+  rebuild                 recompiler le modèle de données
+  reset-password [login]  changer le mot de passe d'un compte local
+HELP
+    [[ "${1:-help}" == help ]] || exit 2 ;;
+esac

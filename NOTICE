@@ -1,0 +1,21 @@
+ITIL-AGENTIC-MANAGER
+====================
+
+Ce logiciel est une version modifiée d'iTop 3.3.0-1 (build 21956).
+This software is a modified version of iTop 3.3.0-1 (build 21956).
+
+  iTop - Copyright (C) 2010-2026 Combodo SAS - https://github.com/Combodo/iTop
+  Modifications - Copyright (C) 2026 Optimium Nexus LLC
+  Date des modifications / Date of modifications : 2026-12-15
+
+Licence : GNU Affero General Public License, version 3 (voir LICENSE).
+Les composants tiers conservent leur propre licence, voir app/setup/licenses/ et app/lib/.
+
+Principales modifications :
+  - nom du produit, logos, palette de couleurs, textes de l'interface et liens ;
+  - retrait du module itop-hub-connector (connecteur vers le service iTop Hub de Combodo) ;
+  - ajout de l'image de conteneur, des scripts d'installation, d'exploitation et de la CI.
+Le détail est visible dans l'historique Git : le premier commit contient l'œuvre d'origine intacte.
+
+iTop et Combodo sont des marques de leurs titulaires respectifs. ITIL est une marque déposée
+de PeopleCert. Ce projet n'est ni affilié à Combodo ou PeopleCert, ni approuvé par eux.

@@ -1,0 +1,9 @@
+.git
+.github
+.env
+backups
+certs
+docs
+tests
+tools
+branding

@@ -1,0 +1,20 @@
+[mysqld]
+# Base locale au conteneur : aucune écoute réseau, accès par socket uniquement
+skip-networking
+character-set-server = utf8mb4
+collation-server = utf8mb4_unicode_ci
+max_allowed_packet = 256M
+innodb_buffer_pool_size = 512M
+innodb_log_file_size = 256M
+innodb_default_row_format = DYNAMIC
+query_cache_type = 0
+skip-log-bin
+expire_logs_days = 0
+
+# Sans cela, une pièce jointe de plus de 16 Mo fait échouer l'export (limite client par défaut)
+[mysqldump]
+max_allowed_packet = 1G
+[mariadb-dump]
+max_allowed_packet = 1G
+[mysql]
+max_allowed_packet = 1G
