@@ -34,8 +34,8 @@ die() { echo "ERREUR : $*" >&2; exit 1; }
 [[ $EUID -eq 0 ]] || die "à lancer en root"
 [[ "$UI" =~ ^(fr|en)$ && "$HOST" =~ ^[a-z0-9][a-z0-9-]{0,62}$ && "$SIZE" =~ ^[0-9]+G$ ]] || die "option invalide"
 case "$OUT" in *.qcow2) FORMAT=qcow2 ;; *.vmdk) FORMAT=vmdk ;; *.vhdx) FORMAT=vhdx ;; *.img) FORMAT=raw ;; *) die "extension attendue : .qcow2, .vmdk, .vhdx ou .img" ;; esac
-for tool in debootstrap parted mkfs.ext4 mkfs.vfat losetup rsync qemu-img; do
-  command -v "$tool" > /dev/null || die "$tool est absent : apt-get install debootstrap parted e2fsprogs dosfstools rsync qemu-utils"
+for tool in debootstrap parted mkfs.ext4 mkfs.vfat mcopy losetup rsync qemu-img; do
+  command -v "$tool" > /dev/null || die "$tool est absent : apt-get install debootstrap parted e2fsprogs dosfstools mtools rsync qemu-utils"
 done
 
 WORK="$(mktemp -d -p "${TMPDIR:-/var/tmp}" itil-image.XXXXXX)"; M="$WORK/racine" RAW="$WORK/disque.img" LOOP=""
@@ -46,7 +46,7 @@ cleanup() {
   if mountpoint -q "$M"; then umount -R "$M" || umount -Rl "$M"; fi
   [[ -z "$LOOP" ]] || losetup -d "$LOOP"
   # Rien n'est effacé tant qu'un montage subsiste
-  if ! mountpoint -q "$M"; then rm -f "$RAW" "$WORK/debootstrap.log"; rmdir "$M" "$WORK"; fi
+  if ! mountpoint -q "$M"; then rm -f "$RAW" "$WORK/debootstrap.log" "$WORK/grub.cfg"; rmdir "$M" "$WORK"; fi
   exit "$rc"
 }
 trap cleanup EXIT
@@ -67,7 +67,7 @@ mount "$ROOT" "$M"
 
 echo "2/5 Système de base ($SUITE)"
 debootstrap --variant=minbase --include=ca-certificates,locales "$SUITE" "$M" "$MIRROR" > "$WORK/debootstrap.log" 2>&1 || { tail -5 "$WORK/debootstrap.log"; exit 1; }
-mkdir -p "$M/boot/efi"; mount "$EFI" "$M/boot/efi"
+mkdir -p "$M/boot/efi"
 mount --bind /dev "$M/dev"; mount -t proc proc "$M/proc"; mount -t sysfs sys "$M/sys"; mount -t tmpfs tmpfs "$M/run"
 cat > "$M/etc/apt/sources.list" <<APT
 deb $MIRROR $SUITE main universe
@@ -125,9 +125,17 @@ fi
 by_uuid="$M/dev/disk/by-uuid/$(blkid -s UUID -o value "$ROOT")"
 if [[ ! -e "$by_uuid" ]]; then mkdir -p "${by_uuid%/*}"; ln -s "$ROOT" "$by_uuid"; else by_uuid=""; fi
 in_image grub-install --target=i386-pc --modules="part_gpt ext2" "$LOOP" > "$M/var/log/itil-grub.log" 2>&1 || { cat "$M/var/log/itil-grub.log"; exit 1; }
-for mode in --bootloader-id=ubuntu --removable; do # chemin attendu par le chargeur signé, puis chemin par défaut des cartes mères
-  in_image grub-install --target=x86_64-efi --efi-directory=/boot/efi --uefi-secure-boot --no-nvram "$mode" >> "$M/var/log/itil-grub.log" 2>&1 || { cat "$M/var/log/itil-grub.log"; exit 1; }
+# Chargeurs signés, pour Secure Boot : chemin qu'ils attendent (EFI/ubuntu) et chemin par défaut des cartes mères (EFI/BOOT)
+cp -r "$M/usr/lib/grub/x86_64-efi" "$M/boot/grub/"
+printf "search.fs_uuid %s root\nset prefix=(\$root)'/boot/grub'\nconfigfile \$prefix/grub.cfg\n" "$(blkid -s UUID -o value "$ROOT")" > "$WORK/grub.cfg"
+shim="$(find "$M/usr/lib/shim" -name 'shimx64.efi.signed.latest' -o -name 'shimx64.efi.signed' | sort | tail -n 1)"; signed="$M/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed"
+mmd -i "$EFI" ::/EFI ::/EFI/BOOT ::/EFI/ubuntu
+mcopy -i "$EFI" "$(readlink -f "$shim")" ::/EFI/BOOT/BOOTX64.EFI; mcopy -i "$EFI" "$(readlink -f "$shim")" ::/EFI/ubuntu/shimx64.efi
+for dir in BOOT ubuntu; do
+  mcopy -i "$EFI" "$signed" "::/EFI/$dir/grubx64.efi"; mcopy -i "$EFI" "$M/usr/lib/shim/mmx64.efi" "::/EFI/$dir/mmx64.efi"
+  mcopy -i "$EFI" "$WORK/grub.cfg" "::/EFI/$dir/grub.cfg"
 done
+rm -f "$WORK/grub.cfg"
 [[ -f "$M/etc/default/grub" ]] || cp "$M/usr/share/grub/default/grub" "$M/etc/default/grub"
 in_image update-grub > /dev/null 2>&1
 in_image /opt/itil-agentic-manager/os/brand.sh install --lang "$UI"
