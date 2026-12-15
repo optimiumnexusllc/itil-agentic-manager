@@ -33,8 +33,16 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
+      - name: Image de base (Docker Hub limite parfois les téléchargements)
+        run: for i in 1 2 3 4 5 6; do docker pull -q ubuntu:24.04 && exit 0; sleep $((i * 30)); done; exit 1
       - name: Annuaire de test
-        run: sudo apt-get update -q && sudo apt-get install -y -q slapd ldap-utils && sudo systemctl disable --now slapd && { sudo aa-complain /usr/sbin/slapd || sudo ln -sf /etc/apparmor.d/usr.sbin.slapd /etc/apparmor.d/disable/ && sudo apparmor_parser -R /etc/apparmor.d/usr.sbin.slapd || true; }
+        run: |
+          sudo apt-get update -q || true # un dépôt tiers du serveur de CI peut être en panne
+          sudo apt-get install -y -q slapd ldap-utils
+          sudo systemctl disable --now slapd
+          # Le profil AppArmor interdit à slapd de lire une configuration hors de /etc/ldap
+          sudo ln -sf /etc/apparmor.d/usr.sbin.slapd /etc/apparmor.d/disable/
+          sudo apparmor_parser -R /etc/apparmor.d/usr.sbin.slapd || true
       - run: sudo E2E_INSTALL_ARGS=--build tests/e2e.sh
 
   ia:
@@ -43,6 +51,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
+      - name: Image de base (Docker Hub limite parfois les téléchargements)
+        run: for i in 1 2 3 4 5 6; do docker pull -q ubuntu:24.04 && exit 0; sleep $((i * 30)); done; exit 1
       - run: sudo E2E_INSTALL_ARGS=--build tests/ai_real.sh
 
   publication:
