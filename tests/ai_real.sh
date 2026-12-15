@@ -32,6 +32,7 @@ for id in "$first" "$second"; do
 import json, sys
 a = json.loads(sys.argv[1])
 assert a and "triage" in a, "aucune qualification"
+assert a["triage"]["confidence"] > 0, "confiance nulle"
 assert not [k for k, v in a.items() if v["status"] == "failed"], "un agent a échoué"
 PY
 done

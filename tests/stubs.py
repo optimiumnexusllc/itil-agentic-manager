@@ -47,7 +47,7 @@ def answer(schema, prompt):
         elif "enum" in d:
             out[key] = d["enum"][-2]
         else:
-            out[key] = {"string": f"{key} factice", "boolean": True, "integer": 1, "array": []}[d["type"]]
+            out[key] = {"string": f"{key} factice, boîte de messagerie pleine, archiver", "boolean": True, "integer": 1, "array": []}[d["type"]]
     return out
 
 

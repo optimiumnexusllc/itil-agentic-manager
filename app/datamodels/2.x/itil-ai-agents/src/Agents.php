@@ -110,9 +110,42 @@ abstract class Agent
 		return "<$sTag>\n".strtr($sText, ['<' => '‹', '>' => '›'])."\n</$sTag>";
 	}
 
-	protected static function Clamp(mixed $value): int
+	/**
+	 * Pose la même question trois fois, choix présentés dans un ordre différent. La confiance vient de l'accord entre les
+	 * réponses : celle qu'un modèle annonce de lui-même n'a pas de rapport avec la justesse de son choix.
+	 *
+	 * @param callable(array $aChoices, float $fTemperature): array $fnAsk
+	 * @return array{answer: array, confidence: int, votes: array[]} votes : réponses allant dans le sens retenu
+	 */
+	protected static function Vote(array $aChoices, string $sKey, callable $fnAsk): array
 	{
-		return max(0, min(100, (int) $value));
+		$aShuffled = $aChoices;
+		shuffle($aShuffled);
+		$aVotes = [$fnAsk($aChoices, 0.0), $fnAsk(array_reverse($aChoices), 0.5), $fnAsk($aShuffled, 0.5)];
+		$aCount = array_count_values(array_column($aVotes, $sKey));
+		arsort($aCount);
+		$sWinner = (string) array_key_first($aCount);
+		$aSame = array_values(array_filter($aVotes, static fn ($a) => $a[$sKey] === $sWinner));
+
+		return ['answer' => $aSame[0], 'confidence' => [1 => 30, 2 => 65, 3 => 95][count($aSame)], 'votes' => $aSame];
+	}
+
+	/** Valeur centrale des votes */
+	protected static function Median(array $aVotes, string $sKey): string
+	{
+		$a = array_column($aVotes, $sKey);
+		sort($a);
+
+		return (string) $a[intdiv(count($a), 2)];
+	}
+
+	/** Part des mots significatifs d'un texte présents dans ses sources, sur 100 */
+	protected static function Grounded(string $sText, string $sSources): int
+	{
+		$fnStems = static fn (string $s): array => array_unique(array_map(static fn ($w) => mb_substr($w, 0, 6), array_filter(preg_split('/[^\p{L}\p{N}]+/u', mb_strtolower($s)) ?: [], static fn ($w) => mb_strlen($w) >= 5)));
+		$aStems = $fnStems($sText);
+
+		return $aStems === [] ? 0 : (int) round(100 * count(array_intersect($aStems, $fnStems($sSources))) / count($aStems));
 	}
 
 	protected static function Set(DBObject $oObj, array $aValues): array
@@ -197,28 +230,21 @@ class TriageAgent extends Agent
 
 			return Llm::Ask(
 				'Tu qualifies les tickets d\'un centre de services informatique. Choisis la catégorie qui correspond au problème décrit, ou "aucune" si aucune ne convient. '
-				.'impact : 1 = un service entier, 2 = une équipe, 3 = une personne. urgence : 1 = critique, 2 = haute, 3 = moyenne, 4 = basse. confiance : 0 à 100. motif : une phrase courte. '.self::DATA_RULE,
+				.'impact : 1 = un service entier, 2 = une équipe, 3 = une personne. urgence : 1 = critique, 2 = haute, 3 = moyenne, 4 = basse. motif : une phrase courte. '.self::DATA_RULE,
 				"Catégories :\n$sList\naucune : aucune catégorie ne convient\n\n".self::Block($oTicket),
 				['type' => 'object', 'properties' => [
 					'motif' => ['type' => 'string'], 'categorie' => ['type' => 'string', 'enum' => array_merge(array_map(static fn ($k) => "C$k", $aKeys), ['aucune'])],
-					'impact' => ['type' => 'integer', 'enum' => [1, 2, 3]], 'urgence' => ['type' => 'integer', 'enum' => [1, 2, 3, 4]], 'confiance' => ['type' => 'integer'],
-				], 'required' => ['motif', 'categorie', 'impact', 'urgence', 'confiance']],
+					'impact' => ['type' => 'integer', 'enum' => [1, 2, 3]], 'urgence' => ['type' => 'integer', 'enum' => [1, 2, 3, 4]],
+				], 'required' => ['motif', 'categorie', 'impact', 'urgence']],
 				$fTemperature
 			);
 		};
-		$a = $fnAsk(array_keys($aCatalog), 0.0);
-		$iConfidence = self::Clamp($a['confiance']);
+		['answer' => $a, 'confidence' => $iConfidence, 'votes' => $aVotes] = self::Vote(array_keys($aCatalog), 'categorie', $fnAsk);
 		if ($a['categorie'] === 'aucune') {
 			return null;
 		}
-		// La confiance annoncée par un modèle est peu fiable : un second avis, choix présentés à l'envers, doit concorder
-		$b = $fnAsk(array_reverse(array_keys($aCatalog)), 0.6);
-		if ($b['categorie'] !== $a['categorie']) {
-			$iConfidence = min($iConfidence, 40);
-			$a['motif'] .= ' '.Ui::T('(Le second avis diffère.)', '(The second opinion differs.)');
-		}
 		$iSub = (int) substr($a['categorie'], 1);
-		$aData = ['service_id' => $aCatalog[$iSub]['service'], 'servicesubcategory_id' => $iSub, 'urgency' => (string) $a['urgence'], 'impact' => (string) $a['impact']];
+		$aData = ['service_id' => $aCatalog[$iSub]['service'], 'servicesubcategory_id' => $iSub, 'urgency' => self::Median($aVotes, 'urgence'), 'impact' => self::Median($aVotes, 'impact')];
 		if (get_class($oTicket) === 'UserRequest') {
 			$aData['request_type'] = $aCatalog[$iSub]['type'];
 		}
@@ -290,14 +316,17 @@ class AssignAgent extends Agent
 				$aTeams[$iTeam]['history']++;
 			}
 		}
-		$sList = implode("\n", array_map(static fn ($k, $a) => "T$k : {$a['name']}".($a['role'] !== '' ? " ({$a['role']})" : '').", {$a['history']} ticket(s) semblable(s) résolu(s)", array_keys($aTeams), $aTeams));
-		$a = Llm::Ask(
-			'Tu répartis les tickets d\'un centre de services entre équipes. Privilégie l\'équipe dont le nom ou le rôle correspond au service concerné, et celle qui a déjà résolu des tickets semblables. confiance : 0 à 100. motif : une phrase courte. '.self::DATA_RULE,
-			"Service : {$oTicket->Get('service_name')} > {$oTicket->Get('servicesubcategory_name')}\nÉquipes :\n$sList\n\n".self::Block($oTicket),
-			['type' => 'object', 'properties' => ['motif' => ['type' => 'string'], 'equipe' => ['type' => 'string', 'enum' => array_map(static fn ($k) => "T$k", array_keys($aTeams))], 'confiance' => ['type' => 'integer']], 'required' => ['motif', 'equipe', 'confiance']]
-		);
+		['answer' => $a, 'confidence' => $iConfidence] = self::Vote(array_keys($aTeams), 'equipe', static function (array $aKeys, float $fTemperature) use ($aTeams, $oTicket): array {
+			$sList = implode("\n", array_map(static fn ($k) => "T$k : {$aTeams[$k]['name']}".($aTeams[$k]['role'] !== '' ? " ({$aTeams[$k]['role']})" : '').", {$aTeams[$k]['history']} ticket(s) semblable(s) résolu(s)", $aKeys));
+
+			return Llm::Ask(
+				'Tu répartis les tickets d\'un centre de services entre équipes. Privilégie l\'équipe dont le nom ou le rôle correspond au service concerné, et celle qui a déjà résolu des tickets semblables. motif : une phrase courte. '.self::DATA_RULE,
+				"Service : {$oTicket->Get('service_name')} > {$oTicket->Get('servicesubcategory_name')}\nÉquipes :\n$sList\n\n".self::Block($oTicket),
+				['type' => 'object', 'properties' => ['motif' => ['type' => 'string'], 'equipe' => ['type' => 'string', 'enum' => array_map(static fn ($k) => "T$k", $aKeys)]], 'required' => ['motif', 'equipe']],
+				$fTemperature
+			);
+		});
 		$iTeam = (int) substr($a['equipe'], 1);
-		$iConfidence = self::Clamp($a['confiance']);
 		if ($aTeams[$iTeam]['history'] === 0 && max(array_column($aTeams, 'history')) > 0) {
 			$iConfidence = min($iConfidence, 50); // l'historique désigne une autre équipe
 		}
@@ -378,13 +407,15 @@ class DuplicateAgent extends Agent
 			if (get_class($o) !== $sClass || in_array($o->Get('status'), ['resolved', 'closed'], true) || (int) $o->GetKey() > (int) $oTicket->GetKey() || (int) $o->Get(self::PARENT[$sClass]) !== 0) {
 				continue;
 			}
-			$b = Llm::Ask(
-				'Tu compares deux tickets d\'un centre de services. Dis s\'ils décrivent le même problème, ayant la même cause, de sorte que résoudre l\'un résolve l\'autre. Deux demandes du même type pour deux personnes différentes (deux mots de passe, deux ordinateurs) ne sont PAS le même problème. confiance : 0 à 100. '.self::DATA_RULE,
-				"Premier ticket :\n".self::Block($o)."\n\nSecond ticket :\n".self::Block($oTicket),
-				['type' => 'object', 'properties' => ['motif' => ['type' => 'string'], 'meme_probleme' => ['type' => 'boolean'], 'confiance' => ['type' => 'integer']], 'required' => ['motif', 'meme_probleme', 'confiance']]
+			$fnAsk = static fn (DBObject $o1, DBObject $o2): array => Llm::Ask(
+				'Tu compares deux tickets d\'un centre de services. Dis s\'ils décrivent le même problème, ayant la même cause, de sorte que résoudre l\'un résolve l\'autre. Deux demandes du même type pour deux personnes différentes (deux mots de passe, deux ordinateurs) ne sont PAS le même problème. motif : une phrase courte. '.self::DATA_RULE,
+				"Premier ticket :\n".self::Block($o1)."\n\nSecond ticket :\n".self::Block($o2),
+				['type' => 'object', 'properties' => ['motif' => ['type' => 'string'], 'meme_probleme' => ['type' => 'boolean']], 'required' => ['motif', 'meme_probleme']]
 			);
-			if ($b['meme_probleme']) {
-				return ['confidence' => min(self::Clamp($b['confiance']), (int) round($a['score'] * 100)), 'reason' => $b['motif'], 'data' => ['parent' => (int) $o->GetKey(), 'class' => $sClass],
+			$b = $fnAsk($o, $oTicket);
+			// Il faut l'accord du modèle dans les deux sens ; la confiance est la ressemblance mesurée des textes
+			if ($b['meme_probleme'] && $fnAsk($oTicket, $o)['meme_probleme']) {
+				return ['confidence' => (int) min(100, round($a['score'] * 100)), 'reason' => $b['motif'], 'data' => ['parent' => (int) $o->GetKey(), 'class' => $sClass],
 					// iTop recopie le journal public du parent dans ses enfants : entre deux demandeurs, une personne décide
 					'suggest_only' => (int) $o->Get('caller_id') !== (int) $oTicket->Get('caller_id')];
 			}
@@ -527,16 +558,19 @@ class ReplyAgent extends Agent
 		}
 		$sDocs = implode("\n\n", array_map(static fn ($k, $o) => "[$k]\n".self::Data('document', mb_substr(Knowledge::Text($o, get_class($o) === 'FAQ' ? null : ['title', 'solution']), 0, 2000)), array_keys($aDocs), $aDocs));
 		$a = Llm::Ask(
-			'Tu réponds au demandeur d\'un ticket, uniquement à partir des documents fournis. Si aucun ne répond à sa question, mets repond à false. N\'ajoute aucune étape, adresse, délai ou promesse absents des documents. Ne cite jamais le nom d\'une autre personne. reponse : message poli et direct, sans signature. sources : identifiants des documents utilisés. confiance : 0 à 100. '.self::DATA_RULE,
+			'Tu réponds au demandeur d\'un ticket, uniquement à partir des documents fournis. Si aucun ne répond à sa question, mets repond à false. N\'ajoute aucune étape, adresse, délai ou promesse absents des documents. Ne cite jamais le nom d\'une autre personne. reponse : message poli et direct, sans signature. sources : identifiants des documents utilisés. '.self::DATA_RULE,
 			"Documents :\n$sDocs\n\n".self::Block($oTicket),
-			['type' => 'object', 'properties' => ['repond' => ['type' => 'boolean'], 'reponse' => ['type' => 'string'], 'sources' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => array_keys($aDocs)]], 'confiance' => ['type' => 'integer']], 'required' => ['repond', 'reponse', 'sources', 'confiance']]
+			['type' => 'object', 'properties' => ['repond' => ['type' => 'boolean'], 'reponse' => ['type' => 'string'], 'sources' => ['type' => 'array', 'items' => ['type' => 'string', 'enum' => array_keys($aDocs)]]], 'required' => ['repond', 'reponse', 'sources']]
 		);
 		$aSources = array_values(array_intersect(array_unique($a['sources']), array_keys($aDocs)));
 		if (!$a['repond'] || $aSources === [] || trim($a['reponse']) === '') {
 			return null;
 		}
 
-		return ['confidence' => self::Clamp($a['confiance']), 'reason' => Ui::T('Sources : ', 'Sources: ').implode(' ; ', array_map(static fn ($k) => $aDocs[$k]->GetRawName(), $aSources)),
+		// Un modèle qui brode emploie des mots absents de ses sources
+		$iGrounded = self::Grounded($a['reponse'], $sDocs);
+
+		return ['confidence' => $iGrounded, 'reason' => Ui::T("$iGrounded % des termes viennent des sources. ", "$iGrounded% of the terms come from the sources. ").Ui::T('Sources : ', 'Sources: ').implode(' ; ', array_map(static fn ($k) => $aDocs[$k]->GetRawName(), $aSources)),
 			'data' => ['text' => mb_substr(trim($a['reponse']), 0, 5000), 'sources' => array_map(static fn ($k) => ['class' => get_class($aDocs[$k]), 'key' => (int) $aDocs[$k]->GetKey()], $aSources)]];
 	}
 
@@ -585,15 +619,15 @@ class KnowledgeAgent extends Agent
 			return null;
 		}
 		$a = Llm::Ask(
-			'Tu transformes un ticket résolu en fiche FAQ réutilisable par tous. utile : false si la solution ne vaut que pour ce cas précis. Retire tout nom de personne, de société, de machine, adresse, identifiant ou mot de passe. N\'ajoute rien qui ne soit pas dans la solution. confiance : 0 à 100. '.self::DATA_RULE,
+			'Tu transformes un ticket résolu en fiche FAQ réutilisable par tous. utile : false si la solution ne vaut que pour ce cas précis. Retire tout nom de personne, de société, de machine, adresse, identifiant ou mot de passe. N\'ajoute rien qui ne soit pas dans la solution. '.self::DATA_RULE,
 			self::Block($oTicket)."\nSolution :\n".self::Data('ticket', mb_substr($sSolution, 0, 4000)),
-			['type' => 'object', 'properties' => ['utile' => ['type' => 'boolean'], 'question' => ['type' => 'string'], 'resume' => ['type' => 'string'], 'reponse' => ['type' => 'string'], 'mots_cles' => ['type' => 'string'], 'confiance' => ['type' => 'integer']], 'required' => ['utile', 'question', 'resume', 'reponse', 'mots_cles', 'confiance']]
+			['type' => 'object', 'properties' => ['utile' => ['type' => 'boolean'], 'question' => ['type' => 'string'], 'resume' => ['type' => 'string'], 'reponse' => ['type' => 'string'], 'mots_cles' => ['type' => 'string']], 'required' => ['utile', 'question', 'resume', 'reponse', 'mots_cles']]
 		);
 		if (!$a['utile'] || trim($a['question']) === '' || trim($a['reponse']) === '') {
 			return null;
 		}
 
-		return ['confidence' => self::Clamp($a['confiance']), 'reason' => Ui::T('Solution absente de la FAQ.', 'Solution missing from the FAQ.'), 'data' => ['title' => mb_substr($a['question'], 0, 250), 'summary' => $a['resume'], 'description' => $a['reponse'], 'key_words' => mb_substr($a['mots_cles'], 0, 250)]];
+		return ['confidence' => self::Grounded($a['reponse'], $sSolution.' '.Knowledge::Text($oTicket, ['title', 'description'])), 'reason' => Ui::T('Solution absente de la FAQ.', 'Solution missing from the FAQ.'), 'data' => ['title' => mb_substr($a['question'], 0, 250), 'summary' => $a['resume'], 'description' => $a['reponse'], 'key_words' => mb_substr($a['mots_cles'], 0, 250)]];
 	}
 
 	public function Apply(DBObject $oTicket, array $aData): array

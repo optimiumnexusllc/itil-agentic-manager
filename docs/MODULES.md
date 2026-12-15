@@ -54,7 +54,7 @@ Menu Gestion des services > Agents IA. Le moteur (Ollama) tourne dans un contene
 
 | Agent | Au départ | Action |
 |---|---|---|
-| Qualification | autonome | service, sous-catégorie, impact, urgence ; un second avis doit concorder |
+| Qualification | autonome | service, sous-catégorie, impact, urgence |
 | Affectation | autonome | équipe selon le service et l'historique, puis membre le moins chargé |
 | Doublons | autonome | rattache au ticket d'origine ; entre deux demandeurs différents, propose seulement |
 | Résumé | autonome | résume les longs échanges ; n'écrit rien dans le ticket |
@@ -62,12 +62,13 @@ Menu Gestion des services > Agents IA. Le moteur (Ollama) tourne dans un contene
 | Base de connaissances | propose | rédige une fiche FAQ après une résolution nouvelle |
 | Vigie | active | prévient d'un délai menacé et d'une vague de tickets semblables |
 
+- La confiance n'est pas celle que le modèle s'attribue : elle mesure l'accord entre trois avis (qualification, affectation), la ressemblance des textes (doublons) ou la part des termes issus des sources (réponses, fiches).
 - Chaque agent est **arrêté**, **propose** ou est **autonome** au-dessus d'un seuil de confiance. « Tout arrêter » agit aussitôt.
 - Les propositions se valident sur la page ou dans l'onglet Assistant IA du ticket. Chaque décision est journalisée avec son motif ; qualification, doublon et fiche FAQ s'annulent en un clic.
 - Un agent trop souvent annulé, ou qui atteint son plafond quotidien, ne fait plus que proposer.
 - Seuls les tickets créés après la mise en service sont traités. Un service choisi par une personne n'est jamais remplacé.
 - Le texte d'un ticket est traité comme une donnée : le modèle ne peut que choisir dans une liste fermée ou rédiger un texte, sans outil ni accès.
 
-Un petit modèle se trompe. Avant de passer les réponses au demandeur en autonomie, suivez quelques semaines ce qu'il propose.
+Le petit modèle (`qwen2.5:1.5b`, choisi sous 14 Go de mémoire) classe correctement des demandes simples mais rédige mal : il ajoute des conseils absents des sources. Préférez `qwen2.5:7b` dès que la machine le permet. Avant de passer les réponses au demandeur en autonomie, suivez quelques semaines ce qu'il propose.
 
 Pour utiliser un autre moteur (Ollama sur une machine avec carte graphique, ou service compatible OpenAI), changer l'adresse dans l'onglet Moteur. Avec un service hébergé, le contenu des tickets quitte votre serveur.

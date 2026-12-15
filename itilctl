@@ -81,7 +81,7 @@ case "${1:-help}" in
         dc up -d --wait ollama
         "$0" ai pull
         dc up -d --no-build; wait_healthy
-        echo "IA locale en service avec $model. Autonomie des agents : menu Services > Agents IA." ;;
+        echo "IA locale en service avec $model. Autonomie des agents : menu Gestion des services > Agents IA." ;;
       pull)
         for var in AI_MODEL AI_EMBED_MODEL; do
           model="$(sed -n "s/^$var=//p" .env)"
