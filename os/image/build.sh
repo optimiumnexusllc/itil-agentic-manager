@@ -120,7 +120,7 @@ WantedBy=multi-user.target
 UNIT
   in_image systemctl enable --quiet itil-firstboot.service
 fi
-# Amorçage BIOS et UEFI sur le même disque ; --removable pour les machines sans entrée enregistrée
+# Amorçage BIOS et UEFI sur le même disque
 # Sans udev (conteneur), GRUB ne trouverait pas l'identifiant du disque et écrirait un nom de boucle dans le menu
 by_uuid="$M/dev/disk/by-uuid/$(blkid -s UUID -o value "$ROOT")"
 if [[ ! -e "$by_uuid" ]]; then mkdir -p "${by_uuid%/*}"; ln -s "$ROOT" "$by_uuid"; else by_uuid=""; fi
@@ -129,15 +129,16 @@ in_image grub-install --target=i386-pc --modules="part_gpt ext2" "$LOOP" > "$M/v
 cp -r "$M/usr/lib/grub/x86_64-efi" "$M/boot/grub/"
 printf "search.fs_uuid %s root\nset prefix=(\$root)'/boot/grub'\nconfigfile \$prefix/grub.cfg\n" "$(blkid -s UUID -o value "$ROOT")" > "$WORK/grub.cfg"
 shim="$(find "$M/usr/lib/shim" -name 'shimx64.efi.signed.latest' -o -name 'shimx64.efi.signed' | sort | tail -n 1)"; signed="$M/usr/lib/grub/x86_64-efi-signed/grubx64.efi.signed"
-mmd -i "$EFI" ::/EFI ::/EFI/BOOT ::/EFI/ubuntu
-mcopy -i "$EFI" "$(readlink -f "$shim")" ::/EFI/BOOT/BOOTX64.EFI; mcopy -i "$EFI" "$(readlink -f "$shim")" ::/EFI/ubuntu/shimx64.efi
+sync; ESP="$RAW@@$efi_at" # par le fichier : mtools interroge mal un périphérique
+mmd -i "$ESP" ::/EFI ::/EFI/BOOT ::/EFI/ubuntu
+mcopy -i "$ESP" "$(readlink -f "$shim")" ::/EFI/BOOT/BOOTX64.EFI; mcopy -i "$ESP" "$(readlink -f "$shim")" ::/EFI/ubuntu/shimx64.efi
 for dir in BOOT ubuntu; do
-  mcopy -i "$EFI" "$signed" "::/EFI/$dir/grubx64.efi"; mcopy -i "$EFI" "$M/usr/lib/shim/mmx64.efi" "::/EFI/$dir/mmx64.efi"
-  mcopy -i "$EFI" "$WORK/grub.cfg" "::/EFI/$dir/grub.cfg"
+  mcopy -i "$ESP" "$signed" "::/EFI/$dir/grubx64.efi"; mcopy -i "$ESP" "$M/usr/lib/shim/mmx64.efi" "::/EFI/$dir/mmx64.efi"
+  mcopy -i "$ESP" "$WORK/grub.cfg" "::/EFI/$dir/grub.cfg"
 done
 rm -f "$WORK/grub.cfg"
 [[ -f "$M/etc/default/grub" ]] || cp "$M/usr/share/grub/default/grub" "$M/etc/default/grub"
-in_image update-grub > /dev/null 2>&1
+in_image update-grub >> "$M/var/log/itil-grub.log" 2>&1 || { tail -5 "$M/var/log/itil-grub.log"; exit 1; }
 in_image /opt/itil-agentic-manager/os/brand.sh install --lang "$UI"
 [[ -z "$by_uuid" ]] || rm -f "$by_uuid"
 
