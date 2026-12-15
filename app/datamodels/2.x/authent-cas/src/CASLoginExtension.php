@@ -304,7 +304,7 @@ class CASUserProvisioning
 						if ($bOk) {
 							$bFound = true;
 						} else {
-							phpCAS::log("User ".phpCAS::getUser()." cannot be created in iTop. Logging off...");
+							phpCAS::log("User ".phpCAS::getUser()." cannot be created in ITIL-AGENTIC-MANAGER. Logging off...");
 						}
 						break;
 					}
@@ -318,7 +318,7 @@ class CASUserProvisioning
 			}
 		} else {
 			// No membership: no way to create the user that should exist prior to authentication
-			phpCAS::log("User ".phpCAS::getUser().": missing user account in iTop (or iTop badly configured, Cf setting cas_memberof)");
+			phpCAS::log("User ".phpCAS::getUser().": missing user account in ITIL-AGENTIC-MANAGER (or ITIL-AGENTIC-MANAGER badly configured, Cf setting cas_memberof)");
 			$bFound = false;
 		}
 
@@ -394,7 +394,7 @@ class CASUserProvisioning
 			$oSet = new DBObjectSet($oSearch);
 			switch ($oSet->Count()) {
 				case 0:
-					phpCAS::log("Error: found no contact with the email: '$sEmail'. Cannot create the user in iTop.");
+					phpCAS::log("Error: found no contact with the email: '$sEmail'. Cannot create the user in ITIL-AGENTIC-MANAGER.");
 					return false;
 
 				case 1:
@@ -453,10 +453,10 @@ class CASUserProvisioning
 					$aProfiles[] = $aAllProfiles[mb_strtolower($aMatches[1])];
 					phpCAS::log("Info: Adding the profile '{$aMatches[1]}' from CAS.");
 				} else {
-					phpCAS::log("Warning: {$aMatches[1]} is not a valid iTop profile (extracted from group name: '$sGroupName'). Ignored.");
+					phpCAS::log("Warning: {$aMatches[1]} is not a valid ITIL-AGENTIC-MANAGER profile (extracted from group name: '$sGroupName'). Ignored.");
 				}
 			} else {
-				phpCAS::log("Info: The CAS group '$sGroupName' does not seem to match an iTop pattern. Ignored.");
+				phpCAS::log("Info: The CAS group '$sGroupName' does not seem to match an ITIL-AGENTIC-MANAGER pattern. Ignored.");
 			}
 		}
 		if (count($aProfiles) == 0) {
@@ -470,12 +470,12 @@ class CASUserProvisioning
 					$aProfiles[] = $aAllProfiles[mb_strtolower($sDefaultProfileName)];
 					phpCAS::log("Info: Adding the default profile '".$aAllProfiles[mb_strtolower($sDefaultProfileName)]."' from CAS.");
 				} else {
-					phpCAS::log("Warning: the default profile {$sDefaultProfileName} is not a valid iTop profile. Ignored.");
+					phpCAS::log("Warning: the default profile {$sDefaultProfileName} is not a valid ITIL-AGENTIC-MANAGER profile. Ignored.");
 				}
 			}
 
 			if (count($aProfiles) == 0) {
-				phpCAS::log("Error: The user '".$oUser->GetName()."' has no profiles in iTop, and therefore cannot be created.");
+				phpCAS::log("Error: The user '".$oUser->GetName()."' has no profiles in ITIL-AGENTIC-MANAGER, and therefore cannot be created.");
 				return false;
 			}
 		}

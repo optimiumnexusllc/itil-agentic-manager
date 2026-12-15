@@ -1234,7 +1234,7 @@ EOF
 		$sTo = $oContact->Get($sEmailAttCode);
 		$sBody = '<p>Data synchronization: '.$this->GetHyperlink().'</p>'.$sBody;
 
-		$sSubject = 'iTop Data Sync - '.$this->GetName().' - '.$sSubject;
+		$sSubject = 'ITIL-AGENTIC-MANAGER Data Sync - '.$this->GetName().' - '.$sSubject;
 
 		$oEmail = new Email();
 		$oEmail->SetRecipientTO($sTo);

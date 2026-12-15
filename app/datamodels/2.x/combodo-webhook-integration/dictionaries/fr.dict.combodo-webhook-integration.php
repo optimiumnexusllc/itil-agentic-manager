@@ -163,11 +163,11 @@ IMPORTANT : Vous pouvez utiliser 2 types de méthodes :
 	'Class:ActionWebhook/Attribute:test_remoteapplicationconnection_id' => 'Connexion de test',
 	'Class:ActionWebhook/Attribute:test_remoteapplicationconnection_id+' => 'Informations de connexion à utiliser quand le statut est à \'en test\'',
 	'Class:ActioniTopWebhook' => 'Action par API REST '.ITOP_APPLICATION_SHORT,
-	'Class:ActioniTopWebhook+' => 'Appel de webhook d\'une application iTop distante',
+	'Class:ActioniTopWebhook+' => 'Appel de webhook d\'une application ITIL-AGENTIC-MANAGER distante',
 	'Class:ActioniTopWebhook/Attribute:headers+' => 'Entêtes de la requête HTTP, seulement une par ligne (ex : \'Content-type: application/x-www-form-urlencoded\')
 
 IMPORTANT :
-- Le \'Content-type\' devrait être \'application/x-www-form-urlencoded\' pour iTop, quand bien même nous envoyons du JSON
+- Le \'Content-type\' devrait être \'application/x-www-form-urlencoded\' pour ITIL-AGENTIC-MANAGER, quand bien même nous envoyons du JSON
 - Une entête \'Basic authorization\' sera ajoutée automatiquement à la requête durant l\'envoi, contenant les identifiants de la connexion sélectionnée',
 	'Class:ActioniTopWebhook/Attribute:payload' => 'Données JSON',
 	'Class:ActioniTopWebhook/Attribute:payload+' => 'La charge utile JSON, doit être une chaine JSON contenant le nom de l\'opération et ses paramètres, voir la documentation pour plus d\'informations',
@@ -188,7 +188,7 @@ IMPORTANT : Si ce champ est renseigné, le champ \'Charge utile\' sera ignoré.'
 	'Class:RemoteApplicationConnection/Attribute:actions_list' => 'Appels webhook',
 	'Class:RemoteApplicationConnection/Attribute:actions_list+' => 'Appels utilisant cette URL de webhook',
 	'Class:RemoteApplicationConnection/Attribute:auth_pwd' => 'Mot de passe',
-	'Class:RemoteApplicationConnection/Attribute:auth_pwd+' => 'Mot de passe de l\'utilisateur (sur l\'iTop distant) utilisé pour l\'authentification',
+	'Class:RemoteApplicationConnection/Attribute:auth_pwd+' => 'Mot de passe de l\'utilisateur (sur l\'ITIL-AGENTIC-MANAGER distant) utilisé pour l\'authentification',
 	'Class:RemoteApplicationConnection/Attribute:auth_user' => 'Nom d\'utilisateur',
 	'Class:RemoteApplicationConnection/Attribute:environment' => 'Environnement',
 	'Class:RemoteApplicationConnection/Attribute:environment+' => 'Type d\'environnement de la connexion',
@@ -199,18 +199,18 @@ IMPORTANT : Si ce champ est renseigné, le champ \'Charge utile\' sera ignoré.'
 	'Class:RemoteApplicationConnection/Attribute:remoteapplicationtype_id+' => 'Type d\'application de la connexion (mettre \'Générique\' si le votre ne figure pas la liste)',
 	'Class:RemoteApplicationConnection/Attribute:url' => 'URL',
 	'Class:RemoteApplicationConnection/Attribute:version' => 'Version de l\'API',
-	'Class:RemoteApplicationConnection/Attribute:version+' => 'Version de l\'API utilisée sur l\'itop distant (ex : 1.3)',
+	'Class:RemoteApplicationConnection/Attribute:version+' => 'Version de l\'API utilisée sur l\'ITIL-AGENTIC-MANAGER distant (ex : 1.3)',
 	'Class:RemoteApplicationType' => 'Type d\'application distante',
 	'Class:RemoteApplicationType/Attribute:remoteapplicationconnections_list' => 'Connexions',
 	'Class:RemoteApplicationType/Attribute:remoteapplicationconnections_list+' => 'Connexions pour cette application',
-	'Class:RemoteiTopConnection' => 'Connexion iTop distant',
+	'Class:RemoteiTopConnection' => 'Connexion ITIL-AGENTIC-MANAGER distant',
 	'Class:RemoteiTopConnection/Attribute:auth_pwd' => 'Mot de passe',
-	'Class:RemoteiTopConnection/Attribute:auth_pwd+' => 'Mot de passe de l\'utilisateur (sur l\'iTop distant) utilisé pour l\'authentification',
+	'Class:RemoteiTopConnection/Attribute:auth_pwd+' => 'Mot de passe de l\'utilisateur (sur l\'ITIL-AGENTIC-MANAGER distant) utilisé pour l\'authentification',
 	'Class:RemoteiTopConnection/Attribute:auth_user' => 'Nom d\'utilisateur',
-	'Class:RemoteiTopConnection/Attribute:auth_user+' => 'Nom d\'utilisateur (sur l\'iTop distant) utilisé pour l\'authentification',
+	'Class:RemoteiTopConnection/Attribute:auth_user+' => 'Nom d\'utilisateur (sur l\'ITIL-AGENTIC-MANAGER distant) utilisé pour l\'authentification',
 	'Class:RemoteiTopConnection/Attribute:version' => 'Version de l\'API',
-	'Class:RemoteiTopConnection/Attribute:version+' => 'Version de l\'API utilisée sur l\'itop distant (ex : 1.3)',
-	'Class:RemoteiTopConnectionToken' => 'Connexion iTop distant via un Jeton',
+	'Class:RemoteiTopConnection/Attribute:version+' => 'Version de l\'API utilisée sur l\'ITIL-AGENTIC-MANAGER distant (ex : 1.3)',
+	'Class:RemoteiTopConnectionToken' => 'Connexion ITIL-AGENTIC-MANAGER distant via un Jeton',
 	'Class:RemoteiTopConnectionToken/Attribute:token' => 'Jeton',
 	'Class:RemoteiTopConnectionToken/Attribute:token+' => 'Un jeton personnel d\'identification',
 
@@ -220,7 +220,7 @@ IMPORTANT : Si ce champ est renseigné, le champ \'Charge utile\' sera ignoré.'
 	'Class:RemoteOauthConnection/Attribute:oauth2client_id' => 'ID du Client Oauth2',
 	'Class:RemoteOauthConnection/Attribute:version' => 'Version',
 
-	'Class:v/Attribute:auth_user+' => 'Nom d\'utilisateur (sur l\'iTop distant) utilisé pour l\'authentification',
+	'Class:v/Attribute:auth_user+' => 'Nom d\'utilisateur (sur l\'ITIL-AGENTIC-MANAGER distant) utilisé pour l\'authentification',
 	'Dashboard:Integrations:ActionWebhookList:Title' => 'Actions de type webhook',
 	'Dashboard:Integrations:Outgoing:Title' => 'Webhooks d\'intégration sortants',
 	'Menu:Webhook' => 'Webhooks',

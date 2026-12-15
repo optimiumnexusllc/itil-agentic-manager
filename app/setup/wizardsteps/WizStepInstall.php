@@ -28,7 +28,7 @@ class WizStepInstall extends AbstractWizStepInstall
 
 	public function GetTitle()
 	{
-		return 'Building iTop';
+		return 'Building ITIL-AGENTIC-MANAGER';
 	}
 
 	public function GetPossibleSteps()

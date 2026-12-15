@@ -6,7 +6,7 @@ SetupWebPage::AddModule(
 	[
 		// Identification
 		//
-		'label' => 'Core iTop Structure',
+		'label' => 'Core ITIL-AGENTIC-MANAGER Structure',
 		'category' => 'business',
 
 		// Setup

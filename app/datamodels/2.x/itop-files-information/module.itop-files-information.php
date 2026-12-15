@@ -29,7 +29,7 @@ SetupWebPage::AddModule(
 	[
 		// Identification
 		//
-		'label' => 'iTop files information',
+		'label' => 'ITIL-AGENTIC-MANAGER files information',
 		'category' => 'business',
 
 		// Setup

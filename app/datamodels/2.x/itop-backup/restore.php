@@ -60,7 +60,7 @@ class MyCliRestore extends DBRestore
 
 function Usage($oP)
 {
-	$oP->p('Restore an iTop from a backup file');
+	$oP->p('Restore an ITIL-AGENTIC-MANAGER from a backup file');
 	$oP->p('Parameters:');
 	if (utils::IsModeCLI()) {
 		$oP->p('auth_user: login, must be administrator');
@@ -79,7 +79,7 @@ function Usage($oP)
 
 function GetOperationName()
 {
-	return "iTop - iTop Restore";
+	return "ITIL-AGENTIC-MANAGER - Database Restore";
 }
 
 /**
@@ -124,7 +124,7 @@ function ExecuteMainOperation($oP)
 	$oRestore->SetMySQLBinDir(MetaModel::GetConfig()->GetModuleSetting('itop-backup', 'mysql_bindir', ''));
 
 	if (MetaModel::GetConfig()->Get('demo_mode')) {
-		$oP->p("Sorry, iTop is in demonstration mode: the feature is disabled");
+		$oP->p("Sorry, ITIL-AGENTIC-MANAGER is in demonstration mode: the feature is disabled");
 	} else {
 		$sEnvironment = utils::ReadParam('environment', ITOP_DEFAULT_ENV, false, 'raw_data');
 		$oRestore->RestoreFromCompressedBackup($sBackupFile, $sEnvironment);

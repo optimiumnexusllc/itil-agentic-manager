@@ -28,7 +28,7 @@ Dict::Add('ES CR', 'Spanish', 'Español, Castellano', [
 	'Attachments:Error:FileTooLarge' => 'El archivo es demasiado grande para ser cargado. %1$s',
 	'Attachments:Error:UploadedFileEmpty' => 'El archivo recibido está vacío y no puede ser anexado.
 Puede ser que haya enviado un archivo vació,
-o pregunte al administador de iTop si el servidor que ha quedado sin espacio en disco.',
+o pregunte al administador de ITIL-AGENTIC-MANAGER si el servidor que ha quedado sin espacio en disco.',
 	'Attachments:Render:Icons' => 'Desplegar como icono',
 	'Attachments:Render:Table' => 'Desplegar como lista',
 	'UI:Attachments:DropYourFileHint' => 'Arrastre los archivos en cualquier lugar de esta área',

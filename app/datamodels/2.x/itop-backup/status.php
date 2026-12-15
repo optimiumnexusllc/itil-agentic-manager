@@ -77,7 +77,7 @@ try {
 	if (MetaModel::GetConfig()->Get('demo_mode')) {
 		$oBackupDisabledCauseDemoMode = AlertUIBlockFactory::MakeForFailure(
 			'The feature is disabled.',
-			'iTop is in <b>demonstration mode</b>'
+			'ITIL-AGENTIC-MANAGER is in <b>demonstration mode</b>'
 		);
 		$oBackupDisabledCauseDemoMode
 			->SetIsCollapsible(false)

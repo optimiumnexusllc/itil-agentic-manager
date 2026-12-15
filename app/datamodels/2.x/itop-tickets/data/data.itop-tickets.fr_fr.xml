@@ -53,7 +53,7 @@
   <QueryOQL alias="QueryOQL" id="9">
     <name>La personne qui a déclenché la notification</name>
     <description>Utilisable dans les notifications, pour informer la personne qui a effectué l'action qui a provoqué la notification.
-      Utilisée seule, cette requête retourne la personne liée à l'utilisateur iTop qui l'exécute.
+      Utilisée seule, cette requête retourne la personne liée à l'utilisateur ITIL-AGENTIC-MANAGER qui l'exécute.
     </description>
     <is_template>yes</is_template>
     <oql><![CDATA[SELECT Person WHERE id = :current_contact_id]]></oql>

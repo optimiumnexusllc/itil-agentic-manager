@@ -91,7 +91,7 @@ Dict::Add('EN US', 'English', 'English', [
 	'Class:OAuthClientAzure/Attribute:used_scope/Value:advanced' => 'Advanced',
 	'Class:OAuthClientAzure/Attribute:used_scope/Value:advanced+' => '',
 	'Class:OAuthClientAzure/Attribute:used_for_smtp' => 'Used for SMTP',
-	'Class:OAuthClientAzure/Attribute:used_for_smtp+' => 'At least one OAuth client must have this flag to “Yes”, if you want iTop to use it for sending mails',
+	'Class:OAuthClientAzure/Attribute:used_for_smtp+' => 'At least one OAuth client must have this flag to “Yes”, if you want ITIL-AGENTIC-MANAGER to use it for sending mails',
 	'Class:OAuthClientAzure/Attribute:used_for_smtp/Value:yes' => 'Yes',
 	'Class:OAuthClientAzure/Attribute:used_for_smtp/Value:no' => 'No',
 	'Class:OAuthClientAzure/Attribute:tenant' => 'Tenant',
@@ -120,7 +120,7 @@ Dict::Add('EN US', 'English', 'English', [
 	'Class:OAuthClientGoogle/Attribute:used_scope/Value:advanced' => 'Advanced',
 	'Class:OAuthClientGoogle/Attribute:used_scope/Value:advanced+' => '',
 	'Class:OAuthClientGoogle/Attribute:used_for_smtp' => 'Used for SMTP',
-	'Class:OAuthClientGoogle/Attribute:used_for_smtp+' => 'At least one OAuth client must have this flag to “Yes”, if you want iTop to use it for sending mails',
+	'Class:OAuthClientGoogle/Attribute:used_for_smtp+' => 'At least one OAuth client must have this flag to “Yes”, if you want ITIL-AGENTIC-MANAGER to use it for sending mails',
 	'Class:OAuthClientGoogle/Attribute:used_for_smtp/Value:yes' => 'Yes',
 	'Class:OAuthClientGoogle/Attribute:used_for_smtp/Value:no' => 'No',
 ]);

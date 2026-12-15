@@ -621,7 +621,7 @@ Domain usually correspond to who is responsible for checking and fixing errors~~
 	'UI:RunQuery:Error' => 'Sorgu sırasında hata oluştu: %1$s',
 	'UI:Query:UrlForExcel' => 'MS-Excel Web Queries için Kullanım URL\'si',
 	'UI:Query:UrlV1' => 'Alanların listesi belirtilmeden bırakılmıştır. <em>export-V2.php</em> sayfası bu bilgi olmadan çağrılamaz. Bu nedenle, aşağıda önerilen URL eski sayfaya işaret etmektedir: <em>export.php</em>. Dışa aktarmanın bu eski sürümü aşağıdaki sınırlamaya sahiptir: dışa aktarılan alanların listesi, '.ITOP_APPLICATION_SHORT.'\'un çıktı biçimine ve veri modeline bağlı olarak değişebilir. Dışa aktarılan sütunların listesinin uzun vadede sabit kalacağını garanti etmek istiyorsanız, "Alanlar" özelliği için bir değer belirtmeli ve <em>export-V2.php</em> sayfasını kullanmalısınız.',
-	'UI:Schema:Title' => 'iTop objects schema',
+	'UI:Schema:Title' => 'ITIL-AGENTIC-MANAGER objects schema',
 	'UI:Schema:TitleForClass' => '%1$s schema~~',
 	'UI:Schema:NoClassSelected' => 'No class selected, please choose one~~',
 	'UI:Schema:CategoryMenuItem' => 'Kategori <b>%1$s</b>',
@@ -789,7 +789,7 @@ Domain usually correspond to who is responsible for checking and fixing errors~~
 	'UI:ObjectCouldNotBeWritten' => 'Nesne kaydedilemedi: %1$s',
 	'UI:PageTitle:FatalError' => ITOP_APPLICATION_SHORT.' - Kritik Hata',
 	'UI:SystemIntrusion' => 'Bu işlem için yetkiniz yok',
-	'UI:FatalErrorMessage' => 'Kritik Hata, iTop devam edemiyor.',
+	'UI:FatalErrorMessage' => 'Kritik Hata, ITIL-AGENTIC-MANAGER devam edemiyor.',
 	'UI:Error_Details' => 'Hata: %1$s.',
 	'UI:PageTitle:ProfileProjections' => ITOP_APPLICATION_SHORT.' Kullanıcı Yönetimi - profil koruması',
 	'UI:UserManagement:Class' => 'Sınıf',
@@ -864,7 +864,7 @@ Domain usually correspond to who is responsible for checking and fixing errors~~
 	'UI:NotificationsMenu:Title' => 'Uyarıların yapılandırılması',
 	'UI:NotificationsMenu:Help' => 'Yardım',
 	'UI:NotificationsMenu:HelpContent' => '<p>In '.ITOP_APPLICATION_SHORT.' uyarı mekanizması ihtiyaca göre uyarlanabilir. Uyarılar iki tip nesne üzerine kurulmuştur: <i>tetikleme (triggers) ve işlemler (actions)</i>.</p>
-<p><i><b>Triggers</b></i> define when a notification will be executed. There are different triggers as part of iTop core, but others can be brought by extensions:
+<p><i><b>Triggers</b></i> define when a notification will be executed. There are different triggers as part of ITIL-AGENTIC-MANAGER core, but others can be brought by extensions:
 <ol>
 	<li>Some triggers are executed when an object of the specified class is <b>created</b>, <b>updated</b> or <b>deleted</b>.</li>
 	<li>Some triggers are executed when an object of a given class <b>enter</b> or <b>leave</b> a specified </b>state</b>.</li>
@@ -1265,7 +1265,7 @@ Tetikleme gerçekleştiriğinde işlemler tanımlanan sıra numarası ile gerçe
 	'UI:About:InstallationOptions' => 'Yüklü modüller',
 	'UI:About:ManualExtensionSource' => 'Extension~~',
 	'UI:About:Extension_Version' => 'Version: %1$s~~',
-	'UI:About:RemoteExtensionSource' => 'Data~~',
+	'UI:About:RemoteExtensionSource' => 'Remote package',
 	'UI:DisconnectedDlgMessage' => 'Oturumunuz kapandı. Uygulamayı kullanmaya devam etmek giriş yapmalısınız.',
 	'UI:DisconnectedDlgTitle' => 'Uyarı!',
 	'UI:LoginAgain' => 'Tekrar giriş yapın',

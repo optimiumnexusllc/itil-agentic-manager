@@ -14,7 +14,7 @@ Dict::Add('DE DE', 'German', 'Deutsch', [
 	'Menu:DataFeatureRemovalMenu' => 'Extension-Verwaltung',
 	'combodo-data-feature-removal/Operation:Main/Title' => 'Extension-Verwaltung',
 	'DataFeatureRemoval:Main:Title' => 'Extension-Verwaltung',
-	'DataFeatureRemoval:Main:SubTitle' => 'In Ihrem iTop installierte Extensions aktivieren oder deaktivieren',
+	'DataFeatureRemoval:Main:SubTitle' => 'In Ihrem ITIL-AGENTIC-MANAGER installierte Extensions aktivieren oder deaktivieren',
 	'DataFeatureRemoval:Failure:Title' => 'Fehler beim Testlauf der Extension-Entfernung',
 	'DataFeatureRemoval:Helper:Title' => 'Prüfen Sie, ob Daten oder Abhängigkeiten dem Hinzufügen bzw. Entfernen einer Extension entgegenstehen.',
 	'DataFeatureRemoval:Features:Title' => 'Extensions',

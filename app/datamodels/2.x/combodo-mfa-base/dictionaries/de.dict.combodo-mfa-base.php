@@ -17,13 +17,13 @@ Dict::Add('DE DE', 'German', 'Deutsch', [
 	'Menu:MFAUserSettings' => 'MFA Benutzereinstellungen',
 	'Menu:MFAUserSettings+' => 'Einstellungen für Multi-Faktor-Authentifizierung des Benutzers',
 
-	'UI:WelcomePopup:Message:999_06_MFA:Title' => 'Verbessern Sie die Sicherheit Ihrer Benutzer mit iTop Multi-Faktor-Authentifizierung!',
+	'UI:WelcomePopup:Message:999_06_MFA:Title' => 'Verbessern Sie die Sicherheit Ihrer Benutzer mit ITIL-AGENTIC-MANAGER Multi-Faktor-Authentifizierung!',
 	'UI:WelcomePopup:Message:999_06_MFA:Description' => '<div>
-Bereichern Sie Ihre Teammitglieder mit erweitertem Sicherheitsmaßnahmen, indem Sie mehr als nur ein Passwort benötigen, um sich anzumelden. Wählen Sie aus, 2FA für bestimmte Profile zu erzwingen, während anderen Benutzern Flexibilität gewährt wird. Wählen Sie aus einer Vielzahl von Authentifizierungsmethoden wie TOTP über App oder E-Mail, Web-Authentifizierung und Recovery-Codes und behalten Sie die Kontrolle über die Sicherheit Ihrer iTop-Instanz.<br>
+Bereichern Sie Ihre Teammitglieder mit erweitertem Sicherheitsmaßnahmen, indem Sie mehr als nur ein Passwort benötigen, um sich anzumelden. Wählen Sie aus, 2FA für bestimmte Profile zu erzwingen, während anderen Benutzern Flexibilität gewährt wird. Wählen Sie aus einer Vielzahl von Authentifizierungsmethoden wie TOTP über App oder E-Mail, Web-Authentifizierung und Recovery-Codes und behalten Sie die Kontrolle über die Sicherheit Ihrer ITIL-AGENTIC-MANAGER-Instanz.<br>
 Um MFA zu konfigurieren, navigieren Sie einfach zu Ihren Account-Einstellungen und klicken auf "Multi-Faktor-Authentifizierung." <br>
 Um Regeln für Ihre Kunden zu erstellen, sehen Sie sich das Menü "MFA Adminregeln" unter "Administration" an. 
 </div>
-<div>Beginnen Sie heute, Ihre iTop-Erfahrung sicherer zu machen! 🔐🌟</div>
+<div>Beginnen Sie heute, Ihre ITIL-AGENTIC-MANAGER-Erfahrung sicherer zu machen! 🔐🌟</div>
 <div><a href="%1$s" target="_blank">Weitere Informationen lesen</a></div>',
 
 	'UI:MFA' => 'MFA Benutzereinstellungen',

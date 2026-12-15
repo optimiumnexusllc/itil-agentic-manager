@@ -55,12 +55,12 @@ register_shutdown_function(function () {
 		IssueLog::error($sMessage, null, $aErrToLog);
 		if (strpos($err['message'], 'Allowed memory size of') !== false) {
 			$sLimit = ini_get('memory_limit');
-			echo "<p>iTop: Allowed memory size of $sLimit exhausted, contact your administrator to increase 'memory_limit' in php.ini</p>\n";
+			echo "<p>ITIL-AGENTIC-MANAGER: Allowed memory size of $sLimit exhausted, contact your administrator to increase 'memory_limit' in php.ini</p>\n";
 		} elseif (strpos($err['message'], 'Maximum execution time') !== false) {
 			$sLimit = ini_get('max_execution_time');
-			echo "<p>iTop: Maximum execution time of $sLimit exceeded, contact your administrator to increase 'max_execution_time' in php.ini</p>\n";
+			echo "<p>ITIL-AGENTIC-MANAGER: Maximum execution time of $sLimit exceeded, contact your administrator to increase 'max_execution_time' in php.ini</p>\n";
 		} else {
-			echo "<p>iTop: An error occurred, check server error log for more information.</p>\n";
+			echo "<p>ITIL-AGENTIC-MANAGER: An error occurred, check server error log for more information.</p>\n";
 		}
 	}
 });

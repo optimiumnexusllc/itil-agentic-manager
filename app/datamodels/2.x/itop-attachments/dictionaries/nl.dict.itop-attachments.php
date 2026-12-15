@@ -30,7 +30,7 @@ Dict::Add('NL NL', 'Dutch', 'Nederlands', [
 	'Attachments:Error:FileTooLarge' => 'Het bestand is te groot om geüpload te worden: %1$s',
 	'Attachments:Error:UploadedFileEmpty' => 'Het bestand is leeg en kan niet worden toegevoegd.
 Mogelijk heb je een leeg bestand geüpload,
-of vraag de iTop administrator om de opslagruimte van de iTop-server na te kijken',
+of vraag de ITIL-AGENTIC-MANAGER administrator om de opslagruimte van de ITIL-AGENTIC-MANAGER-server na te kijken',
 	'Attachments:Render:Icons' => 'Toon als pictogram',
 	'Attachments:Render:Table' => 'Toon als lijst',
 	'UI:Attachments:DropYourFileHint' => 'Sleep bestanden in dit gebied',

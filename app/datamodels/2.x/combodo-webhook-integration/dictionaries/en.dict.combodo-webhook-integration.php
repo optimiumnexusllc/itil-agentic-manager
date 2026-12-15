@@ -100,16 +100,16 @@ You can use 2 types of methods:
 // iTop
 Dict::Add('EN US', 'English', 'English', array(
 	// RemoteiTopConnection
-	'Class:RemoteiTopConnection' => 'Remote iTop connection',
+	'Class:RemoteiTopConnection' => 'Remote ITIL-AGENTIC-MANAGER connection',
 	'Class:RemoteiTopConnection/Attribute:auth_user' => 'Auth. user',
-	'Class:RemoteiTopConnection/Attribute:auth_user+' => 'Login of the user (on the remote iTop) used for the authentication',
+	'Class:RemoteiTopConnection/Attribute:auth_user+' => 'Login of the user (on the remote ITIL-AGENTIC-MANAGER) used for the authentication',
 	'Class:RemoteiTopConnection/Attribute:auth_pwd' => 'Auth. password',
-	'Class:RemoteiTopConnection/Attribute:auth_pwd+' => 'Password of the user (on the remote iTop) used for the authentication',
+	'Class:RemoteiTopConnection/Attribute:auth_pwd+' => 'Password of the user (on the remote ITIL-AGENTIC-MANAGER) used for the authentication',
 	'Class:RemoteiTopConnection/Attribute:version' => 'API version',
 	'Class:RemoteiTopConnection/Attribute:version+' => 'Version of the API called (eg. 1.3)',
 
 	// RemoteiTopConnectionToken
-	'Class:RemoteiTopConnectionToken' => 'Remote iTop connection using a Token',
+	'Class:RemoteiTopConnectionToken' => 'Remote ITIL-AGENTIC-MANAGER connection using a Token',
 	'Class:RemoteiTopConnectionToken/Attribute:token+' => 'Token',
 
 	//RemoteOauthConnection
@@ -120,11 +120,11 @@ Dict::Add('EN US', 'English', 'English', array(
 
 	// ActioniTopWebhook
 	'Class:ActioniTopWebhook' => 'Action by ' . ITOP_APPLICATION_SHORT . ' REST API',
-	'Class:ActioniTopWebhook+' => 'Webhook call to a remote iTop application',
+	'Class:ActioniTopWebhook+' => 'Webhook call to a remote ITIL-AGENTIC-MANAGER application',
 	'Class:ActioniTopWebhook/Attribute:headers+' => 'Headers of the HTTP request, must be one per line (eg. \'Content-type: application/x-www-form-urlencoded\')
 
 IMPORTANT:
-- \'Content-type\' should be set to \'application/x-www-form-urlencoded\' for iTop, even though we send JSON
+- \'Content-type\' should be set to \'application/x-www-form-urlencoded\' for ITIL-AGENTIC-MANAGER, even though we send JSON
 - A \'Basic authorization\' header will be append automatically to request during sending, containing the credentials from the selected connection',
 	'Class:ActioniTopWebhook/Attribute:payload' => 'JSON data',
 	'Class:ActioniTopWebhook/Attribute:payload+' => 'The JSON payload, must be a JSON string containing the operation name and parameters, see documentation for detailed information',

@@ -598,8 +598,8 @@ You can use in the OQL :this->attribute_code with an attribute code of the objec
 	'Class:SynchroDataSource/Attribute:action_on_multiple/Value:take_first' => 'Использовать первый (случайно)',
 	'Class:SynchroDataSource/Attribute:delete_policy' => 'Устаревшие объекты',
 	'Class:SynchroDataSource/Attribute:delete_policy+' => 'Что делать, когда реплика становится устаревшей:
-"Игнорировать": ничего не делать, связанный объект остаётся как есть в iTop.
-"Удалить": удалить связанный объект в iTop (и реплику в таблице данных).
+"Игнорировать": ничего не делать, связанный объект остаётся как есть в ITIL-AGENTIC-MANAGER.
+"Удалить": удалить связанный объект в ITIL-AGENTIC-MANAGER (и реплику в таблице данных).
 "Обновить": обновить связанный объект согласно правилам обновления (см. ниже).
 "Обновить, затем удалить": применить "правила обновления". По истечении срока хранения выполнить "удаление" ',
 	'Class:SynchroDataSource/Attribute:delete_policy/Value:delete' => 'Удалить',

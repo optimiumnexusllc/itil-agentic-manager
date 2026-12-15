@@ -37,7 +37,7 @@ Dict::Add('ES CR', 'Spanish', 'Español, Castellano', [
 	'Class:Organization/Attribute:overview' => 'Resumen',
 	'Organization:Overview:FunctionalCIs' => 'Elementos de configuración en esta Organización',
 	'Organization:Overview:FunctionalCIs:subtitle' => 'por tipo',
-	'Organization:Overview:Users' => 'Usuarios de iTop en la Organización',
+	'Organization:Overview:Users' => 'Usuarios de ITIL-AGENTIC-MANAGER en la Organización',
 	'Class:Location' => 'Localidad',
 	'Class:Location+' => 'Cualquier Tipo de Localidad: Región, País, Ciudad, Sitio, Edificio, Piso, Cuarto, Rack,...',
 	'Class:Location/Attribute:name' => 'Nombre',

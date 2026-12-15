@@ -39,7 +39,7 @@ Dict::Add('TR TR', 'Turkish', 'Türkçe', [
 	'UI:ResetPwd-Error-EnterPassword' => '\'%1$s\' hesabı için yeni bir şifre girin.',
 	'UI:ResetPwd-Ready' => 'Şifre değiştirildi.',
 	'UI:ResetPwd-Login' => 'Giriş yapmak için buraya tıklayın...',
-	'UI:Login:About' => ITOP_APPLICATION.' Powered by Combodo~~',
+	'UI:Login:About' => '<a href="https://github.com/optimiumnexusllc/itil-agentic-manager" target="_blank">'.ITOP_APPLICATION.'</a> &middot; AGPL-3.0 &middot; based on <a href="https://github.com/Combodo/iTop" target="_blank">iTop</a>',
 	'UI:Login:ChangeYourPassword' => 'Şifre Değiştir',
 	'UI:Login:OldPasswordPrompt' => 'Mevcut şifre',
 	'UI:Login:NewPasswordPrompt' => 'Yeni şifre',

@@ -376,14 +376,14 @@ abstract class ModuleInstallerAPI
 		if (str_ends_with($sOriginalFileName, '.en_us.xml')) {
 			// If the original file which can be localized, does not exist, then even if the localized file itself exists, we want to raise this design issue.
 			if (!file_exists($sOriginalFileName)) {
-				throw new Exception("File $sOriginalFileName not found, it must exist when required by the module or as iTop fallback language when no localized file exists for the iTop default language");
+				throw new Exception("File $sOriginalFileName not found, it must exist when required by the module or as ITIL-AGENTIC-MANAGER fallback language when no localized file exists for the ITIL-AGENTIC-MANAGER default language");
 			}
 			// Search for a file for the requested language,
 			$sLang = '.'.str_replace(' ', '_', strtolower($sLanguage)).'.xml';
 			$sFileName = str_replace('.en_us.xml', $sLang, $sOriginalFileName);
 			// localized file not found, fall back to the original file (en_us)
 			if (!file_exists($sFileName)) {
-				SetupLog::Debug("File for iTop default language $sFileName not found, fall back to file $sOriginalFileName");
+				SetupLog::Debug("File for ITIL-AGENTIC-MANAGER default language $sFileName not found, fall back to file $sOriginalFileName");
 				$sFileName = $sOriginalFileName;
 			}
 		} else {

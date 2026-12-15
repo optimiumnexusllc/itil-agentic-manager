@@ -29,7 +29,7 @@ SetupWebPage::AddModule(
 	[
 		// Identification
 		//
-		'label' => 'iTop Core Update',
+		'label' => 'ITIL-AGENTIC-MANAGER Core Update',
 		'category' => 'Application management',
 
 		// Setup

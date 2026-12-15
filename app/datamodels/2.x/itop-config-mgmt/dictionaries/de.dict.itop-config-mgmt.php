@@ -406,7 +406,7 @@ Zum Beispiel: externe Festplatten, Scanner, Eingabegeräte (Trackballs, Barcode-
 	'Class:DatabaseSchema/Attribute:dbserver_name' => 'DB-Servername',
 	'Class:DatabaseSchema/Attribute:dbserver_name+' => '~~',
 	'Class:WebApplication' => 'Webapplikation',
-	'Class:WebApplication+' => 'Instanz einer Anwendung, die über einen Webbrowser erreichbar ist und auf einer bestimmten Web-Server-Instanz läuft. Zum Beispiel dieses iTop, das Sie gerade vor sich haben.',
+	'Class:WebApplication+' => 'Instanz einer Anwendung, die über einen Webbrowser erreichbar ist und auf einer bestimmten Web-Server-Instanz läuft. Zum Beispiel dieses ITIL-AGENTIC-MANAGER, das Sie gerade vor sich haben.',
 	'Class:WebApplication/ComplementaryName' => '%1$s - %2$s',
 	'Class:WebApplication/Attribute:webserver_id' => 'Webserver',
 	'Class:WebApplication/Attribute:webserver_id+' => '~~',

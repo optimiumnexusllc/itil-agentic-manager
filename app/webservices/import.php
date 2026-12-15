@@ -206,7 +206,7 @@ function ReadMandatoryParam($oP, $sParam, $sSanitizationFilter)
  */
 $oCtx = new ContextTag(ContextTag::TAG_IMPORT);
 if (utils::IsModeCLI()) {
-	$oP = new CLIPage("iTop - Bulk import");
+	$oP = new CLIPage("ITIL-AGENTIC-MANAGER - Bulk import");
 	SetupUtils::CheckPhpAndExtensionsForCli($oP, -2);
 
 	try {
@@ -217,7 +217,7 @@ if (utils::IsModeCLI()) {
 		exit(-2);
 	}
 } else {
-	$oP = new CSVPage("iTop - Bulk import");
+	$oP = new CSVPage("ITIL-AGENTIC-MANAGER - Bulk import");
 }
 
 if (utils::IsModeCLI()) {

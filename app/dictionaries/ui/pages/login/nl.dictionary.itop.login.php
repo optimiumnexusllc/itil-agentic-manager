@@ -39,7 +39,7 @@ Dict::Add('NL NL', 'Dutch', 'Nederlands', [
 	'UI:ResetPwd-Error-EnterPassword' => 'Voer het nieuwe wachtwoord voor de account "%1$s" in.',
 	'UI:ResetPwd-Ready' => 'Het wachtwoord is veranderd',
 	'UI:ResetPwd-Login' => 'Klik hier om in te loggen',
-	'UI:Login:About' => ITOP_APPLICATION,
+	'UI:Login:About' => '<a href="https://github.com/optimiumnexusllc/itil-agentic-manager" target="_blank">'.ITOP_APPLICATION.'</a> &middot; AGPL-3.0 &middot; based on <a href="https://github.com/Combodo/iTop" target="_blank">iTop</a>',
 	'UI:Login:ChangeYourPassword' => 'Verander jouw wachtwoord',
 	'UI:Login:OldPasswordPrompt' => 'Oud wachtwoord',
 	'UI:Login:NewPasswordPrompt' => 'Nieuw wachtwoord',

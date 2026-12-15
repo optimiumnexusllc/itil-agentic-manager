@@ -868,7 +868,7 @@ Domain usually correspond to who is responsible for checking and fixing errors~~
 	'UI:NotificationsMenu:Title' => 'Értesítések beállítása',
 	'UI:NotificationsMenu:Help' => 'Súgó',
 	'UI:NotificationsMenu:HelpContent' => '<p>Az '.ITOP_APPLICATION_SHORT.' alkalmazásban az értesítések teljesen testreszabhatók. Értesítések az objektumok két csoportjára épülnek: <i>eseményindítók és műveletek</i>.</p>
-<p><i><b>Az eseményindítók</b></i> meghatározzák, hogy mikor kerüljön végrehajtásra az értesítés. Az iTop magjának részei a különböző eseményindítók, de a bővítményekkel továbbiak is létrehozhatók:
+<p><i><b>Az eseményindítók</b></i> meghatározzák, hogy mikor kerüljön végrehajtásra az értesítés. Az ITIL-AGENTIC-MANAGER magjának részei a különböző eseményindítók, de a bővítményekkel továbbiak is létrehozhatók:
 <ol>
     <li>Egyes eseményindítók akkor hajtódnak végre, amikor a megadott típus egy objektuma <b>létrehozódik</b>, <b>frissül</b> vagy <b>törlődik</b></li>
     <li>Egyes eseményindítók akkor hajtódnak végre, amikor a megadott típus egy objektuma <b>felvesz</b> vagy <b>elhagy</b> egy meghatározott </b>állapotot</b>.</li>
@@ -1038,7 +1038,7 @@ A művelet eseményindítóhoz rendelésekor kap egy sorszámot , amely meghatá
 	'UI:Favorites:ShowObsoleteData+' => 'Elavult adatok megjelenítése a keresési eredményekben és a kiválasztandó elemek listáiban',
 	'UI:NavigateAwayConfirmationMessage' => 'Bármely módosítás eldobásra kerül',
 	'UI:CancelConfirmationMessage' => 'A változtatásai elvesznek. Mindenképp folytatja?',
-	'UI:AutoApplyConfirmationMessage' => 'Néhány változtatás még nem került alkalmazásra. Szeretné, ha az iTop figyelembe venné őket?',
+	'UI:AutoApplyConfirmationMessage' => 'Néhány változtatás még nem került alkalmazásra. Szeretné, ha az ITIL-AGENTIC-MANAGER figyelembe venné őket?',
 	'UI:Create_Class_InState' => '%1$s létrehozása: ',
 	'UI:OrderByHint_Values' => 'Rendezési sorrend: %1$s',
 	'UI:Menu:AddToDashboard' => 'Hozzáadás a műszerfalhoz...',
@@ -1269,7 +1269,7 @@ A művelet eseményindítóhoz rendelésekor kap egy sorszámot , amely meghatá
 	'UI:About:InstallationOptions' => 'Telepítési beállítások',
 	'UI:About:ManualExtensionSource' => 'Bővítmény',
 	'UI:About:Extension_Version' => 'Verzió: %1$s',
-	'UI:About:RemoteExtensionSource' => 'Adat',
+	'UI:About:RemoteExtensionSource' => 'Remote package',
 	'UI:DisconnectedDlgMessage' => 'Megszakadt a kapcsolat. Az alkalmazás további használatához újra azonosítania kell magát.',
 	'UI:DisconnectedDlgTitle' => 'Figyelem!',
 	'UI:LoginAgain' => 'Újra-bejelentkezés',

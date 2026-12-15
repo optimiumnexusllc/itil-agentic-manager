@@ -37,12 +37,12 @@ const EXIT_CODE_FATAL = -2;
 function ReportErrorAndExit($sErrorMessage)
 {
 	if (utils::IsModeCLI()) {
-		$oP = new CLIPage("iTop - Export");
+		$oP = new CLIPage("ITIL-AGENTIC-MANAGER - Export");
 		$oP->p('ERROR: '.utils::HtmlEntities($sErrorMessage));
 		$oP->output();
 		exit(EXIT_CODE_ERROR);
 	} else {
-		$oP = new WebPage("iTop - Export");
+		$oP = new WebPage("ITIL-AGENTIC-MANAGER - Export");
 		$oP->add_http_headers();
 		$oP->p('ERROR: '.utils::HtmlEntities($sErrorMessage));
 		$oP->output();
@@ -53,13 +53,13 @@ function ReportErrorAndExit($sErrorMessage)
 function ReportErrorAndUsage($sErrorMessage)
 {
 	if (utils::IsModeCLI()) {
-		$oP = new CLIPage("iTop - Export");
+		$oP = new CLIPage("ITIL-AGENTIC-MANAGER - Export");
 		$oP->p('ERROR: '.$sErrorMessage);
 		Usage($oP);
 		$oP->output();
 		exit(EXIT_CODE_ERROR);
 	} else {
-		$oP = new WebPage("iTop - Export");
+		$oP = new WebPage("ITIL-AGENTIC-MANAGER - Export");
 		$oP->add_http_headers();
 		$oP->p('ERROR: '.$sErrorMessage);
 		Usage($oP);
@@ -73,8 +73,8 @@ function Usage(Page $oP)
 	if (Utils::IsModeCLI()) {
 		$oP->p('Usage: php '.basename(__FILE__).' --auth_user=<user> --auth_pwd=<password> --expression=<OQL Query> --query=<phrasebook_id> [--arg_xxx=<query_arguments>] [--no_localize=0|1] [--format=<format>] [--format-options...]');
 		$oP->p("Parameters:");
-		$oP->p(" * auth_user: the iTop user account for authentication");
-		$oP->p(" * auth_pwd: the password of the iTop user account");
+		$oP->p(" * auth_user: the ITIL-AGENTIC-MANAGER user account for authentication");
+		$oP->p(" * auth_pwd: the password of the ITIL-AGENTIC-MANAGER user account");
 	} else {
 		$oP->p("Parameters:");
 	}
@@ -366,7 +366,7 @@ function InteractiveShell($sExpression, $sQueryId, $sFormat, $sFileName, $sMode)
 EOF
 		);
 	} else {
-		$oP = new iTopWebPage('iTop Export');
+		$oP = new iTopWebPage('ITIL-AGENTIC-MANAGER Export');
 		$oP->SetBreadCrumbEntry('ui-tool-export', Dict::S('Menu:ExportMenu'), Dict::S('Menu:ExportMenu+'), '', 'fas fa-file-export', iTopWebPage::ENUM_BREADCRUMB_ENTRY_ICON_TYPE_CSS_CLASSES);
 	}
 
@@ -530,7 +530,7 @@ function DoExport(WebPage $oP, BulkExport $oExporter, $bInteractive = false)
 $oCtx = new ContextTag(ContextTag::TAG_EXPORT);
 
 if (utils::IsModeCLI()) {
-	SetupUtils::CheckPhpAndExtensionsForCli(new CLIPage('iTop - Export'));
+	SetupUtils::CheckPhpAndExtensionsForCli(new CLIPage('ITIL-AGENTIC-MANAGER - Export'));
 
 	try {
 		// Do this before loging, in order to allow setting user credentials from within the file
@@ -658,31 +658,31 @@ try {
 		if ($sMimeType == 'text/html') {
 			// Note: Using NiceWebPage only for HTML export as it includes JS scripts & files, which makes no sense in other export formats. More over, it breaks Excel spreadsheet import.
 			if ($oExporter instanceof HTMLBulkExport) {
-				$oP = new NiceWebPage('iTop export');
+				$oP = new NiceWebPage('ITIL-AGENTIC-MANAGER export');
 				$oP->add_http_headers();
 				$oP->add_ready_script("$('table.listResults').tablesorter({widgets: ['MyZebra']});");
 				$oP->LinkStylesheetFromAppRoot('css/font-awesome/css/all.min.css');
 				$oP->LinkStylesheetFromAppRoot('css/font-awesome/css/v4-shims.min.css');
 			} else {
-				$oP = new WebPage('iTop export');
+				$oP = new WebPage('ITIL-AGENTIC-MANAGER export');
 				$oP->add_http_headers();
 				$oP->add_style("table br { mso-data-placement:same-cell; }"); // Trick for Excel: keep line breaks inside the same cell !
 			}
 			$oP->add_style("body { overflow: auto; }");
 		} else {
-			$oP = new DownloadPage('iTop export');
+			$oP = new DownloadPage('ITIL-AGENTIC-MANAGER export');
 			$oP->SetContentType($oExporter->GetMimeType());
 		}
 		DoExport($oP, $oExporter, false);
 		$oP->output();
 	}
 } catch (BulkExportMissingParameterException $e) {
-	$oP = new AjaxPage('iTop Export');
+	$oP = new AjaxPage('ITIL-AGENTIC-MANAGER Export');
 	$oP->add(utils::HtmlEntities($e->getMessage()));
 	Usage($oP);
 	$oP->output();
 } catch (Exception $e) {
-	$oP = new WebPage('iTop Export');
+	$oP = new WebPage('ITIL-AGENTIC-MANAGER Export');
 	$oP->add_http_headers();
 	$oP->add('Error: '.utils::HtmlEntities($e->getMessage()));
 	IssueLog::Error(utils::HtmlEntities($e->getMessage())."\n".$e->getTraceAsString());

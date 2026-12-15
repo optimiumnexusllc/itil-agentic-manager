@@ -44,7 +44,7 @@ Dict::Add('FR FR', 'French', 'Français', [
 	'Class:Oauth2Client/Attribute:refresh_token_expiration' => 'Expiration du Jeton de rafraîchissement',
 	'Class:Oauth2Client/Attribute:refresh_token_expiration+' => 'Date après laquelle aucun jeton d\'accès expiré ne peut être renouvelé. Il faut re-valider le client Oauth2 avec votre fournisseur d\'identité.',
 	'Class:Oauth2Client/Attribute:access_token_expiration' => 'Expiration du Jeton d\'accès',
-	'Class:Oauth2Client/Attribute:access_token_expiration+' => 'Date après laquelle le jeton d\'accès expire. iTop va le renouveler automatiquement avec le fournisseur d\'identité (si c\'est supporté par l\'application et l\'Idp)',
+	'Class:Oauth2Client/Attribute:access_token_expiration+' => 'Date après laquelle le jeton d\'accès expire. ITIL-AGENTIC-MANAGER va le renouveler automatiquement avec le fournisseur d\'identité (si c\'est supporté par l\'application et l\'Idp)',
 	'Class:Oauth2Client/Attribute:scope' => 'Scope',
 	'Class:Oauth2Client/Attribute:scope+' => 'A la création de l\'objet, le scope, s\'il est laissé vide, est rempli automatiquement selon le fournisseur',
 	'Class:Oauth2Client/Attribute:authorization_state' => 'Statut d\'Autorisation State',
@@ -62,11 +62,11 @@ Dict::Add('FR FR', 'French', 'Français', [
 
 	'Class:HeadlessOauth2Client' => 'Client OAuth 2.0 Headless',
 	'Class:HeadlessOauth2Client/Attribute:username' => 'Nom d\'utilisateur',
-	'Class:HeadlessOauth2Client/Attribute:username+' => 'Login de l\'utilisateur iTop',
+	'Class:HeadlessOauth2Client/Attribute:username+' => 'Login de l\'utilisateur ITIL-AGENTIC-MANAGER',
 	'Class:HeadlessOauth2Client/Attribute:password' => 'Mot de Passe',
-	'Class:HeadlessOauth2Client/Attribute:password+' => 'Mot de Passe de l\'utilisateur iTop',
+	'Class:HeadlessOauth2Client/Attribute:password+' => 'Mot de Passe de l\'utilisateur ITIL-AGENTIC-MANAGER',
 	'Class:HeadlessOauth2Client/Attribute:base_url' => 'URL de Base',
-	'Class:HeadlessOauth2Client/Attribute:base_url+' => 'URL de l\'application iTop',
+	'Class:HeadlessOauth2Client/Attribute:base_url+' => 'URL de l\'application ITIL-AGENTIC-MANAGER',
 	'Class:HeadlessOauth2Client/Attribute:version' => 'Version',
 	'Class:HeadlessOauth2Client/Attribute:version+' => '',
 

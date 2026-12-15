@@ -353,7 +353,7 @@ abstract class Controller extends AbstractController
 	protected function CheckAccess(): void
 	{
 		if ($this->bCheckDemoMode && MetaModel::GetConfig()->Get('demo_mode')) {
-			throw new Exception("Sorry, iTop is in <b>demonstration mode</b>: this feature is disabled.");
+			throw new Exception("Sorry, ITIL-AGENTIC-MANAGER is in <b>demonstration mode</b>: this feature is disabled.");
 		}
 
 		$sExecModule = utils::ReadParam('exec_module', "");

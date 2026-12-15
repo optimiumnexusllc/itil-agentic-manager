@@ -39,7 +39,7 @@ Dict::Add('DE DE', 'German', 'Deutsch', [
 	'UI:ResetPwd-Error-EnterPassword' => 'Geben Sie ein neues Passwort für das Konto \'%1$s\' ein.',
 	'UI:ResetPwd-Ready' => 'Das Passwort wurde geändert. ',
 	'UI:ResetPwd-Login' => 'Klicken Sie hier um sich einzuloggen...',
-	'UI:Login:About' => 'iTop Powered by Combodo',
+	'UI:Login:About' => '<a href="https://github.com/optimiumnexusllc/itil-agentic-manager" target="_blank">'.ITOP_APPLICATION.'</a> &middot; AGPL-3.0 &middot; based on <a href="https://github.com/Combodo/iTop" target="_blank">iTop</a>',
 	'UI:Login:ChangeYourPassword' => 'Ändern Sie Ihr Passwort',
 	'UI:Login:OldPasswordPrompt' => 'Altes Passwort',
 	'UI:Login:NewPasswordPrompt' => 'Neues Passwort',

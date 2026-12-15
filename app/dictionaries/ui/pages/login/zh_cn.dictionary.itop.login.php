@@ -39,7 +39,7 @@ Dict::Add('ZH CN', 'Chinese', '简体中文', [
 	'UI:ResetPwd-Error-EnterPassword' => '请输入 \'%1$s\' 的新密码.',
 	'UI:ResetPwd-Ready' => '密码已修改成功.',
 	'UI:ResetPwd-Login' => '点击这里登录...',
-	'UI:Login:About' => ITOP_APPLICATION.'由 Combodo 创建',
+	'UI:Login:About' => '<a href="https://github.com/optimiumnexusllc/itil-agentic-manager" target="_blank">'.ITOP_APPLICATION.'</a> &middot; AGPL-3.0 &middot; based on <a href="https://github.com/Combodo/iTop" target="_blank">iTop</a>',
 	'UI:Login:ChangeYourPassword' => '修改您的密码',
 	'UI:Login:OldPasswordPrompt' => '旧密码',
 	'UI:Login:NewPasswordPrompt' => '新密码',

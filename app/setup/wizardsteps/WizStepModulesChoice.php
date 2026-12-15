@@ -317,7 +317,7 @@ class WizStepModulesChoice extends AbstractWizStepInstall
 			if (SetupUtils::IsConnectableToITopHub($this->aAnalyzeInstallationModules)) {
 				$oPage->error('Due to some inconsistencies the upgrade can\'t continue. You must deactivate "consistency protections" in the previous steps and restore a consistent environment.');
 			} else {
-				$oPage->error('Due to some inconsistencies the upgrade can\'t continue, please contact Combodo support.');
+				$oPage->error('Due to some inconsistencies the upgrade can\'t continue, please contact your administrator.');
 			}
 		}
 

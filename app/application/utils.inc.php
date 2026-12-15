@@ -187,7 +187,7 @@ class utils
 	protected static function LoadParamFile($sParamFile)
 	{
 		if (utils::RealPath($sParamFile, APPROOT) !== false) {
-			throw new Exception("File '".utils::HtmlEntities($sParamFile)."' should be outside iTop");
+			throw new Exception("File '".utils::HtmlEntities($sParamFile)."' should be outside ITIL-AGENTIC-MANAGER");
 		}
 		if (!file_exists($sParamFile)) {
 			throw new Exception("Could not find the parameter file: '".utils::HtmlEntities($sParamFile)."'");
@@ -2414,7 +2414,7 @@ SQL;
 					}
 				}
 			}
-			throw new Exception('Invalid URL. This iTop URL is not pointing to a valid Document/Image.');
+			throw new Exception('Invalid URL. This ITIL-AGENTIC-MANAGER URL is not pointing to a valid Document/Image.');
 		}
 
 		if (utils::StartsWith($sPath, utils::GetAbsoluteUrlAppRoot())) {
@@ -2545,7 +2545,7 @@ TXT
 		$aExplodedVersion = explode('.', $sItopVersion);
 
 		if ((false === isset($aExplodedVersion[0])) || (false === isset($aExplodedVersion[1]))) {
-			throw new ApplicationException('iTop version is wrongfully configured!');
+			throw new ApplicationException('ITIL-AGENTIC-MANAGER version is wrongfully configured!');
 		}
 
 		return "{$aExplodedVersion[0]}_{$aExplodedVersion[1]}_0";

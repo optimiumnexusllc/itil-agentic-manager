@@ -20,8 +20,8 @@
  *
  */
 
-define('ITOP_APPLICATION', 'iTop');
-define('ITOP_APPLICATION_SHORT', 'iTop');
+define('ITOP_APPLICATION', 'ITIL-AGENTIC-MANAGER');
+define('ITOP_APPLICATION_SHORT', 'ITIL-AGENTIC-MANAGER');
 
 /**
  * Constant containing the application version
@@ -220,7 +220,7 @@ class Config
 		'app_icon_url'                       => [
 			'type'                => 'string',
 			'description'         => 'Hyperlink to redirect the user when clicking on the application icon (in the main window, or login/logoff pages)',
-			'default'             => 'http://www.combodo.com/itop',
+			'default'             => 'https://github.com/optimiumnexusllc/itil-agentic-manager',
 			'value'               => '',
 			'source_of_value'     => '',
 			'show_in_conf_sample' => false,
@@ -278,7 +278,7 @@ class Config
 		],
 		'db_core_transactions_enabled' => [
 			'type' => 'bool',
-			'description' => 'If true, CRUD transactions in iTop core will be enabled',
+			'description' => 'If true, CRUD transactions in ITIL-AGENTIC-MANAGER core will be enabled',
 			'default' => true,
 			'value' => true,
 			'source_of_value' => '',
@@ -359,7 +359,7 @@ class Config
 		'session_name' => [
 			'type' => 'string',
 			'description' => 'The name of the cookie used to store the PHP session id',
-			'default' => 'iTop',
+			'default' => 'itil-agentic-manager',
 			'value' => '',
 			'source_of_value' => '',
 			'show_in_conf_sample' => true,
@@ -466,7 +466,7 @@ class Config
 		'access_message' => [
 			'type' => 'string',
 			'description' => 'Message displayed to the users when there is any access restriction',
-			'default' => 'iTop is temporarily frozen, please wait... (the admin team)',
+			'default' => 'ITIL-AGENTIC-MANAGER is temporarily frozen, please wait... (the admin team)',
 			'value' => '',
 			'source_of_value' => '',
 			'show_in_conf_sample' => true,
@@ -474,7 +474,7 @@ class Config
 		'online_help' => [
 			'type' => 'string',
 			'description' => 'Hyperlink to the online-help web page',
-			'default' => 'http://www.combodo.com/itop-help',
+			'default' => 'https://github.com/optimiumnexusllc/itil-agentic-manager#readme',
 			'value' => '',
 			'source_of_value' => '',
 			'show_in_conf_sample' => true,
@@ -762,7 +762,7 @@ class Config
 		],
 		'cas_include_path' => [
 			'type' => 'string',
-			'description' => 'Deprecated, the lib is now included with iTop',
+			'description' => 'Deprecated, the lib is now included with ITIL-AGENTIC-MANAGER',
 			// examples... not used (nor 'description')
 			'default' => '',
 			'value' => '',
@@ -852,7 +852,7 @@ class Config
 		],
 		'cas_profile_pattern' => [
 			'type' => 'string',
-			'description' => 'A regular expression pattern to extract the name of the iTop profile from the name of an LDAP/CAS group',
+			'description' => 'A regular expression pattern to extract the name of the ITIL-AGENTIC-MANAGER profile from the name of an LDAP/CAS group',
 			// examples... not used (nor 'description')
 			'default' => '/^cn=([^,]+),/',
 			'value' => '/^cn=([^,]+),/',
@@ -861,7 +861,7 @@ class Config
 		],
 		'cas_default_profiles' => [
 			'type' => 'string',
-			'description' => 'A semi-colon separated list of iTop Profiles to use when creating a new user if no profile is retrieved from CAS',
+			'description' => 'A semi-colon separated list of ITIL-AGENTIC-MANAGER Profiles to use when creating a new user if no profile is retrieved from CAS',
 			// examples... not used (nor 'description')
 			'default' => 'Portal user',
 			'value' => 'Portal user',
@@ -914,7 +914,7 @@ class Config
 		],
 		'forgot_password.url' => [
 			'type'                => 'string',
-			'description'         => 'Set this value to your "forgot password" service URL if it should be handled out of '.ITOP_APPLICATION_SHORT.'. Note that it will apply to all users (iTop users, LDAP users, ...)',
+			'description'         => 'Set this value to your "forgot password" service URL if it should be handled out of '.ITOP_APPLICATION_SHORT.'. Note that it will apply to all users (ITIL-AGENTIC-MANAGER users, LDAP users, ...)',
 			'default'             => '',
 			'value'               => '',
 			'source_of_value'     => '',
@@ -1402,7 +1402,7 @@ class Config
 		],
 		'compatibility.include_deprecated_js_files' => [
 			'type' => 'bool',
-			'description' => 'Include the deprecated JS files (in iTop previous version) to ease usage of not migrated extensions',
+			'description' => 'Include the deprecated JS files (in ITIL-AGENTIC-MANAGER previous version) to ease usage of not migrated extensions',
 			'default' => false,
 			'value' => false,
 			'source_of_value' => '',
@@ -1418,7 +1418,7 @@ class Config
 		],
 		'compatibility.include_deprecated_css_files' => [
 			'type' => 'bool',
-			'description' => 'Include the deprecated CSS files (in iTop previous version) to ease usage of not migrated extensions',
+			'description' => 'Include the deprecated CSS files (in ITIL-AGENTIC-MANAGER previous version) to ease usage of not migrated extensions',
 			'default' => false,
 			'value' => false,
 			'source_of_value' => '',
@@ -1668,7 +1668,7 @@ class Config
 		],
 		'notifications.itop.read_notification_retention' => [
 			'type' => 'integer',
-			'description' => 'Duration in days after which iTop read notifications will be deleted',
+			'description' => 'Duration in days after which ITIL-AGENTIC-MANAGER read notifications will be deleted',
 			'default' => 182,
 			'value' => 182,
 			'source_of_value' => '',
@@ -1676,7 +1676,7 @@ class Config
 		],
 		'notifications.itop.send_asynchronously' => [
 			'type' => 'bool',
-			'description' => 'If true then iTop notifications will be sent asynchronously',
+			'description' => 'If true then ITIL-AGENTIC-MANAGER notifications will be sent asynchronously',
 			'default' => false,
 			'value' => false,
 			'source_of_value' => '',
@@ -1740,7 +1740,7 @@ class Config
 		],
 		'security_header_xframe' => [
 			'type' => 'string',
-			'description' => 'Value of the X-Frame-Options HTTP header sent by iTop. Possible values : DENY, SAMEORIGIN, or empty string.',
+			'description' => 'Value of the X-Frame-Options HTTP header sent by ITIL-AGENTIC-MANAGER. Possible values : DENY, SAMEORIGIN, or empty string.',
 			'default' => 'SAMEORIGIN',
 			'value' => '',
 			'source_of_value' => '',
@@ -1748,7 +1748,7 @@ class Config
 		],
 		'security.enable_header_xcontent_type_options' => [
 			'type' => 'bool',
-			'description' => 'If set to false, iTop will stop sending the X-Content-Type-Options HTTP header. This header could trigger CORB protection on certain resources (JSON, XML, HTML, text) therefore blocking them.',
+			'description' => 'If set to false, ITIL-AGENTIC-MANAGER will stop sending the X-Content-Type-Options HTTP header. This header could trigger CORB protection on certain resources (JSON, XML, HTML, text) therefore blocking them.',
 			'default' => true,
 			'value' => '',
 			'source_of_value' => '',

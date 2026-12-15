@@ -1265,7 +1265,7 @@ Dict::Add('RU RU', 'Russian', 'Русский', [
 	'UI:About:InstallationOptions' => 'Параметр установки',
 	'UI:About:ManualExtensionSource' => 'Расширение',
 	'UI:About:Extension_Version' => 'Версия: %1$s',
-	'UI:About:RemoteExtensionSource' => 'Данные',
+	'UI:About:RemoteExtensionSource' => 'Remote package',
 	'UI:DisconnectedDlgMessage' => 'Вы вышли из системы. Выполните повторный вход для продолжения работы.',
 	'UI:DisconnectedDlgTitle' => 'Внимание!',
 	'UI:LoginAgain' => 'Войти снова',

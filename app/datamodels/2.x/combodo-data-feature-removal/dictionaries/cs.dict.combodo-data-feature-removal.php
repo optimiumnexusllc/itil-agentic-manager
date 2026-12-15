@@ -14,7 +14,7 @@ Dict::Add('CS CZ', 'Czech', 'Čeština', [
 	'Menu:DataFeatureRemovalMenu' => 'Extension management~~',
 	'combodo-data-feature-removal/Operation:Main/Title' => 'Extension management~~',
 	'DataFeatureRemoval:Main:Title' => 'Extension management~~',
-	'DataFeatureRemoval:Main:SubTitle' => 'Toggle extensions installed on your iTop~~',
+	'DataFeatureRemoval:Main:SubTitle' => 'Toggle extensions installed on your ITIL-AGENTIC-MANAGER~~',
 	'DataFeatureRemoval:Failure:Title' => 'Extensions dry removal errors~~',
 	'DataFeatureRemoval:Helper:Title' => 'Analyze if there are any data or dependency preventing you from adding/removing an extension.~~',
 	'DataFeatureRemoval:Features:Title' => 'Extensions~~',

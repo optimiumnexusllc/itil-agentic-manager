@@ -171,8 +171,8 @@ class iTopExtension
 	{
 		return match ($this->sSource) {
 			self::SOURCE_MANUAL => 'Local extensions folder',
-			self::SOURCE_REMOTE => (ITOP_APPLICATION == 'iTop') ? 'iTop Hub' : 'iTop Designer',
-			self::SOURCE_WIZARD => 'iTop package',
+			self::SOURCE_REMOTE => 'Remote package',
+			self::SOURCE_WIZARD => 'ITIL-AGENTIC-MANAGER package',
 			default => '',
 		};
 	}

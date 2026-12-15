@@ -39,7 +39,7 @@ Dict::Add('CS CZ', 'Czech', 'Čeština', [
 	'UI:ResetPwd-Error-EnterPassword' => 'Vložte nové heslo k účtu \'%1$s\'.',
 	'UI:ResetPwd-Ready' => 'Heslo bylo obnoveno.',
 	'UI:ResetPwd-Login' => 'Pro přihlášení klikněte zde...',
-	'UI:Login:About' => ITOP_APPLICATION.' Powered by Combodo~~',
+	'UI:Login:About' => '<a href="https://github.com/optimiumnexusllc/itil-agentic-manager" target="_blank">'.ITOP_APPLICATION.'</a> &middot; AGPL-3.0 &middot; based on <a href="https://github.com/Combodo/iTop" target="_blank">iTop</a>',
 	'UI:Login:ChangeYourPassword' => 'Změnit heslo',
 	'UI:Login:OldPasswordPrompt' => 'Původní heslo',
 	'UI:Login:NewPasswordPrompt' => 'Nové heslo',

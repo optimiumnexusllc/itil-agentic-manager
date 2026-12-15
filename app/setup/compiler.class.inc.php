@@ -4057,7 +4057,7 @@ XML;
 		// Compile the module into a single file
 		//
 		$sCurrDate = date(DATE_ISO8601);
-		$sAuthor = 'iTop compiler';
+		$sAuthor = 'ITIL-AGENTIC-MANAGER compiler';
 		$sLicence = 'http://opensource.org/licenses/AGPL-3.0';
 		$sFileHeader =
 			<<<EOF

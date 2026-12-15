@@ -56,12 +56,12 @@ class MyDBBackup extends DBBackup
 
 function GetOperationName()
 {
-	return "iTop - Database Backup";
+	return "ITIL-AGENTIC-MANAGER - Database Backup";
 }
 
 function Usage($oP)
 {
-	$oP->p('Perform a backup of the iTop database by running mysqldump');
+	$oP->p('Perform a backup of the ITIL-AGENTIC-MANAGER database by running mysqldump');
 	$oP->p('Parameters:');
 	if (utils::IsModeCLI()) {
 		$oP->p('auth_user: login, must be administrator');
@@ -127,7 +127,7 @@ function ExecuteMainOperation($oP)
 	if ($bSimulate) {
 		$oP->p("Simulate: would create file '$sBackupFile'");
 	} elseif (MetaModel::GetConfig()->Get('demo_mode')) {
-		$oP->p("Sorry, iTop is in demonstration mode: the feature is disabled");
+		$oP->p("Sorry, ITIL-AGENTIC-MANAGER is in demonstration mode: the feature is disabled");
 	} else {
 		$oBackup->CreateCompressedBackup($sBackupFile);
 	}

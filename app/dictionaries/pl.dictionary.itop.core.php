@@ -593,8 +593,8 @@ Operatory:<br/>
 	'Class:SynchroDataSource/Attribute:action_on_multiple/Value:take_first' => 'Weź pierwszy (losowy?)',
 	'Class:SynchroDataSource/Attribute:delete_policy' => 'Zasada usuwania',
 	'Class:SynchroDataSource/Attribute:delete_policy+' => 'Co zrobić, gdy replika stanie się przestarzała:
-"Ignoruj": nic nie rób, powiązany obiekt pozostanie bez zmian w iTop.
-"Usuń": Usuń powiązany obiekt w iTop (i replikę w tabeli danych).
+"Ignoruj": nic nie rób, powiązany obiekt pozostanie bez zmian w ITIL-AGENTIC-MANAGER.
+"Usuń": Usuń powiązany obiekt w ITIL-AGENTIC-MANAGER (i replikę w tabeli danych).
 "Aktualizuj": Zaktualizuj powiązany obiekt zgodnie z regułami aktualizacji (patrz poniżej).
 "Zaktualizuj, a następnie usuń": zastosuj „Zasady aktualizacji”. Po wygaśnięciu czasu przechowywania wykonaj polecenie „Usuń”',
 	'Class:SynchroDataSource/Attribute:delete_policy/Value:delete' => 'Usuń',
@@ -751,9 +751,9 @@ Operatory:<br/>
 	'Class:SynchroReplica/Action:unlink' => 'Unlink~~',
 	'Class:SynchroReplica/Action:unlink+' => 'Unlink replica from destination object. It will be processed during the next run of the Data Synchro or you can force it with "Synchronize".~~',
 	'Class:SynchroReplica/Action:unlinksynchro' => 'Unlink & Synchronize~~',
-	'Class:SynchroReplica/Action:unlinksynchro+' => 'Force immediate resynchronization of the replica. This can change the destination id. Required after a Data Synchro change on attribute reconciliation flag or if reconciliation attributes were not locked, and you wish to retain the iTop objects modified since then, while recovering or recreating objects aligned with the source.~~',
+	'Class:SynchroReplica/Action:unlinksynchro+' => 'Force immediate resynchronization of the replica. This can change the destination id. Required after a Data Synchro change on attribute reconciliation flag or if reconciliation attributes were not locked, and you wish to retain the ITIL-AGENTIC-MANAGER objects modified since then, while recovering or recreating objects aligned with the source.~~',
 	'Class:SynchroReplica/Action:synchro' => 'Synchronize~~',
-	'Class:SynchroReplica/Action:synchro+' => 'Force immediate synchronization of the replica. Useful after a Data Synchro change on an attribute update flag, or if reconciliation attributes were not locked, and you wish to realign the iTop objects with the source.~~',
+	'Class:SynchroReplica/Action:synchro+' => 'Force immediate synchronization of the replica. Useful after a Data Synchro change on an attribute update flag, or if reconciliation attributes were not locked, and you wish to realign the ITIL-AGENTIC-MANAGER objects with the source.~~',
 	'Class:SynchroReplica/Action:allowdelete' => 'Allow deletion of destination~~',
 	'Class:SynchroReplica/Action:allowdelete+' => 'Allow the replica deletion to lead to the destination object deletion, if the Data Synchro deletion policy requires so.~~',
 	'Class:SynchroReplica/Action:denydelete' => 'Deny deletion of destination~~',
@@ -761,9 +761,9 @@ Operatory:<br/>
 	'Class:SynchroReplica/Action:unlink_all' => 'Unlink Replicas~~',
 	'Class:SynchroReplica/Action:unlink_all+' => 'Unlink Replicas from their destination object. They will be processed during the next run of the Data Synchro or you can force it with "Synchronize".~~',
 	'Class:SynchroReplica/Action:unlinksynchro_all' => 'Unlink & Synchronize Replicas~~',
-	'Class:SynchroReplica/Action:unlinksynchro_all+' => 'Force immediate resynchronization of the replicas. This can change their destination id. Required after a Data Synchro change on attribute reconciliation flag or if reconciliation attributes were not locked, and you wish to retain the iTop objects modified since then, while recovering or recreating objects aligned with the source.~~',
+	'Class:SynchroReplica/Action:unlinksynchro_all+' => 'Force immediate resynchronization of the replicas. This can change their destination id. Required after a Data Synchro change on attribute reconciliation flag or if reconciliation attributes were not locked, and you wish to retain the ITIL-AGENTIC-MANAGER objects modified since then, while recovering or recreating objects aligned with the source.~~',
 	'Class:SynchroReplica/Action:synchro_all' => 'Synchronize Replicas~~',
-	'Class:SynchroReplica/Action:synchro_all+' => 'Force immediate synchronization of the replicas. Useful after a Data Synchro change on an attribute update flag, or if reconciliation attributes were not locked, and you wish to realign the iTop objects with the source.~~',
+	'Class:SynchroReplica/Action:synchro_all+' => 'Force immediate synchronization of the replicas. Useful after a Data Synchro change on an attribute update flag, or if reconciliation attributes were not locked, and you wish to realign the ITIL-AGENTIC-MANAGER objects with the source.~~',
 	'Class:SynchroReplica/Action:allowdelete_all' => 'Allow deletion of destination objects~~',
 	'Class:SynchroReplica/Action:allowdelete_all+' => 'Allow the replica deletion to lead to the destination object deletion, if the Data Synchro deletion policy requires so.~~',
 	'Class:SynchroReplica/Action:denydelete_all' => 'Deny deletion of destination objects~~',

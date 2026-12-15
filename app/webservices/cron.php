@@ -29,7 +29,7 @@ const EXIT_CODE_ERROR = -1;
 const EXIT_CODE_FATAL = -2;
 // early exit
 if (file_exists(READONLY_MODE_FILE)) {
-	echo "iTop is read-only. Exiting...\n";
+	echo "ITIL-AGENTIC-MANAGER is read-only. Exiting...\n";
 	exit(EXIT_CODE_ERROR);
 }
 
@@ -38,7 +38,7 @@ require_once(APPROOT.'/core/background.inc.php');
 
 $sConfigFile = APPCONF.ITOP_DEFAULT_ENV.'/'.ITOP_CONFIG_FILE;
 if (!file_exists($sConfigFile)) {
-	echo "iTop is not yet installed. Exiting...\n";
+	echo "ITIL-AGENTIC-MANAGER is not yet installed. Exiting...\n";
 	exit(EXIT_CODE_ERROR);
 }
 
@@ -449,12 +449,12 @@ set_time_limit(0); // Some background actions may really take long to finish (li
 try {
 	$bIsModeCLI = utils::IsModeCLI();
 	if ($bIsModeCLI) {
-		$oP = new CLIPage("iTop - cron");
+		$oP = new CLIPage("ITIL-AGENTIC-MANAGER - cron");
 
 		SetupUtils::CheckPhpAndExtensionsForCli($oP, EXIT_CODE_FATAL);
 		utils::UseParamFile();
 	} else {
-		$oP = new WebPage("iTop - cron");
+		$oP = new WebPage("ITIL-AGENTIC-MANAGER - cron");
 	}
 
 	$bVerbose = utils::ReadParam('verbose', false, true /* Allow CLI */);

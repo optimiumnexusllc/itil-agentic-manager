@@ -119,7 +119,7 @@ EOF
 
 		if ($aInstalledInfo === false) {
 			throw(new Exception('No previous version of '.ITOP_APPLICATION.' found in the supplied database. The upgrade cannot continue.'));
-		} elseif (strcasecmp($aInstalledInfo['product_name'], ITOP_APPLICATION) != 0) {
+		} elseif (!in_array(strtolower($aInstalledInfo['product_name']), [strtolower(ITOP_APPLICATION), 'itop'], true)) {
 			$oPage->p("<b>Warning: The installed products seem different. Are you sure that you want to upgrade {$aInstalledInfo['product_name']} with ".ITOP_APPLICATION."?</b>");
 		}
 

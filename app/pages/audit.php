@@ -160,7 +160,7 @@ try {
 			$sAdvanced = $bAdvanced ? '&advanced=1' : '';
 
 			if ($sFileName != null) {
-				$oP = new CSVPage("iTop - Export");
+				$oP = new CSVPage("ITIL-AGENTIC-MANAGER - Export");
 				$sCharset = MetaModel::GetConfig()->Get('csv_file_default_charset');
 				$sCSVData = cmdbAbstractObject::GetSetAsCSV($oErrorObjectSet, ['localize_values' => true, 'fields_advanced' => $bAdvanced], $sCharset);
 				if ($sCharset == 'UTF-8') {

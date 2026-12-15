@@ -47,7 +47,7 @@ require_once APPROOT.'application/startup.inc.php';
 
 // Protection against setup in the following configuration : ITIL Ticket with Enhanced Portal selected but neither UserRequest or Incident. Which would crash the portal.
 if (!class_exists('UserRequest') && !class_exists('Incident')) {
-	die('iTop has neither been installed with User Request nor Incident tickets. Please contact your administrator.');
+	die('ITIL-AGENTIC-MANAGER has neither been installed with User Request nor Incident tickets. Please contact your administrator.');
 }
 
 // Defining portal constants

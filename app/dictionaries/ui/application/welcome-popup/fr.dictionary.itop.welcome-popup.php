@@ -20,7 +20,7 @@ Dict::Add('FR FR', 'French', 'Français', [
 <div>En plus de nouvelles fonctionnalités comme l’authentification multifacteur, cette version inclut des mises à jour de sécurité essentielles, les premiers briques d’IA et diverses améliorations conçues pour offrir une expérience plus fluide et plus fiable.</div>
 <br>
 <div>Nous espérons que vous prendrez autant de plaisir à utiliser cette version que nous en avons eu à la concevoir.</div>
-<div>N’oubliez pas d’ajuster vos préférences iTop afin d’adapter l’expérience à vos besoins.</div>',
+<div>N’oubliez pas d’ajuster vos préférences ITIL-AGENTIC-MANAGER afin d’adapter l’expérience à vos besoins.</div>',
 	'UI:WelcomePopup:Message:330_02_AIFoundations:Title' => 'Poser les bases de l’IA',
 	'UI:WelcomePopup:Message:330_02_AIFoundations:Description' => '<div>Cette version introduit les premiers éléments de base de nos futures fonctionnalités propulsées par l’IA.</div>
 <br>
@@ -34,7 +34,7 @@ Dict::Add('FR FR', 'French', 'Français', [
 <br>
 <div>Ces mises à jour visent à proposer une expérience plus structurée et plus intuitive.</div>',
 	'UI:WelcomePopup:Message:330_04_MFA:Title' => 'Renforcer la sécurité avec la MFA',
-	'UI:WelcomePopup:Message:330_04_MFA:Description' => '<div>L’authentification multifacteur (MFA) est désormais entièrement intégrée à iTop.</div>
+	'UI:WelcomePopup:Message:330_04_MFA:Description' => '<div>L’authentification multifacteur (MFA) est désormais entièrement intégrée à ITIL-AGENTIC-MANAGER.</div>
 <br>
 <div>La MFA, désormais intégrée directement à l’expérience coeur, renforce la sécurité globale tout en garantissant une expérience utilisateur plus fluide et cohérente.</div>
 <br>

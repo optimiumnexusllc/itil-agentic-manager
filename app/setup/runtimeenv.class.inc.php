@@ -462,9 +462,9 @@ class RunTimeEnvironment
 				$this->log_ok("Database structure successfully created.");
 			} else {
 				if (strlen($oConfig->Get('db_subname')) > 0) {
-					throw new Exception("Error: found iTop tables into the database '".$oConfig->Get('db_name')."' (prefix: '".$oConfig->Get('db_subname')."'). Please, try selecting another database instance or specify another prefix to prevent conflicting table names.");
+					throw new Exception("Error: found ITIL-AGENTIC-MANAGER tables into the database '".$oConfig->Get('db_name')."' (prefix: '".$oConfig->Get('db_subname')."'). Please, try selecting another database instance or specify another prefix to prevent conflicting table names.");
 				} else {
-					throw new Exception("Error: found iTop tables into the database '".$oConfig->Get('db_name')."'. Please, try selecting another database instance or specify a prefix to prevent conflicting table names.");
+					throw new Exception("Error: found ITIL-AGENTIC-MANAGER tables into the database '".$oConfig->Get('db_name')."'. Please, try selecting another database instance or specify a prefix to prevent conflicting table names.");
 				}
 			}
 		} else {
@@ -504,9 +504,9 @@ class RunTimeEnvironment
 				$oConfig->Set('access_mode', $iPrevAccessMode);
 			} else {
 				if (strlen($oConfig->Get('db_subname')) > 0) {
-					throw new Exception("Error: No previous instance of iTop found into the database '".$oConfig->Get('db_name')."' (prefix: '".$oConfig->Get('db_subname')."'). Please, try selecting another database instance.");
+					throw new Exception("Error: No previous instance of ITIL-AGENTIC-MANAGER found into the database '".$oConfig->Get('db_name')."' (prefix: '".$oConfig->Get('db_subname')."'). Please, try selecting another database instance.");
 				} else {
-					throw new Exception("Error: No previous instance of iTop found into the database '".$oConfig->Get('db_name')."'. Please, try selecting another database instance.");
+					throw new Exception("Error: No previous instance of ITIL-AGENTIC-MANAGER found into the database '".$oConfig->Get('db_name')."'. Please, try selecting another database instance.");
 				}
 			}
 		}
@@ -1339,7 +1339,7 @@ class RunTimeEnvironment
 
 		$oFactory = new ModelFactory($oExtensionsMap->GetScannedModulesRootDirs());
 
-		$oDictModule = new MFDictModule('dictionaries', 'iTop Dictionaries', APPROOT.'dictionaries');
+		$oDictModule = new MFDictModule('dictionaries', 'ITIL-AGENTIC-MANAGER Dictionaries', APPROOT.'dictionaries');
 		$oFactory->LoadModule($oDictModule);
 
 		$sDeltaFile = APPROOT.'core/datamodel.core.xml';

@@ -487,7 +487,7 @@ class SetupUtils
 			if (version_compare($sPhpVersion, self::PHP_NOT_VALIDATED_VERSION, '>=')) {
 				$aResult[] = new CheckResult(
 					CheckResult::WARNING,
-					"$sPhpVersionDesc (".$sPhpVersion.") is not yet validated by Combodo. You may experience some incompatibility issues."
+					"$sPhpVersionDesc (".$sPhpVersion.") is not yet validated. You may experience some incompatibility issues."
 				);
 			}
 		} else {
@@ -1110,7 +1110,7 @@ class SetupUtils
 		$sTlsCaDisabled = $bTlsEnabled ? '' : ' disabled';
 		$oPage->add('<div id="tls_options" class="collapsable-options">');
 		$oPage->add('<span data-role="setup-collapsable-options--toggler"><img id="db_tls_img"><label>Use TLS encrypted connection</label></span>');
-		$oPage->add('<div class="message message-error" style="display:none;">Before configuring MySQL with TLS encryption, read the documentation <a href="'.$sMysqlTlsWikiPageUrl.'" target="_blank">on Combodo\'s Wiki</a></div>');
+		$oPage->add('<div class="message message-error" style="display:none;">Before configuring MySQL with TLS encryption, read the documentation <a href="'.$sMysqlTlsWikiPageUrl.'" target="_blank">on the upstream wiki</a></div>');
 		$oPage->add('<label style="display:none;"><input id="db_tls_enabled" type="checkbox" '.$sTlsEnabledChecked.' name="db_tls_enabled" value="1"> Encrypted connection enabled</label>');
 		$oPage->add('<div class="setup-tls--input--container" style="display:none">SSL CA:');
 		$oPage->add('<input id="db_tls_ca" class="ibo-input" autocomplete="off" type="text" name="db_tls_ca" value="'.utils::EscapeHtml($sTlsCA).'" size="15"'.$sTlsCaDisabled.'>');
@@ -1359,8 +1359,8 @@ EOF
 
 			$iClusters = $oDBSource->GetClusterNb();
 			if ($iClusters > 0) {
-				SetupLog::Warning('Warning - Using Galera will cause malfunctions and data corruptions. Combodo does not support this type of infrastructure.');
-				$aResult['checks'][] = new CheckResult(CheckResult::WARNING, 'Using Galera will cause malfunctions and data corruptions. Combodo does not support this type of infrastructure.');
+				SetupLog::Warning('Warning - Using Galera will cause malfunctions and data corruptions. This type of infrastructure is not supported.');
+				$aResult['checks'][] = new CheckResult(CheckResult::WARNING, 'Using Galera will cause malfunctions and data corruptions. This type of infrastructure is not supported.');
 			}
 
 			try {
@@ -1414,7 +1414,7 @@ EOF
 		) {
 			$aResult['checks'][] = new CheckResult(
 				CheckResult::ERROR,
-				"Error: Current MySQL version is $sDBVersion. iTop doesn't yet support MySQL ".self::MYSQL_NOT_VALIDATED_VERSION." and above."
+				"Error: Current MySQL version is $sDBVersion. ITIL-AGENTIC-MANAGER doesn't yet support MySQL ".self::MYSQL_NOT_VALIDATED_VERSION." and above."
 			);
 
 			return false;

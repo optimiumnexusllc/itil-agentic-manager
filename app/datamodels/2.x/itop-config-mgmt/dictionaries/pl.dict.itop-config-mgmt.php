@@ -405,7 +405,7 @@ For example: external hard drives, scanners, input devices (trackballs, bar code
 	'Class:DatabaseSchema/Attribute:dbserver_name' => 'Nazwa serwera bazy danych',
 	'Class:DatabaseSchema/Attribute:dbserver_name+' => '~~',
 	'Class:WebApplication' => 'Aplikacja WWW',
-	'Class:WebApplication+' => 'Instance of an application accessible using a web browser and that runs on a given Web Server instance. For eg. this iTop that you\'re looking at.~~',
+	'Class:WebApplication+' => 'Instance of an application accessible using a web browser and that runs on a given Web Server instance. For eg. this ITIL-AGENTIC-MANAGER that you\'re looking at.~~',
 	'Class:WebApplication/ComplementaryName' => '%1$s - %2$s',
 	'Class:WebApplication/Attribute:webserver_id' => 'Serwer WWW',
 	'Class:WebApplication/Attribute:webserver_id+' => '~~',

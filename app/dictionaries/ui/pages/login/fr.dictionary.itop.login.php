@@ -39,7 +39,7 @@ Dict::Add('FR FR', 'French', 'Français', [
 	'UI:ResetPwd-Error-EnterPassword' => 'Veuillez saisir le nouveau mot de passe pour \'%1$s\'.',
 	'UI:ResetPwd-Ready' => 'Le mot de passe a bien été changé.',
 	'UI:ResetPwd-Login' => 'Cliquez ici pour vous connecter...',
-	'UI:Login:About' => ITOP_APPLICATION.' Powered by Combodo',
+	'UI:Login:About' => '<a href="https://github.com/optimiumnexusllc/itil-agentic-manager" target="_blank">'.ITOP_APPLICATION.'</a> &middot; AGPL-3.0 &middot; based on <a href="https://github.com/Combodo/iTop" target="_blank">iTop</a>',
 	'UI:Login:ChangeYourPassword' => 'Changer de mot de passe',
 	'UI:Login:OldPasswordPrompt' => 'Ancien mot de passe',
 	'UI:Login:NewPasswordPrompt' => 'Nouveau mot de passe',

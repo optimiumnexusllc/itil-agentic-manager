@@ -32,7 +32,7 @@ echo <<<HTML
 <!DOCTYPE html>
 <html>
 <head>
-<title>iTop setup - Checking minimum requirements</title>
+<title>ITIL-AGENTIC-MANAGER setup - Checking minimum requirements</title>
 <meta http-equiv="refresh" content="0; url=wizard.php">
 <script>
 document.location = "wizard.php";

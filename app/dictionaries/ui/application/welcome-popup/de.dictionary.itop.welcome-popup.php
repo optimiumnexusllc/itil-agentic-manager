@@ -20,7 +20,7 @@ Dict::Add('DE DE', 'German', 'Deutsch', [
 <div>Neben neuen Funktionen wie der Multi-Faktor-Authentifizierung enthält diese Version wichtige Sicherheits-Updates, die ersten KI-Bausteine sowie verschiedene Verbesserungen für ein flüssigeres und zuverlässigeres Arbeiten. Auch die CMDB profitiert von mehreren Verbesserungen: erweiterte Verwaltung von Containern und Datenflüssen, ausführlichere Klassenbeschreibungen und die Verwaltung des Lebenszyklus. Das Portal hat zudem ein neues, moderneres und flexibleres Erscheinungsbild erhalten, das jetzt nativ in die Anwendung integriert ist.</div>
 <br>
 <div>Wir hoffen, Sie haben mit dieser Version so viel Freude wie wir bei ihrer Entwicklung.</div>
-<div>Vergessen Sie nicht, Ihre iTop-Einstellungen anzupassen, um die Anwendung auf Ihre Bedürfnisse zuzuschneiden.</div>',
+<div>Vergessen Sie nicht, Ihre ITIL-AGENTIC-MANAGER-Einstellungen anzupassen, um die Anwendung auf Ihre Bedürfnisse zuzuschneiden.</div>',
 	'UI:WelcomePopup:Message:330_02_AIFoundations:Title' => 'Das Fundament für KI',
 	'UI:WelcomePopup:Message:330_02_AIFoundations:Description' => '<div>Dieses Release führt die ersten Bausteine für unsere kommenden KI-gestützten Funktionen ein.</div>
 <br>
@@ -34,7 +34,7 @@ Dict::Add('DE DE', 'German', 'Deutsch', [
 <br>
 <div>Diese Neuerungen sorgen für ein strukturierteres und intuitiveres Arbeiten.</div>',
 	'UI:WelcomePopup:Message:330_04_MFA:Title' => 'Mehr Sicherheit durch MFA',
-	'UI:WelcomePopup:Message:330_04_MFA:Description' => '<div>Die Multi-Faktor-Authentifizierung (MFA) ist jetzt vollständig in iTop integriert.</div>
+	'UI:WelcomePopup:Message:330_04_MFA:Description' => '<div>Die Multi-Faktor-Authentifizierung (MFA) ist jetzt vollständig in ITIL-AGENTIC-MANAGER integriert.</div>
 <br>
 <div>MFA ist nun direkt im Kern der Anwendung verankert. Das erhöht die Sicherheit insgesamt und sorgt zugleich für ein nahtloseres und einheitlicheres Nutzungserlebnis.</div>
 <br>

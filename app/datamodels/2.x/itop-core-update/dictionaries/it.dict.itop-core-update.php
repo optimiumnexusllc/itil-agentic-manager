@@ -59,7 +59,7 @@ Dict::Add('IT IT', 'Italian', 'Italiano', [
 	'iTopUpdate:UI:CanCoreUpdate:Yes' => 'L\'applicazione può essere aggiornata',
 	'iTopUpdate:UI:CanCoreUpdate:No' => 'L\'applicazione non può essere aggiornata: %1$s',
 	'iTopUpdate:UI:CanCoreUpdate:Warning' => 'Attenzione: l\'aggiornamento dell\'applicazione può fallire: %1$s',
-	'iTopUpdate:UI:CannotUpdateUseSetup' => '<b>Alcuni file modificati sono stati rilevati</b>, non è possibile eseguire un aggiornamento parziale.</br>Segui la <a target="_blank" href="%2$s"> procedura</a> per aggiornare manualmente il tuo iTop. Devi utilizzare il <a href="%1$s">setup</a> per aggiornare l\'applicazione.',
+	'iTopUpdate:UI:CannotUpdateUseSetup' => '<b>Alcuni file modificati sono stati rilevati</b>, non è possibile eseguire un aggiornamento parziale.</br>Segui la <a target="_blank" href="%2$s"> procedura</a> per aggiornare manualmente il tuo ITIL-AGENTIC-MANAGER. Devi utilizzare il <a href="%1$s">setup</a> per aggiornare l\'applicazione.',
 	'iTopUpdate:UI:CheckInProgress' => 'Attendere durante il controllo dell\'integrità',
 	'iTopUpdate:UI:SetupLaunch' => 'Avvia '.ITOP_APPLICATION_SHORT.' Setup',
 	'iTopUpdate:UI:SetupLaunchConfirm' => 'Questo avvierà '.ITOP_APPLICATION_SHORT.' setup, sei sicuro?',

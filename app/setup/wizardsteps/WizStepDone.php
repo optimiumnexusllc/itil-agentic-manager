@@ -83,9 +83,7 @@ class WizStepDone extends WizardStep
 
 		// Form goes here.. No back button since the job is done !
 		$oPage->add('<div id="placeholder" class="setup-end-placeholder">');
-		$oPage->add("<div><a class=\"ibo-svg-illustration--container\" title=\"Subscribe to Combodo Newsletter.\" href=\"https://www.combodo.com/newsletter-subscription?var_mode=recalcul\" target=\"_blank\">".file_get_contents(APPROOT.'images/illustrations/undraw_newsletter.svg')." Register now</a></div>");
-		$oPage->add("<div><a class=\"ibo-svg-illustration--container\"  title=\"Get Professional Support from Combodo\" href=\"https://support.combodo.com\" target=\"_blank\">".file_get_contents(APPROOT.'images/illustrations/undraw_active_support.svg')."Get professional support</a></div>");
-		$oPage->add("<div><a class=\"ibo-svg-illustration--container\" title=\"Get Professional Training from Combodo\" href=\"http://www.combodo.com/training\" target=\"_blank\">".file_get_contents(APPROOT.'images/illustrations/undraw_education.svg')."Get professional training</a></div>");
+		$oPage->add("<div><a class=\"ibo-svg-illustration--container\"  title=\"Documentation\" href=\"https://github.com/optimiumnexusllc/itil-agentic-manager#readme\" target=\"_blank\">".file_get_contents(APPROOT.'images/illustrations/undraw_active_support.svg')."Documentation</a></div>");
 		$oPage->add('</div>');
 
 		$oPage->add('</div>');

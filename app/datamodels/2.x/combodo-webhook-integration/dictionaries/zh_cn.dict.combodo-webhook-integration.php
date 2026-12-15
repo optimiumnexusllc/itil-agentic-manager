@@ -202,7 +202,7 @@ Dict::Add('ZH CN', 'Chinese', '简体中文', [
 	'Class:RemoteiTopConnection/Attribute:auth_user+' => '此身份验证所使用的用户（远程'.ITOP_APPLICATION_SHORT.'）登录名',
 	'Class:RemoteiTopConnection/Attribute:version' => 'API版本',
 	'Class:RemoteiTopConnection/Attribute:version+' => '此API调用的版本（例如1.3）',
-	'Class:RemoteiTopConnectionToken' => 'Remote iTop connection using a Token~~',
+	'Class:RemoteiTopConnectionToken' => 'Remote ITIL-AGENTIC-MANAGER connection using a Token~~',
 	'Class:RemoteiTopConnectionToken/Attribute:token+' => 'Token~~',
 	'Dashboard:Integrations:ActionWebhookList:Title' => 'Webhook类型操作',
 	'Dashboard:Integrations:Outgoing:Title' => '外部的webhook集成',

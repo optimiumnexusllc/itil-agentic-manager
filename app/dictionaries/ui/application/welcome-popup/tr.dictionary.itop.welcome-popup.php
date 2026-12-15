@@ -20,7 +20,7 @@ Dict::Add('TR TR', 'Turkish', 'Türkçe', [
 <div>Alongside new features like Multi-Factor Authentication, this version includes essential security updates, the first AI bricks, and various enhancements designed to deliver a smoother and more reliable experience. The CMDB also benefits from several improvements, including enhanced containerization and flow management, richer class descriptions, and lifecycle management. The portal has also received a new, more modern and flexible look, now natively integrated into the application.</div>
 <br>
 <div>We hope you enjoy using this version as much as we enjoyed building it.</div>
-<div>Don’t forget to adjust your iTop preferences to tailor the experience to your needs.</div>',
+<div>Don’t forget to adjust your ITIL-AGENTIC-MANAGER preferences to tailor the experience to your needs.</div>',
 	'UI:WelcomePopup:Message:330_02_AIFoundations:Title' => 'Laying the foundations for AI~~',
 	'UI:WelcomePopup:Message:330_02_AIFoundations:Description' => '<div>This release introduces the first building blocks for our upcoming AI-powered features.</div>
 <br>
@@ -34,7 +34,7 @@ Dict::Add('TR TR', 'Turkish', 'Türkçe', [
 <br>
 <div>These updates aim to provide a more structured and intuitive experience.</div>~~',
 	'UI:WelcomePopup:Message:330_04_MFA:Title' => 'Strengthening security with MFA~~',
-	'UI:WelcomePopup:Message:330_04_MFA:Description' => '<div>Multi-Factor Authentication (MFA) is now fully integrated into iTop.</div>
+	'UI:WelcomePopup:Message:330_04_MFA:Description' => '<div>Multi-Factor Authentication (MFA) is now fully integrated into ITIL-AGENTIC-MANAGER.</div>
 <br>
 <div>MFA, now built directly into the core experience, strengthens overall security while ensuring a more seamless and consistent user experience.</div>
 <br>

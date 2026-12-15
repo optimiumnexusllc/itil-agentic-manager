@@ -279,7 +279,7 @@ class DBBackup
 
 			$sExtraFullPath = utils::RealPath(APPROOT.'/'.$sExtraFileOrDir, APPROOT);
 			if ($sExtraFullPath === false) {
-				throw new Exception("Backup: Aborting, resource '$sExtraFileOrDir'. Considered as UNSAFE because not inside the iTop directory.");
+				throw new Exception("Backup: Aborting, resource '$sExtraFileOrDir'. Considered as UNSAFE because not inside the ITIL-AGENTIC-MANAGER directory.");
 			}
 			if (is_dir($sExtraFullPath)) {
 				$sFile = $sTmpFolder.'/'.$sExtraFileOrDir;

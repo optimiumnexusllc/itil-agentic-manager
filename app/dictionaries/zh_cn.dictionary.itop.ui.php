@@ -1269,7 +1269,7 @@ Dict::Add('ZH CN', 'Chinese', '简体中文', [
 	'UI:About:InstallationOptions' => '安装选项',
 	'UI:About:ManualExtensionSource' => '扩展',
 	'UI:About:Extension_Version' => '版本: %1$s',
-	'UI:About:RemoteExtensionSource' => '数据',
+	'UI:About:RemoteExtensionSource' => 'Remote package',
 	'UI:DisconnectedDlgMessage' => '您已断开. 要继续使用,需要重新验证您的用户名和密码.',
 	'UI:DisconnectedDlgTitle' => '警告!',
 	'UI:LoginAgain' => '再次登录',

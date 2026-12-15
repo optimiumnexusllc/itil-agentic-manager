@@ -20,7 +20,7 @@ Dict::Add('ZH CN', 'Chinese', '简体中文', [
 <div>除了多因子认证等全新功能之外, 此版本还搭载了关键安全更新, 首批 AI 组件, 以及多项优化升级, 旨在带来更流畅稳定的使用体验.</div>
 <br>
 <div>希望您能尽情享受这个版本, 就像我们构建它时一样.</div>
-<div>别忘了调整您的 iTop 偏好设置, 以满足您的个性化体验.</div>',
+<div>别忘了调整您的 ITIL-AGENTIC-MANAGER 偏好设置, 以满足您的个性化体验.</div>',
 	'UI:WelcomePopup:Message:330_02_AIFoundations:Title' => '为 AI 奠定基础',
 	'UI:WelcomePopup:Message:330_02_AIFoundations:Description' => '<div>本次版本更新推出了首批基础组件, 用于支撑我们即将上线的多个 AI 驱动的新功能.</div>
 <br>
@@ -34,7 +34,7 @@ Dict::Add('ZH CN', 'Chinese', '简体中文', [
 <br>
 <div>这些更新旨在带来更有条理、直观易懂的使用体验.</div>',
 	'UI:WelcomePopup:Message:330_04_MFA:Title' => '使用 MFA 增强安全',
-	'UI:WelcomePopup:Message:330_04_MFA:Description' => '<div>多因子认证(MFA) 现在已完全集成进入 iTop.</div>
+	'UI:WelcomePopup:Message:330_04_MFA:Description' => '<div>多因子认证(MFA) 现在已完全集成进入 ITIL-AGENTIC-MANAGER.</div>
 <br>
 <div>MFA, 现已直接集成至核心使用流程, 在强化整体安全防护能力的同时, 保障用户获得更流畅统一的使用体验.</div>
 <br>

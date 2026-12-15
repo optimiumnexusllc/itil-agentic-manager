@@ -14,7 +14,7 @@ SetupWebPage::AddModule(
 	[
 		// Identification
 		//
-		'label' => 'Encrypted password iTop attribute',
+		'label' => 'Encrypted password ITIL-AGENTIC-MANAGER attribute',
 		'category' => 'business',
 
 		// Setup

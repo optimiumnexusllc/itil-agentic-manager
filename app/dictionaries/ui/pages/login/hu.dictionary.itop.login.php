@@ -39,7 +39,7 @@ Dict::Add('HU HU', 'Hungarian', 'Magyar', [
 	'UI:ResetPwd-Error-EnterPassword' => 'Adja meg az új jelszavát a %1$s a fiókjának',
 	'UI:ResetPwd-Ready' => 'A jelszó megváltozott',
 	'UI:ResetPwd-Login' => 'Jelentkezzen be...',
-	'UI:Login:About' => 'Névjegy',
+	'UI:Login:About' => '<a href="https://github.com/optimiumnexusllc/itil-agentic-manager" target="_blank">'.ITOP_APPLICATION.'</a> &middot; AGPL-3.0 &middot; based on <a href="https://github.com/Combodo/iTop" target="_blank">iTop</a>',
 	'UI:Login:ChangeYourPassword' => 'Jelszó változtatás',
 	'UI:Login:OldPasswordPrompt' => 'Jelenlegi jelszó',
 	'UI:Login:NewPasswordPrompt' => 'Új jelszó',

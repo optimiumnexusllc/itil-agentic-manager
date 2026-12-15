@@ -798,7 +798,7 @@ class ActionEmail extends ActionNotification
 	{
 		$sObjClass = get_class($oObject);
 		$sObjId = $oObject->GetKey();
-		$sAppName = utils::Sanitize(ITOP_APPLICATION_SHORT, '', utils::ENUM_SANITIZATION_FILTER_VARIABLE_NAME);
+		$sAppName = 'iTop'; // Identifiant technique volontairement conservé : fils de discussion et collecte d'e-mails
 
 		switch ($sHeaderName) {
 			case static::ENUM_HEADER_NAME_MESSAGE_ID:

@@ -94,10 +94,7 @@ CSS
 			$oPage->add('<br>');
 			$oPage->add('<fieldset>');
 			$oPage->add('<legend>European General Data Protection Regulation</legend>');
-			$oPage->add('<div class="ibo-setup-licenses--components-list">'.ITOP_APPLICATION.' software is compliant with the processing of personal data according to the European General Data Protection Regulation (GDPR).<p></p>
-By installing '.ITOP_APPLICATION.' you agree that some information will be collected by Combodo to help you manage your instances and for statistical purposes.
-This data remains anonymous until it is associated to a user account on iTop Hub.</p>
-<p>List of collected data available in our <a target="_blank" href="https://www.itophub.io/page/data-privacy">Data privacy section.</a></p><br></div>');
+			$oPage->add('<div class="ibo-setup-licenses--components-list">Your organization is the controller of the personal data stored in this '.ITOP_APPLICATION.' instance. The iTop Hub connector, which transmits instance information to Combodo, is not part of this distribution.</div>');
 			$oPage->add('<input type="checkbox" class="check_select" id="rgpd_consent">');
 			$oPage->add('<label for="rgpd_consent">&nbsp;I accept the processing of my personal data</label>');
 			$oPage->add('</fieldset>');

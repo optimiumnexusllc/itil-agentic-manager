@@ -215,7 +215,7 @@
           <code><![CDATA[
 
         /**
-        * Provide the acces_token fields mapping between hybridauth and iTop model
+        * Provide the acces_token fields mapping between hybridauth and ITIL-AGENTIC-MANAGER model
         * @return array
         */
         public function GetTokenModelToHybridauthMapping() : array {
@@ -235,7 +235,7 @@
           <code><![CDATA[
 
         /**
-        * Provide the mapping between hybridauth and iTop model
+        * Provide the mapping between hybridauth and ITIL-AGENTIC-MANAGER model
         * @return array
         */
         public function GetModelToHybridauthMapping() : array {
@@ -462,7 +462,7 @@
           <code><![CDATA[
 
         /**
-        * Provide the mapping between hybridauth and iTop model
+        * Provide the mapping between hybridauth and ITIL-AGENTIC-MANAGER model
         * @return array
         */
         public function GetModelToHybridauthMapping() : array {
@@ -645,7 +645,7 @@
           <code><![CDATA[
 
         /**
-        * Provide the mapping between hybridauth and iTop model
+        * Provide the mapping between hybridauth and ITIL-AGENTIC-MANAGER model
         * @return array
         */
         public function GetModelToHybridauthMapping() : array {
@@ -826,7 +826,7 @@
           <code><![CDATA[
 
         /**
-        * Provide the mapping between hybridauth and iTop model
+        * Provide the mapping between hybridauth and ITIL-AGENTIC-MANAGER model
         * @return array
         */
         public function GetModelToHybridauthMapping() : array {

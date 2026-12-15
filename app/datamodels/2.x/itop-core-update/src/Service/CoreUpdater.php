@@ -181,7 +181,7 @@ final class CoreUpdater
 				$sDataModelVersion,
 				array_keys($aAvailableModules),
 				$aSelectedExtensionCodes,
-				'Done by the iTop Core Updater'
+				'Done by the ITIL-AGENTIC-MANAGER Core Updater'
 			);
 
 			SetupLog::Info('itop-core-update: Update database done');

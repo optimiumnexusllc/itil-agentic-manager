@@ -15,7 +15,7 @@ Dict::Add('RU RU', 'Russian', 'Русский', [
 	'Menu:DataFeatureRemovalMenu' => 'Управление расширениями',
 	'combodo-data-feature-removal/Operation:Main/Title' => 'Управление расширениями',
 	'DataFeatureRemoval:Main:Title' => 'Управление расширениями',
-	'DataFeatureRemoval:Main:SubTitle' => 'Включение и отключение расширений, установленных в вашем iTop',
+	'DataFeatureRemoval:Main:SubTitle' => 'Включение и отключение расширений, установленных в вашем ITIL-AGENTIC-MANAGER',
 	'DataFeatureRemoval:Failure:Title' => 'Ошибки пробного удаления расширений',
 	'DataFeatureRemoval:Helper:Title' => 'Проверьте, есть ли данные или зависимости, мешающие добавить/удалить расширение.',
 	'DataFeatureRemoval:Features:Title' => 'Расширения',

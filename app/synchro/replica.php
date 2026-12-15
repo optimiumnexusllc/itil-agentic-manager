@@ -33,7 +33,7 @@ LoginWebPage::DoLogin();
 $sOperation = utils::ReadParam('operation', 'menu');
 $oAppContext = new ApplicationContext();
 
-$oP = new iTopWebPage("iTop - Synchro Replicas");
+$oP = new iTopWebPage("ITIL-AGENTIC-MANAGER - Synchro Replicas");
 
 // Main program
 $sOperation = utils::ReadParam('operation', 'details');

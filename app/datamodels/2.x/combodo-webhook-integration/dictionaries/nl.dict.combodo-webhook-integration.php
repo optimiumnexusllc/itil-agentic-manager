@@ -160,13 +160,13 @@ Je kan 2 soorten methodes gebruiken:
 	'Class:ActionWebhook/Attribute:remoteapplicationconnection_id+' => 'Welke informatie gebruikt moet worden als de status \'In productie\' is',
 	'Class:ActionWebhook/Attribute:test_remoteapplicationconnection_id' => 'Test-connection',
 	'Class:ActionWebhook/Attribute:test_remoteapplicationconnection_id+' => 'Welke informatie gebruikt moet worden als de status \'Wordt getest\' is',
-	'Class:ActioniTopWebhook' => 'iTop webhook',
-	'Class:ActioniTopWebhook+' => 'Webhook naar een externe iTop-applicatie',
+	'Class:ActioniTopWebhook' => 'ITIL-AGENTIC-MANAGER webhook',
+	'Class:ActioniTopWebhook+' => 'Webhook naar een externe ITIL-AGENTIC-MANAGER-applicatie',
 	'Class:ActioniTopWebhook/Attribute:headers+' => 'Headers voor het HTTP-verzoek. Eén header per regel (bv. \'Content-type: application/x-www-form-urlencoded\')
 
 BELANGRIJK:
-- \'Content-type\' moet ingesteld worden op \'application/x-www-form-urlencoded\' voor iTop, ook al wordt er JSON verstuurd.
-- Een \'Basic authorization\' header wordt automatisch toegevoegd tijdens het versturen. Het bevat de logingegevens die geconfigureerd zijn in de gekozen iTop-connectie.',
+- \'Content-type\' moet ingesteld worden op \'application/x-www-form-urlencoded\' voor ITIL-AGENTIC-MANAGER, ook al wordt er JSON verstuurd.
+- Een \'Basic authorization\' header wordt automatisch toegevoegd tijdens het versturen. Het bevat de logingegevens die geconfigureerd zijn in de gekozen ITIL-AGENTIC-MANAGER-connectie.',
 	'Class:ActioniTopWebhook/Attribute:payload' => 'JSON-data',
 	'Class:ActioniTopWebhook/Attribute:payload+' => 'De JSON-payload, dit moet een JSON-structuur zijn met de naam van de operatie (operation) en parameters. Zie documentatie voor gedetailleerde info.',
 	'Class:ActioniTopWebhook/Attribute:prepare_payload_callback+' => 'PHP-methode om de payload klaar te zetten die verstuurd wordt via de webhook. Gebruik dit als de payload een dynamische structuur heeft.
@@ -196,14 +196,14 @@ BELANGRIJK: Indien geconfigureerd, zal het \'JSON-data\'-veld genegeerd worden.'
 	'Class:RemoteApplicationType' => 'Soort externe applicatie',
 	'Class:RemoteApplicationType/Attribute:remoteapplicationconnections_list' => 'Connecties',
 	'Class:RemoteApplicationType/Attribute:remoteapplicationconnections_list+' => 'Connecties voor deze applicatie',
-	'Class:RemoteiTopConnection' => 'Externe iTop-verbinding',
+	'Class:RemoteiTopConnection' => 'Externe ITIL-AGENTIC-MANAGER-verbinding',
 	'Class:RemoteiTopConnection/Attribute:auth_pwd' => 'Auth. wachtwoord',
-	'Class:RemoteiTopConnection/Attribute:auth_pwd+' => 'Wachtwoord van de gebruiker (op de externe iTop) die gebruikt wordt voor authenticatie',
+	'Class:RemoteiTopConnection/Attribute:auth_pwd+' => 'Wachtwoord van de gebruiker (op de externe ITIL-AGENTIC-MANAGER) die gebruikt wordt voor authenticatie',
 	'Class:RemoteiTopConnection/Attribute:auth_user' => 'Auth. gebruiker',
-	'Class:RemoteiTopConnection/Attribute:auth_user+' => 'Login van de gebruiker (op de externe iTop) die gebruikt wordt voor authenticatie',
+	'Class:RemoteiTopConnection/Attribute:auth_user+' => 'Login van de gebruiker (op de externe ITIL-AGENTIC-MANAGER) die gebruikt wordt voor authenticatie',
 	'Class:RemoteiTopConnection/Attribute:version' => 'API versie',
 	'Class:RemoteiTopConnection/Attribute:version+' => 'Versie van de API (bv. 1.3)',
-	'Class:RemoteiTopConnectionToken' => 'Remote iTop connection using a Token~~',
+	'Class:RemoteiTopConnectionToken' => 'Remote ITIL-AGENTIC-MANAGER connection using a Token~~',
 	'Class:RemoteiTopConnectionToken/Attribute:token+' => 'Token~~',
 	'Dashboard:Integrations:ActionWebhookList:Title' => 'Soort webhook-acties',
 	'Dashboard:Integrations:Outgoing:Title' => 'Uitgaande webhook-integraties',

@@ -1263,7 +1263,7 @@ Domény nejčastěji odpovídají skupinám řešitelů, které následně oprav
 	'UI:About:InstallationOptions' => 'Možnosti instalace',
 	'UI:About:ManualExtensionSource' => 'Rozšíření',
 	'UI:About:Extension_Version' => 'Verze: %1$s',
-	'UI:About:RemoteExtensionSource' => 'Data',
+	'UI:About:RemoteExtensionSource' => 'Remote package',
 	'UI:DisconnectedDlgMessage' => 'Byli jste odpojeni. Pokud chcete aplikaci nadále používat, musíte se znovu přihlásit.',
 	'UI:DisconnectedDlgTitle' => 'Varování!',
 	'UI:LoginAgain' => 'Znovu přihlásit',

@@ -864,7 +864,7 @@ Domain usually correspond to who is responsible for checking and fixing errors~~
 	'UI:NotificationsMenu:Title' => 'Configuração de Notificações',
 	'UI:NotificationsMenu:Help' => 'Ajuda',
 	'UI:NotificationsMenu:HelpContent' => '<p>As Notificações são totalmente personalizáveis​​. Elas são baseadas em dois conjuntos de objetos: <i>Gatilhos e Ações</i>.</p>
-<p><i><b>Gatilhos</b></i> definem quando uma notificação será executada. Existem diferentes gatilhos como parte do núcleo do iTop, mas outros podem ser trazidos por extensões:
+<p><i><b>Gatilhos</b></i> definem quando uma notificação será executada. Existem diferentes gatilhos como parte do núcleo do ITIL-AGENTIC-MANAGER, mas outros podem ser trazidos por extensões:
 <ol>
 	<li>Alguns gatilhos são acionados quando um objeto de uma determinada classe é <b>criado</b>, <b>atualizado</b> ou <b>excluído</b>.</li>
 	<li>Alguns gatilhos são acionados quando um objeto de uma determinada classe <b>entra</b> ou <b>sai</b> de um </b>status</b> específico.</li>
@@ -946,7 +946,7 @@ Quando associada a um gatilho, cada ação recebe um número de "ordem", especif
 	'UI:RelationTooltip:ImpactedItems_N_of_M' => '# de itens impactados: %1$d / %2$d',
 	'UI:RelationTooltip:CriticalThreshold_N_of_M' => 'Limite crítico: %1$d / %2$d',
 	'Portal:Title' => 'Portal do usuário',
-	'Portal:NoRequestMgmt' => 'Caro %1$s, você foi redirecionado para esta página porque a sua conta é configurado com o perfil de \'usuário do Portal\'.Infelizmente, iTop não foi instalado com a função \'Gerenciamento de Solicitações\'.Por favor, contate o administrador.',
+	'Portal:NoRequestMgmt' => 'Caro %1$s, você foi redirecionado para esta página porque a sua conta é configurado com o perfil de \'usuário do Portal\'.Infelizmente, ITIL-AGENTIC-MANAGER não foi instalado com a função \'Gerenciamento de Solicitações\'.Por favor, contate o administrador.',
 	'Portal:Refresh' => 'Atualizar',
 	'Portal:Back' => 'Voltar',
 	'Portal:WelcomeUserOrg' => 'Bem-vindo %1$s, de %2$s',
@@ -1265,7 +1265,7 @@ Quando associada a um gatilho, cada ação recebe um número de "ordem", especif
 	'UI:About:InstallationOptions' => 'Opções de instalação',
 	'UI:About:ManualExtensionSource' => 'Extensão',
 	'UI:About:Extension_Version' => 'Versão: %1$s',
-	'UI:About:RemoteExtensionSource' => 'iTop Hub',
+	'UI:About:RemoteExtensionSource' => 'Remote package',
 	'UI:DisconnectedDlgMessage' => 'Você foi desconectado. Você deve se identificar novamente para continuar usando o aplicativo.',
 	'UI:DisconnectedDlgTitle' => 'Atenção!',
 	'UI:LoginAgain' => 'Entrar novamente',

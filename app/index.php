@@ -17,12 +17,12 @@ if (file_exists(APPROOT.$sConfigFile)) {
 		require_once(APPROOT.'setup/setuputils.class.inc.php');
 		if (SetupUtils::IsInReadOnlyMode()) {
 			echo "<p><b>Warning</b>: the application is currently in maintenance, please wait.</p>";
-			echo "<p>Click <a href=\"$sStartPage\">here</a> to ignore this warning and continue to run iTop in read-only mode.</p>";
+			echo "<p>Click <a href=\"$sStartPage\">here</a> to ignore this warning and continue to run ITIL-AGENTIC-MANAGER in read-only mode.</p>";
 		} else {
 			echo <<<HTML
 <p><b>Security Warning</b>: the configuration file '{$sConfigFile}' should be read-only.</p>
 <p>Please modify the access rights to this file.</p>
-<p>Click <a href="{$sStartPage}">here</a> to ignore this warning and continue to run iTop.</p>
+<p>Click <a href="{$sStartPage}">here</a> to ignore this warning and continue to run ITIL-AGENTIC-MANAGER.</p>
 HTML;
 		}
 	} else {

@@ -39,7 +39,7 @@ Dict::Add('ES CR', 'Spanish', 'Español, Castellano', [
 	'UI:ResetPwd-Error-EnterPassword' => 'Contraseña Nueva para \'%1$s\'.',
 	'UI:ResetPwd-Ready' => 'La contraseña ha sido cambiada.',
 	'UI:ResetPwd-Login' => 'Click aquí para conectarse ',
-	'UI:Login:About' => 'Acerca de',
+	'UI:Login:About' => '<a href="https://github.com/optimiumnexusllc/itil-agentic-manager" target="_blank">'.ITOP_APPLICATION.'</a> &middot; AGPL-3.0 &middot; based on <a href="https://github.com/Combodo/iTop" target="_blank">iTop</a>',
 	'UI:Login:ChangeYourPassword' => 'Cambie su Contraseña',
 	'UI:Login:OldPasswordPrompt' => 'Contraseña Actual',
 	'UI:Login:NewPasswordPrompt' => 'Contraseña Nueva',

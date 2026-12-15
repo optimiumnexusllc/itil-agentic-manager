@@ -1265,7 +1265,7 @@ W przypadku powiązania z wyzwalaczem, każde działanie otrzymuje numer "porzą
 	'UI:About:InstallationOptions' => 'Opcje instalacji',
 	'UI:About:ManualExtensionSource' => 'Rozbudowa',
 	'UI:About:Extension_Version' => 'Wersja: %1$s',
-	'UI:About:RemoteExtensionSource' => 'Dane',
+	'UI:About:RemoteExtensionSource' => 'Remote package',
 	'UI:DisconnectedDlgMessage' => 'Jesteś rozłączony. Aby kontynuować korzystanie z aplikacji, musisz się zidentyfikować.',
 	'UI:DisconnectedDlgTitle' => 'Uwaga!',
 	'UI:LoginAgain' => 'Zaloguj się ponownie',

@@ -159,12 +159,12 @@ FONTOS: Ha be van állítva, az \'Adatfolyam\' attribútumot figyelmen kívül h
 	'Class:ActionWebhook/Attribute:remoteapplicationconnection_id+' => 'A \'Bevezetve\' állapot esetén használandó kapcsolati információ',
 	'Class:ActionWebhook/Attribute:test_remoteapplicationconnection_id' => 'Teszt kapcsolat',
 	'Class:ActionWebhook/Attribute:test_remoteapplicationconnection_id+' => 'Kapcsolati információ, amelyet akkor kell használni, ha az állapot \'Tesztelés alatt\'',
-	'Class:ActioniTopWebhook' => 'iTop webhook hívás',
-	'Class:ActioniTopWebhook+' => 'Webhook hívás egy távoli iTop alkalmazáshoz',
+	'Class:ActioniTopWebhook' => 'ITIL-AGENTIC-MANAGER webhook hívás',
+	'Class:ActioniTopWebhook+' => 'Webhook hívás egy távoli ITIL-AGENTIC-MANAGER alkalmazáshoz',
 	'Class:ActioniTopWebhook/Attribute:headers+' => 'A HTTP-kérelem fejlécének soronként egynek kell lennie (pl. \'Content-type: application/x-www-form-urlencoded\')
 
 IFONTOS:
-- \'Content-type\' az \'application/x-www-form-urlencoded\' értéket kell beállítani az iTop esetében, még akkor is, ha JSON-t küldünk.
+- \'Content-type\' az \'application/x-www-form-urlencoded\' értéket kell beállítani az ITIL-AGENTIC-MANAGER esetében, még akkor is, ha JSON-t küldünk.
 - A \'Basic authorization\' fejléc automatikusan hozzá lesz csatolva a kéréshez a küldés során, amely tartalmazza a kiválasztott kapcsolat hitelesítő adatait.',
 	'Class:ActioniTopWebhook/Attribute:payload' => 'JSON adat',
 	'Class:ActioniTopWebhook/Attribute:payload+' => 'A JSON adatfolyamnak egy JSON karakterláncnak kell lennie, amely tartalmazza a művelet nevét és paramétereit, részletes információért lásd a dokumentációt.',
@@ -195,14 +195,14 @@ FONTOS: Ha be van állítva, a \'JSON adat\' attribútum figyelmen kívül marad
 	'Class:RemoteApplicationType' => 'Távoli alkalmazás típusa',
 	'Class:RemoteApplicationType/Attribute:remoteapplicationconnections_list' => 'Kapcsolatok',
 	'Class:RemoteApplicationType/Attribute:remoteapplicationconnections_list+' => 'Csatlakozások az adott alkalmazáshoz',
-	'Class:RemoteiTopConnection' => 'Távoli iTop kapcsolat',
+	'Class:RemoteiTopConnection' => 'Távoli ITIL-AGENTIC-MANAGER kapcsolat',
 	'Class:RemoteiTopConnection/Attribute:auth_pwd' => 'Jelszó',
 	'Class:RemoteiTopConnection/Attribute:auth_pwd+' => 'A hitelesítéshez használt felhasználó jelszava (a távoli iTopon)',
 	'Class:RemoteiTopConnection/Attribute:auth_user' => 'Felhasználónév',
 	'Class:RemoteiTopConnection/Attribute:auth_user+' => 'A hitelesítéshez használt felhasználó bejelentkezése (a távoli iTopon)',
 	'Class:RemoteiTopConnection/Attribute:version' => 'API verzió',
 	'Class:RemoteiTopConnection/Attribute:version+' => 'A meghívott API verziója (pl. 1.3)',
-	'Class:RemoteiTopConnectionToken' => 'Remote iTop connection using a Token~~',
+	'Class:RemoteiTopConnectionToken' => 'Remote ITIL-AGENTIC-MANAGER connection using a Token~~',
 	'Class:RemoteiTopConnectionToken/Attribute:token+' => 'Token~~',
 	'Dashboard:Integrations:ActionWebhookList:Title' => 'Webhook típusú műveletek',
 	'Dashboard:Integrations:Outgoing:Title' => 'Kimenő webhook integrációk',

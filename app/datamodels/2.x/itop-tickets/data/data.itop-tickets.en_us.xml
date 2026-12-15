@@ -56,7 +56,7 @@
   <QueryOQL alias="QueryOQL" id="9">
     <name>Person who triggered the notification</name>
     <description>Can be used in Notification, to notify the person whom by their action triggered the notification.
-      If used alone, it returns the person connected to iTop and running that query.
+      If used alone, it returns the person connected to ITIL-AGENTIC-MANAGER and running that query.
     </description>
     <is_template>yes</is_template>
     <oql><![CDATA[SELECT Person WHERE id = :current_contact_id]]></oql>

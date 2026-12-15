@@ -405,7 +405,7 @@ Par exemple : disques durs externes, scanners, dispositifs d\'entrée (trackball
 	'Class:DatabaseSchema/Attribute:dbserver_name' => 'Nom Serveur de base de données',
 	'Class:DatabaseSchema/Attribute:dbserver_name+' => '~~',
 	'Class:WebApplication' => 'Application web',
-	'Class:WebApplication+' => 'Instance d’une application accessible via un navigateur web et s’exécutant sur un Serveur web donné. Par exemple cet iTop.',
+	'Class:WebApplication+' => 'Instance d’une application accessible via un navigateur web et s’exécutant sur un Serveur web donné. Par exemple cet ITIL-AGENTIC-MANAGER.',
 	'Class:WebApplication/ComplementaryName' => '%1$s - %2$s',
 	'Class:WebApplication/Attribute:webserver_id' => 'Serveur Web',
 	'Class:WebApplication/Attribute:webserver_id+' => '~~',

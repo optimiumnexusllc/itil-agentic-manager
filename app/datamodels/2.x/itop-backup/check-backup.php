@@ -148,7 +148,7 @@ function RaiseAlarm($sMessage)
 			]
 		);
 	} catch (Exception $e) {
-		echo "ERROR: Failed to read WSDL of the target iTop ($sItopRootConfig)\n";
+		echo "ERROR: Failed to read WSDL of the target ITIL-AGENTIC-MANAGER ($sItopRootConfig)\n";
 
 		return;
 	}
@@ -189,7 +189,7 @@ function RaiseAlarm($sMessage)
 		$sTicketName = $oRes->result[0]->values[1]->value;
 		echo "Created ticket: $sTicketName\n";
 	} else {
-		echo "ERROR: Failed to create the ticket in target iTop ($sItopRootConfig)\n";
+		echo "ERROR: Failed to create the ticket in target ITIL-AGENTIC-MANAGER ($sItopRootConfig)\n";
 		foreach ($oRes->errors->messages as $oMessage) {
 			echo $oMessage->text."\n";
 		}

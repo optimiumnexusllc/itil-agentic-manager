@@ -1269,7 +1269,7 @@ Bij die koppeling wordt aan elke actie een volgorde-nummer gegeven. Dit bepaalt 
 	'UI:About:InstallationOptions' => 'Installatie-opties',
 	'UI:About:ManualExtensionSource' => 'Extensie',
 	'UI:About:Extension_Version' => 'Versie: %1$s',
-	'UI:About:RemoteExtensionSource' => 'Data',
+	'UI:About:RemoteExtensionSource' => 'Remote package',
 	'UI:DisconnectedDlgMessage' => 'Je bent afgemeld. Je moet je opnieuw aanmelden om de toepassing verder te gebruiken.',
 	'UI:DisconnectedDlgTitle' => 'Waarschuwing!',
 	'UI:LoginAgain' => 'Opnieuw aanmelden',

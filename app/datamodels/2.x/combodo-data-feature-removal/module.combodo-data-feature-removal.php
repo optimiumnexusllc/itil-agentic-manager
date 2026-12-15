@@ -15,7 +15,7 @@ SetupWebPage::AddModule(
 	[
 		// Identification
 		//
-		'label' => 'iTop Data Feature Removal',
+		'label' => 'ITIL-AGENTIC-MANAGER Data Feature Removal',
 		'category' => 'business',
 
 		// Setup

@@ -30,7 +30,7 @@ Options:
                                             - selected_modules: the list of modules to install
     --response_file                         DEPRECATED: use `--param-file` instead
     --installation_xml=<path_to_installation_xml>  Use an installation.xml file to compute the modules to install depending on the selected extensions listed in the param file
-    --use_itop_config                       Use the iTop configuration file to get the database settings, otherwise use the database settings from the parameters file
+    --use_itop_config                       Use the ITIL-AGENTIC-MANAGER configuration file to get the database settings, otherwise use the database settings from the parameters file
 
 Advanced options:
     --check-consistency=1                   Check the data model consistency after the installation (default: 0)

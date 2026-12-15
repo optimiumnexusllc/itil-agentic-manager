@@ -3,13 +3,13 @@
   <steps type="array">
     <step>
       <title>Configuration Management options</title>
-      <description><![CDATA[<h2>The options below allow you to configure the type of elements that are to be managed inside iTop.</h2>]]></description>
+      <description><![CDATA[<h2>The options below allow you to configure the type of elements that are to be managed inside ITIL-AGENTIC-MANAGER.</h2>]]></description>
       <banner>/images/icons/icons8-apps-tab.svg</banner>
       <options type="array">
         <choice>
           <extension_code>itop-config-mgmt-core</extension_code>
           <title>Configuration Management Core</title>
-          <description>All the base objects that are mandatory in the iTop CMDB: Organizations, Locations, Teams, Persons, etc.</description>
+          <description>All the base objects that are mandatory in the ITIL-AGENTIC-MANAGER CMDB: Organizations, Locations, Teams, Persons, etc.</description>
           <modules type="array">
             <module>authent-token</module>
             <module>combodo-backoffice-darkmoon-theme</module>
@@ -28,7 +28,6 @@
             <module>itop-config-mgmt</module>
             <module>itop-core-update</module>
             <module>itop-files-information</module>
-            <module>itop-hub-connector</module>
             <module>itop-oauth-client</module>
             <module>itop-profiles-itil</module>
             <module>itop-structure</module>
@@ -160,7 +159,7 @@
               <choice>
                 <extension_code>itop-ticket-mgmt-itil-user-request</extension_code>
                 <title>User Request Management</title>
-                <description>Manage User Request tickets in iTop</description>
+                <description>Manage User Request tickets in ITIL-AGENTIC-MANAGER</description>
                 <modules type="array">
                   <module>itop-request-mgmt-itil</module>
                 </modules>
@@ -168,7 +167,7 @@
               <choice>
                 <extension_code>itop-ticket-mgmt-itil-incident</extension_code>
                 <title>Incident Management</title>
-                <description>Manage Incidents tickets in iTop</description>
+                <description>Manage Incidents tickets in ITIL-AGENTIC-MANAGER</description>
                 <modules type="array">
                   <module>itop-incident-mgmt-itil</module>
                 </modules>
@@ -190,7 +189,7 @@
         <choice>
           <extension_code>itop-ticket-mgmt-none</extension_code>
           <title>No Tickets Management</title>
-          <description>Don't manage incidents or user requests in iTop</description>
+          <description>Don't manage incidents or user requests in ITIL-AGENTIC-MANAGER</description>
           <modules type="array"></modules>
         </choice>
       </alternatives>
@@ -220,21 +219,21 @@
         <choice>
           <extension_code>itop-change-mgmt-none</extension_code>
           <title>No Change Management</title>
-          <description>Don't manage changes in iTop</description>
+          <description>Don't manage changes in ITIL-AGENTIC-MANAGER</description>
           <modules type="array"></modules>
         </choice>
       </alternatives>
     </step>
     <step>
       <title>Additional ITIL tickets</title>
-      <description><![CDATA[<h2>Pick from the list below the additional ITIL processes that are to be implemented in iTop.</h2>]]></description>
+      <description><![CDATA[<h2>Pick from the list below the additional ITIL processes that are to be implemented in ITIL-AGENTIC-MANAGER.</h2>]]></description>
       <banner>/images/icons/icons8-important-book.svg</banner>
       <options type="array">
         <choice>
           <!-- Extension code has a typo but fixing it would remove that setup option for all existing iTop -->
           <extension_code>itop-kown-error-mgmt</extension_code>
           <title>Known Errors Management and FAQ</title>
-          <description>Select this option to track "Known Errors" and FAQs in iTop.</description>
+          <description>Select this option to track "Known Errors" and FAQs in ITIL-AGENTIC-MANAGER.</description>
           <modules type="array">
             <module>itop-faq-light</module>
             <module>itop-knownerror-mgmt</module>
@@ -243,7 +242,7 @@
         <choice>
           <extension_code>itop-problem-mgmt</extension_code>
           <title>Problem Management</title>
-          <description>Select this option track "Problems" in iTop.</description>
+          <description>Select this option track "Problems" in ITIL-AGENTIC-MANAGER.</description>
           <modules type="array">
             <module>itop-problem-mgmt</module>
           </modules>

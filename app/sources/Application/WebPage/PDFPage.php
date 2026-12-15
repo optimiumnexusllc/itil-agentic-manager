@@ -42,7 +42,7 @@ class PDFPage extends WebPage
 
 		// set document information
 		$this->oPdf->SetCreator(PDF_CREATOR);
-		$this->oPdf->SetAuthor('iTop');
+		$this->oPdf->SetAuthor('ITIL-AGENTIC-MANAGER');
 		$this->oPdf->SetTitle($s_title);
 		$this->oPdf->SetDocumentTitle($s_title);
 

@@ -41,7 +41,7 @@ function ReadMandatoryParam($oP, $sParam, $sSanitizationFilter = 'parameter')
 
 if (!utils::IsModeCLI()) {
 	$oP = new WebPage(Dict::S("TitleSynchroExecution"));
-	$oP->p("This page is used internally by iTop");
+	$oP->p("This page is used internally by ITIL-AGENTIC-MANAGER");
 	$oP->output();
 	exit -2;
 }

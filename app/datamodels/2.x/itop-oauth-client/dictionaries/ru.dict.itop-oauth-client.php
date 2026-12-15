@@ -73,7 +73,7 @@ Dict::Add('RU RU', 'Russian', 'Русский', [
 	'Class:OAuthClientAzure/Attribute:used_scope/Value:advanced' => 'Расширенная',
 	'Class:OAuthClientAzure/Attribute:used_scope/Value:advanced+' => '~~',
 	'Class:OAuthClientAzure/Attribute:used_for_smtp' => 'Используется для SMTP',
-	'Class:OAuthClientAzure/Attribute:used_for_smtp+' => 'Хотя бы у одного клиента OAuth этот флаг должен быть «Да», если вы хотите, чтобы iTop использовал его для отправки почты',
+	'Class:OAuthClientAzure/Attribute:used_for_smtp+' => 'Хотя бы у одного клиента OAuth этот флаг должен быть «Да», если вы хотите, чтобы ITIL-AGENTIC-MANAGER использовал его для отправки почты',
 	'Class:OAuthClientAzure/Attribute:used_for_smtp/Value:yes' => 'Да',
 	'Class:OAuthClientAzure/Attribute:used_for_smtp/Value:no' => 'Нет',
 	'Class:OAuthClientAzure/Attribute:tenant' => 'Tenant',
@@ -95,7 +95,7 @@ Dict::Add('RU RU', 'Russian', 'Русский', [
 	'Class:OAuthClientGoogle/Attribute:used_scope/Value:advanced' => 'Расширенная',
 	'Class:OAuthClientGoogle/Attribute:used_scope/Value:advanced+' => '~~',
 	'Class:OAuthClientGoogle/Attribute:used_for_smtp' => 'Используется для SMTP',
-	'Class:OAuthClientGoogle/Attribute:used_for_smtp+' => 'Хотя бы у одного клиента OAuth этот флаг должен быть «Да», если вы хотите, чтобы iTop использовал его для отправки почты',
+	'Class:OAuthClientGoogle/Attribute:used_for_smtp+' => 'Хотя бы у одного клиента OAuth этот флаг должен быть «Да», если вы хотите, чтобы ITIL-AGENTIC-MANAGER использовал его для отправки почты',
 	'Class:OAuthClientGoogle/Attribute:used_for_smtp/Value:yes' => 'Да',
 	'Class:OAuthClientGoogle/Attribute:used_for_smtp/Value:no' => 'Нет',
 ]);

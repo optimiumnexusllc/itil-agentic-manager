@@ -88,7 +88,7 @@ class AuthentTokenService {
 
 		if ( ! preg_match('/^\d+$/', $sId) ) {
 			if ($bLoginDebug){
-				TokenAuthLog::Error("GetToken id not an iTop key.", null, [ 'sDecryptedToken' => $sDecryptedToken, 'sId' => $sId ]);
+				TokenAuthLog::Error("GetToken id not an ITIL-AGENTIC-MANAGER key.", null, [ 'sDecryptedToken' => $sDecryptedToken, 'sId' => $sId ]);
 			}
 			return null;
 		}
@@ -140,7 +140,7 @@ class AuthentTokenService {
 
 		if ( ! preg_match('/^\d+$/', $sId) ) {
 			if ($bLoginDebug){
-				TokenAuthLog::Error("GetLegacyToken id not an iTop key.", null, [ 'sDecryptedToken' => $sDecryptedToken, 'sId' => $sId ]);
+				TokenAuthLog::Error("GetLegacyToken id not an ITIL-AGENTIC-MANAGER key.", null, [ 'sDecryptedToken' => $sDecryptedToken, 'sId' => $sId ]);
 			}
 			return null;
 		}
