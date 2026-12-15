@@ -46,14 +46,18 @@ jobs:
       - run: sudo E2E_INSTALL_ARGS=--build tests/e2e.sh
 
   ia:
-    name: Agents avec un vrai modèle local
+    name: Agents avec ${{ matrix.modele }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        modele: ["qwen2.5:1.5b", "qwen3:4b", "qwen2.5:7b"]
     steps:
       - uses: actions/checkout@v5
       - name: Image de base (Docker Hub limite parfois les téléchargements)
         run: for i in 1 2 3 4 5 6; do docker pull -q ubuntu:24.04 && exit 0; sleep $((i * 30)); done; exit 1
-      - run: sudo E2E_INSTALL_ARGS=--build tests/ai_real.sh
+      - run: sudo E2E_INSTALL_ARGS=--build AI_TEST_MODEL=${{ matrix.modele }} tests/ai_real.sh
 
   publication:
     name: Image ghcr.io

@@ -64,7 +64,7 @@ class Llm
 		$aMessages = [['role' => 'system', 'content' => $sSystem], ['role' => 'user', 'content' => $sUser]];
 		$iTimeout = (int) self::Setting('timeout', 180);
 		if (self::IsOllama()) {
-			$a = self::Call('/api/chat', ['model' => self::Setting('model'), 'messages' => $aMessages, 'stream' => false, 'format' => $aSchema, 'keep_alive' => '30m', 'options' => ['temperature' => $fTemperature, 'num_ctx' => (int) self::Setting('context', 8192)]], $iTimeout);
+			$a = self::Call('/api/chat', ['model' => self::Setting('model'), 'messages' => $aMessages, 'stream' => false, 'think' => false, 'format' => $aSchema, 'keep_alive' => '30m', 'options' => ['temperature' => $fTemperature, 'num_ctx' => (int) self::Setting('context', 8192)]], $iTimeout);
 			$sText = $a['message']['content'] ?? '';
 		} else {
 			$a = self::Call('/chat/completions', ['model' => self::Setting('model'), 'messages' => $aMessages, 'temperature' => $fTemperature, 'response_format' => ['type' => 'json_schema', 'json_schema' => ['name' => 'reponse', 'schema' => $aSchema]]], $iTimeout);
