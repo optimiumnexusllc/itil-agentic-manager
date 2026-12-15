@@ -11,7 +11,7 @@ Le serveur lui-même peut porter la marque : menu de démarrage, écran d'attent
 | ![Redémarrage](images/os-3redemarrage.png) | ![Phrase de passe d'un disque chiffré](images/os-4disque.png) |
 | ![Écran d'accueil de la console](images/os-5console.png) | ![Connexion](images/os-6connexion.png) |
 
-Captures prises en démarrant l'image dans une machine virtuelle.
+Captures prises en démarrant l'image dans une machine virtuelle ; la dernière met en image le texte reçu par SSH.
 
 ## Habiller un serveur
 
