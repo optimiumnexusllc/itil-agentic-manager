@@ -38,18 +38,20 @@ for tool in debootstrap parted mkfs.ext4 mkfs.vfat mcopy losetup rsync qemu-img;
   command -v "$tool" > /dev/null || die "$tool est absent : apt-get install debootstrap parted e2fsprogs dosfstools mtools rsync qemu-utils"
 done
 
-WORK="$(mktemp -d -p "${TMPDIR:-/var/tmp}" itil-image.XXXXXX)"; M="$WORK/racine" RAW="$WORK/disque.img" LOOP=""
+WORK="$(mktemp -d -p "${TMPDIR:-/var/tmp}" itil-image.XXXXXX)"; M="$WORK/racine" RAW="$WORK/disque.img" LOOP="" EFI="" ROOT=""
 mkdir "$M"
 cleanup() {
   local rc=$?
   set +e
+  [[ $rc -eq 0 ]] || echo "ÉCHEC, code $rc" >&2
   if mountpoint -q "$M"; then umount -R "$M" || umount -Rl "$M"; fi
-  [[ -z "$LOOP" ]] || losetup -d "$LOOP"
+  for device in "$EFI" "$ROOT" "$LOOP"; do [[ -z "$device" ]] || losetup -d "$device"; done
   # Rien n'est effacé tant qu'un montage subsiste
   if ! mountpoint -q "$M"; then rm -f "$RAW" "$WORK/debootstrap.log" "$WORK/grub.cfg"; rmdir "$M" "$WORK"; fi
   exit "$rc"
 }
 trap cleanup EXIT
+trap 'echo "Ligne $LINENO : $BASH_COMMAND" >&2' ERR
 in_image() { chroot "$M" env -i PATH=/usr/sbin:/usr/bin:/sbin:/bin HOME=/root LC_ALL=C.UTF-8 DEBIAN_FRONTEND=noninteractive ${http_proxy:+http_proxy="$http_proxy"} "$@"; }
 
 echo "1/5 Disque"
@@ -60,8 +62,6 @@ LOOP="$(losetup -f --show "$RAW")"
 part() { parted -ms "$RAW" unit B print | awk -F: -v n="$1" '$1==n {gsub("B",""); print $2, $4}'; }
 read -r efi_at efi_size <<< "$(part 2)"; read -r root_at root_size <<< "$(part 3)"
 EFI="$(losetup -f --show -o "$efi_at" --sizelimit "$efi_size" "$RAW")"; ROOT="$(losetup -f --show -o "$root_at" --sizelimit "$root_size" "$RAW")"
-detach() { losetup -d "$EFI" "$ROOT" 2> /dev/null || true; }
-trap 'rc=$?; umount -R "$M" 2> /dev/null; detach; (exit $rc); cleanup' EXIT
 mkfs.vfat -F 32 -n ITIL-EFI "$EFI" > /dev/null; mkfs.ext4 -q -L itil-racine "$ROOT"
 mount "$ROOT" "$M"
 
@@ -161,8 +161,7 @@ in_image systemctl enable --quiet itil-cles-ssh.service
 in_image apt-get clean; rm -rf "$M"/var/lib/apt/lists/*; rm -f "$M/usr/sbin/policy-rc.d"
 ln -sf ../run/systemd/resolve/stub-resolv.conf "$M/etc/resolv.conf"
 fstrim "$M" 2> /dev/null || true
-umount -R "$M"; detach; losetup -d "$LOOP"; LOOP=""
-trap cleanup EXIT
+umount -R "$M"; losetup -d "$EFI" "$ROOT" "$LOOP"; LOOP="" EFI="" ROOT=""
 options=(); [[ $FORMAT != qcow2 ]] || options=(-c)
 qemu-img convert "${options[@]}" -O "$FORMAT" "$RAW" "$OUT"
 echo "Image prête : $OUT ($(du -h "$OUT" | cut -f1))"
