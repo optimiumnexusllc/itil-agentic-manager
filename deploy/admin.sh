@@ -60,6 +60,12 @@ case "${1:-}" in
     [[ -n "${2:-}" ]] || die "Usage : itil-admin reset-password <login> (nouveau mot de passe lu sur l'entrée standard)"
     as_web php "$PHP_TOOLS/reset-password.php" "$2"
     ;;
+  collector) # crée un collecteur de découverte, jeton sur la dernière ligne
+    as_web php "$PHP_TOOLS/discovery.php" collector "${2:-local}"
+    ;;
+  discovery)
+    as_web php "$PHP_TOOLS/discovery.php" "${2:-}"
+    ;;
   *)
     die "Commandes : backup, restore, extension, rebuild, reset-password"
     ;;

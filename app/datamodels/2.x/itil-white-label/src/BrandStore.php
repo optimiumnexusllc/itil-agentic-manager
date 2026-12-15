@@ -50,6 +50,8 @@ class BrandStore
 		}
 		ItilBrand::Reset();
 		self::ApplyLinks();
+		// Les e-mails d'alerte portent la marque au moment où ils sont enregistrés
+		class_exists('ItilSuite\Notify\AlertBuilder') && \ItilSuite\Notify\AlertBuilder::RebuildAll();
 
 		return self::State();
 	}

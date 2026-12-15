@@ -37,6 +37,27 @@ services:
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "3" }
+  # Découverte du réseau, démarrée par « ./itilctl discovery on ». Voit le réseau du serveur, sans accès à la base ni aux fichiers de l'application.
+  decouverte:
+    image: ${IMAGE:-ghcr.io/optimiumnexusllc/itil-agentic-manager:latest}
+    profiles: [discovery]
+    restart: unless-stopped
+    network_mode: host
+    entrypoint: ["/usr/bin/tini", "--", "python3", "-u", "/opt/itil/deploy/collector/collector.py"]
+    environment:
+      COLLECTOR_URL: ${DISCOVERY_URL:-}
+      COLLECTOR_TOKEN: ${DISCOVERY_TOKEN:-}
+      COLLECTOR_INSECURE: "1" # admis vers la boucle locale seulement, voir collector.py
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    cap_add: [NET_RAW]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      disable: true
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
 volumes:
   app:
   db:

@@ -53,8 +53,9 @@ class Ui
 	 * Répond à un appel JSON et termine, ou rend la main si la requête demande la page elle-même.
 	 *
 	 * @param array<string, callable(array): mixed> $aActions
+	 * @param string|null $sForced action d'un envoi de fichiers, dont le corps n'est pas du JSON
 	 */
-	public static function HandleActions(array $aActions): void
+	public static function HandleActions(array $aActions, ?string $sForced = null): void
 	{
 		if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 			return;
@@ -66,7 +67,7 @@ class Ui
 				http_response_code(403);
 				throw new UserError(self::T('Session expirée : rechargez la page.', 'Session expired: reload the page.'));
 			}
-			$aIn = json_decode(file_get_contents('php://input'), true);
+			$aIn = $sForced === null ? json_decode(file_get_contents('php://input'), true) : ['action' => $sForced];
 			$aIn = is_array($aIn) ? $aIn : [];
 			$sAction = (string) ($aIn['action'] ?? '');
 			if (!isset($aActions[$sAction])) {

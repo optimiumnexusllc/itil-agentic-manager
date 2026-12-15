@@ -1,0 +1,304 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<itop_design xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="3.3">
+  <classes>
+    <class id="NotifyAlert" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_notify_alert</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="name"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-mailing.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="name"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="name" xsi:type="AttributeString">
+          <sql>name</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="status" xsi:type="AttributeEnum">
+          <values>
+            <value id="active"><code>active</code></value>
+            <value id="inactive"><code>inactive</code></value>
+          </values>
+          <sql>status</sql>
+          <default_value>active</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <display_style>list</display_style>
+        </field>
+        <field id="event" xsi:type="AttributeString">
+          <sql>event</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="target_class" xsi:type="AttributeString">
+          <sql>target_class</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="definition" xsi:type="AttributeLongText">
+          <sql>definition</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="trigger_id" xsi:type="AttributeExternalKey">
+          <sql>trigger_id</sql>
+          <target_class>Trigger</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="updated_at" xsi:type="AttributeDateTime">
+          <sql>updated_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="updated_by" xsi:type="AttributeString">
+          <sql>updated_by</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:NotifyAlert:main">
+                  <rank>10</rank>
+                  <items>
+                    <item id="name"><rank>10</rank></item>
+                    <item id="status"><rank>20</rank></item>
+                    <item id="event"><rank>30</rank></item>
+                    <item id="target_class"><rank>40</rank></item>
+                    <item id="trigger_id"><rank>50</rank></item>
+                    <item id="updated_at"><rank>60</rank></item>
+                    <item id="updated_by"><rank>70</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="name"><rank>10</rank></item>
+            <item id="status"><rank>20</rank></item>
+            <item id="target_class"><rank>30</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="status"><rank>10</rank></item>
+            <item id="event"><rank>20</rank></item>
+            <item id="target_class"><rank>30</rank></item>
+            <item id="updated_at"><rank>40</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+    <class id="TriggerOnDelay" _delta="define">
+      <parent>TriggerOnObject</parent>
+      <properties>
+        <category>grant_by_profile,core/cmdb,application</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_trigger_ondelay</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="description"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-time-limit.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="description"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="date_attcode" xsi:type="AttributeString">
+          <sql>date_attcode</sql>
+          <default_value>last_update</default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="delay_minutes" xsi:type="AttributeInteger">
+          <sql>delay_minutes</sql>
+          <default_value>60</default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="repeat_minutes" xsi:type="AttributeInteger">
+          <sql>repeat_minutes</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="max_times" xsi:type="AttributeInteger">
+          <sql>max_times</sql>
+          <default_value>1</default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="hours" xsi:type="AttributeString">
+          <sql>hours</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="since" xsi:type="AttributeDateTime">
+          <sql>since</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="description"><rank>10</rank></item>
+            <item id="target_class"><rank>20</rank></item>
+            <item id="filter"><rank>30</rank></item>
+            <item id="date_attcode"><rank>40</rank></item>
+            <item id="delay_minutes"><rank>50</rank></item>
+            <item id="repeat_minutes"><rank>60</rank></item>
+            <item id="max_times"><rank>70</rank></item>
+            <item id="hours"><rank>80</rank></item>
+            <item id="action_list"><rank>90</rank></item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="description"><rank>10</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="target_class"><rank>10</rank></item>
+            <item id="delay_minutes"><rank>20</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+    <class id="NotifyFiring" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_notify_firing</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="object_name"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-time-limit.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="object_name"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="trigger_id" xsi:type="AttributeExternalKey">
+          <sql>trigger_id</sql>
+          <target_class>TriggerOnDelay</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="object_class" xsi:type="AttributeString">
+          <sql>object_class</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="object_key" xsi:type="AttributeInteger">
+          <sql>object_key</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="object_name" xsi:type="AttributeString">
+          <sql>object_name</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="reference" xsi:type="AttributeString">
+          <sql>reference</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="times" xsi:type="AttributeInteger">
+          <sql>times</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="last_at" xsi:type="AttributeDateTime">
+          <sql>last_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:NotifyFiring:main">
+                  <rank>10</rank>
+                  <items>
+                    <item id="trigger_id"><rank>10</rank></item>
+                    <item id="object_name"><rank>20</rank></item>
+                    <item id="object_class"><rank>30</rank></item>
+                    <item id="reference"><rank>40</rank></item>
+                    <item id="times"><rank>50</rank></item>
+                    <item id="last_at"><rank>60</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="object_name"><rank>10</rank></item>
+            <item id="object_class"><rank>20</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="object_class"><rank>10</rank></item>
+            <item id="times"><rank>20</rank></item>
+            <item id="last_at"><rank>30</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+  </classes>
+  <menus>
+    <menu id="ItilNotify" xsi:type="WebPageMenuNode" _delta="define">
+      <rank>5</rank>
+      <parent>ConfigurationTools</parent>
+      <url>index.php</url>
+      <enable_admin_only>1</enable_admin_only>
+    </menu>
+  </menus>
+</itop_design>

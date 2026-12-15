@@ -15,7 +15,8 @@ Principales modifications :
   - nom du produit, logos, palette de couleurs, textes de l'interface et liens ;
   - retrait du module itop-hub-connector (connecteur vers le service iTop Hub de Combodo) ;
   - remplacement des images (icônes, avatars, illustrations) par des créations propres au projet ;
-  - ajout des modules itil-suite-base, itil-white-label, itil-expiry, itil-directory et itil-ai-agents ;
+  - ajout des modules itil-suite-base, itil-white-label, itil-expiry, itil-directory, itil-ai-agents, itil-notify, itil-request et itil-discovery ;
+  - ajout d'un collecteur de découverte réseau (deploy/collector/) ;
   - ajout de l'habillage du système hôte et d'un générateur d'image (os/) ;
   - ajout de l'image de conteneur, des scripts d'installation, d'exploitation et de la CI.
 Le détail est visible dans l'historique Git : le premier commit contient l'œuvre d'origine intacte.
@@ -23,6 +24,8 @@ Le détail est visible dans l'historique Git : le premier commit contient l'œuv
 Composants ajoutés :
   - polices Instrument Sans et Hanken Grotesk, SIL Open Font License 1.1 (branding/fonts/OFL.txt), converties pour GRUB dans os/grub/*.pf2 ;
   - tracés d'icônes Tabler Icons, licence MIT (branding/icons/).
+L'image de conteneur installe aussi, depuis Ubuntu : Net-SNMP (licence de type BSD), Paramiko (LGPL 2.1) et la liste publique
+des fabricants de l'IEEE (paquet ieee-data).
 L'IA locale télécharge séparément Ollama (MIT), le modèle Qwen3 4B (Apache 2.0) et BGE-M3 (MIT).
 
 iTop et Combodo sont des marques de leurs titulaires respectifs. ITIL est une marque déposée

@@ -1,0 +1,26 @@
+<?php
+
+Dict::Add('FR FR', 'French', 'Français', [
+	'Menu:ItilRequest' => 'Nouvelle demande',
+	'Menu:ItilRequest+' => 'Décrire un besoin, pour soi ou pour quelqu\'un',
+	'Menu:ItilRequestQuestion' => 'Questions des formulaires',
+	'Menu:ItilRequestQuestion+' => 'Ce qui est demandé selon la catégorie',
+	'RequestQuestion:main' => 'Question',
+	'Class:RequestQuestion' => 'Question de formulaire',
+	'Class:RequestQuestion/Attribute:label' => 'Question',
+	'Class:RequestQuestion/Attribute:servicesubcategory_id' => 'Catégorie',
+	'Class:RequestQuestion/Attribute:type' => 'Réponse',
+	'Class:RequestQuestion/Attribute:type/Value:text' => 'Texte court',
+	'Class:RequestQuestion/Attribute:type/Value:long' => 'Texte long',
+	'Class:RequestQuestion/Attribute:type/Value:choice' => 'Choix dans une liste',
+	'Class:RequestQuestion/Attribute:type/Value:date' => 'Date',
+	'Class:RequestQuestion/Attribute:type/Value:number' => 'Nombre',
+	'Class:RequestQuestion/Attribute:type/Value:yesno' => 'Oui ou non',
+	'Class:RequestQuestion/Attribute:choices' => 'Choix proposés',
+	'Class:RequestQuestion/Attribute:choices+' => 'Un par ligne',
+	'Class:RequestQuestion/Attribute:help' => 'Aide',
+	'Class:RequestQuestion/Attribute:required' => 'Obligatoire',
+	'Class:RequestQuestion/Attribute:required/Value:yes' => 'Oui',
+	'Class:RequestQuestion/Attribute:required/Value:no' => 'Non',
+	'Class:RequestQuestion/Attribute:position' => 'Ordre',
+]);

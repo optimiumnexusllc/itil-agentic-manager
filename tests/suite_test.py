@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Tests de la suite contre une instance réelle, par les mêmes appels HTTP que le navigateur.
 
-Usage : suite_test.py <url> <conteneur> <mot de passe admin>. Lance ses propres services factices et un OpenLDAP (paquet slapd).
+Usage : suite_test.py <url> <conteneur> <mot de passe admin>. Lance ses propres services factices un OpenLDAP (paquet slapd)
+et un réseau simulé (tests/lab.py : root, paquets snmpd et openssh-server).
 """
 import base64, http.cookiejar, json, os, pathlib, re, shutil, ssl, struct, subprocess, sys, tempfile, time, urllib.error, urllib.parse, urllib.request, zlib
 
@@ -185,7 +186,11 @@ def directory(s, ids, d):
     portal = Session("u3", "Secret-3-Ab!"); check("ipb-" in portal.home, "utilisateur simple dirigé vers le portail", portal.home[:200])
     s.ok(M, "save", id=i, server={**blank, "user_filter": "(&(objectClass=inetOrgPerson)(uid=u1))"})
     r = s.ok(M, "sync", id=i); check(r["disabled"] == [] and r["errors"] and php("user", "u2")["status"] == "enabled", "garde-fou contre une désactivation massive")
-    return portal
+    s.ok(M, "save", id=i, server=blank)
+    modify("dn: uid=neuf,ou=gens,dc=suite,dc=test\nchangetype: add\nobjectClass: inetOrgPerson\nuid: neuf\ncn: Paul Neuf\nsn: Neuf\ngivenName: Paul\nmail: neuf@suite.test\nuserPassword: Secret-N-Ab!\n")
+    Session("neuf", "faux"); Session("neuf*", "Secret-N-Ab!"); check(php("user", "neuf") is None, "première connexion refusée : aucun compte créé")
+    new = Session("neuf", "Secret-N-Ab!"); u = php("user", "neuf"); check("ipb-" in new.home and u["profiles"] == ["Portal user"] and u["email"] == "neuf@suite.test", "première connexion d'un employé : compte créé, portail ouvert", str(u))
+    return portal, new
 
 
 def agents(s, portal):
@@ -222,17 +227,139 @@ def agents(s, portal):
     check("1 délai" in r and "0 vague" not in r, "délai menacé et vague de tickets semblables détectés", r); time.sleep(1); check(any("chef@suite.test" in m["to"] for m in stub("/mails")[n:]), "responsable prévenu par e-mail")
 
 
+def submit(session, files=(), **data):
+    """Envoi du formulaire de demande, fichiers compris, comme le fait la page."""
+    M = "itil-request"
+    if M not in session.token:
+        session.page(M)
+    b = "limite-de-test"; parts = [f'--{b}\r\nContent-Disposition: form-data; name="payload"\r\n\r\n{json.dumps(data)}\r\n'.encode()]
+    for name, content in files:
+        parts.append(f'--{b}\r\nContent-Disposition: form-data; name="files[]"; filename="{name}"\r\nContent-Type: application/octet-stream\r\n\r\n'.encode() + content + b"\r\n")
+    r = urllib.request.Request(f"{URL}/pages/exec.php?exec_module={M}&exec_page=index.php&exec_env=production", b"".join(parts) + f"--{b}--\r\n".encode(), {"Content-Type": f"multipart/form-data; boundary={b}", "X-Its-Token": session.token[M], "X-Combodo-Ajax": "true"})
+    try:
+        text = session.o.open(r).read().decode()
+    except urllib.error.HTTPError as e:
+        text = e.read().decode()
+    return json.loads(text) if text.startswith("{") else {"ok": False, "error": text[:300]}
+
+
+def requests(s, ids, new):
+    print("Demandes"); M = "itil-request"; agent = Session("tom", "Tom-Pass-2026!")
+    page = new.page(M); check('id="its-request"' in page and "Hélios Desk" in page and "ibo-navigation-menu" not in page, "page de demande ouverte au portail, à la marque", page[:300])
+    st = new.ok(M, "state"); cat = {c["name"]: c for c in st["catalog"]}; check(len(cat) == 3 and st["caller"]["name"].startswith("Paul"), "catalogue de l'organisation du demandeur", str(cat))
+    r = new.ok(M, "suggest", text="ma boîte de messagerie est pleine"); check(r["categories"][0] == cat["Boîte de messagerie pleine"]["id"] and r["faq"][0]["title"] == "Boîte de messagerie pleine", "catégorie et réponse de la FAQ proposées pendant la saisie", str(r)[:300])
+    text = "Ma messagerie <b>refuse</b> les pièces jointes depuis ce matin."
+    r = submit(new, [("capture écran.png", base64.b64decode(png((200, 0, 0)))), ("notes.txt", b"<script>alert(1)</script>")], description=text, category=cat["Boîte de messagerie pleine"]["id"], who="team", blocked="blocked")
+    check(r["ok"], "demande envoyée avec deux fichiers", str(r)); ref = r["data"]["ref"]; t = php("find", f"SELECT UserRequest WHERE ref = '{ref}'")["id"]
+    g = php("get", "UserRequest", t, "title", "description", "impact", "urgency", "caller_id_friendlyname", "service_name", "origin")
+    check("&lt;b&gt;" in g["description"] and g["impact"] == "2" and g["urgency"] == "2" and g["service_name"] == "Courriel" and g["caller_id_friendlyname"].startswith("Paul"), "ticket complet : service, impact, urgence, texte inoffensif", str(g))
+    check(php("count", f"SELECT Attachment WHERE item_class = 'UserRequest' AND item_id = {t}") == 2, "pièces jointes rattachées")
+    check(ref in new.get(r["data"]["url"][len(URL):]), "ticket visible par son auteur dans le portail", r["data"]["url"])
+    check(new.ok(M, "state")["recent"][0]["ref"] == ref and new.ok(M, "suggest", text="messagerie refuse pièces jointes")["open"][0]["ref"] == ref, "demande suivie, doublon signalé avant l'envoi")
+    r = submit(new, description="Le serveur de messagerie ne répond plus du tout", category=cat["Panne du serveur de messagerie"]["id"]); check(r["ok"] and r["data"]["ref"].startswith("I-"), "panne enregistrée comme incident", str(r))
+    check(submit(new, description="Je ne sais pas dans quoi ranger ce besoin")["ok"], "demande acceptée sans catégorie")
+    tom = php("find", "SELECT Person WHERE email = 'tom@suite.test'")["id"]
+    for label, r in (("trop courte", submit(new, description="aide")), ("catégorie étrangère", submit(new, description="Une description suffisante", category=999999)), ("au nom d'un autre", submit(new, description="Une description suffisante", caller=tom)), ("page web jointe", submit(new, [("page.html", b"<html>")], description="Une description suffisante"))):
+        check(not r["ok"], f"demande refusée : {label}", str(r))
+    q = php("new", "RequestQuestion", json.dumps({"servicesubcategory_id": cat["Création de liste de diffusion"]["id"], "label": "Membres de la liste", "type": "text", "required": "yes"})); c = cat["Création de liste de diffusion"]["id"]
+    check(new.ok(M, "questions", category=c)[0]["label"] == "Membres de la liste" and not submit(new, description="Il me faut une liste pour la paie", category=c)["ok"], "question obligatoire de la catégorie")
+    r = submit(new, description="Il me faut une liste pour la paie", category=c, answers={q: "Ana, Tom"}); check(r["ok"] and "Ana, Tom" in php("get", "UserRequest", php("find", f"SELECT UserRequest WHERE ref = '{r['data']['ref']}'")["id"], "description")["description"], "réponses inscrites dans le ticket", str(r))
+    ana = php("find", "SELECT Person WHERE email = 'ana@suite.test'")["id"]; r = submit(agent, description="Appel d'Ana : souris en panne", caller=ana); check(r["ok"] and php("get", "UserRequest", php("find", f"SELECT UserRequest WHERE ref = '{r['data']['ref']}'")["id"], "caller_id_friendlyname")["caller_id_friendlyname"].startswith("Ana"), "un agent enregistre la demande d'un autre", str(r))
+    other = php("new", "Organization", json.dumps({"name": "Filiale", "status": "active"})); s.ok(M, "open", orgs=[other]); p = php("new", "Person", json.dumps({"name": "X", "first_name": "Y", "org_id": other})); check(len(s.ok(M, "state", caller=p)["catalog"]) >= 3, "catalogue ouvert à une organisation qui n'en avait pas")
+    check(not new.call(M, "open", orgs=[other])["ok"] and not new.call(M, "people", text="a")["ok"] and not new.call(M, "starter")["ok"], "annuaire et catalogue fermés au portail")
+
+
+def notifications(s, ids, d, new):
+    print("Notifications"); M = "itil-notify"
+    conf = dict(host=HOST, port=SMTP + 1, security="ssl", verify=True, username="itil@suite.test", password="Smtp-Secret-1", background=False, **{"from": "itil@suite.test", "from_label": "Support"})
+    test = lambda **k: s.ok(M, "test_mail", settings={**conf, **k}, to="chef@suite.test")
+    r = test(); check(not r["ok"] and not r["steps"][0]["ok"] and "certificat" in r["steps"][0]["detail"], "SMTPS : certificat d'une autorité inconnue refusé et expliqué", str(r))
+    n = len(stub("/mails")); r = test(verify=False); time.sleep(0.5); check(r["ok"] and len(stub("/mails")) == n + 1, "SMTPS : chiffrement, compte, envoi", str(r))
+    r = test(verify=False, security="tls", port=SMTP + 2); check(r["ok"] and len(r["steps"]) == 5, "STARTTLS", str(r))
+    r = test(verify=False, password="faux"); check(not r["ok"] and "535" in r["steps"][-1]["detail"], "mauvais mot de passe : réponse du serveur affichée", str(r))
+    r = test(security="tls", port=SMTP); check(not r["ok"] and len(r["steps"]) == 2, "serveur sans STARTTLS : mot de passe non transmis", str(r))
+    r = s.ok(M, "save_mail", settings={**conf, "verify": False, "security": "tls", "port": SMTP + 2}); check(r["has_password"] and "Smtp-Secret-1" not in json.dumps(r) + s.page(M), "réglages enregistrés, mot de passe jamais renvoyé")
+    check(not s.call(M, "save_mail", settings={**conf, "password": "", "host": "pirate.test"})["ok"], "mot de passe non transmis à un autre serveur")
+    stock = len(s.ok(M, "alerts")["native"]); a = s.ok(M, "essentials")["alerts"]; check(len(a) >= 8 and all(x["active"] for x in a) and len(s.ok(M, "essentials")["alerts"]) == len(a), "alertes essentielles installées une seule fois", str(len(a)))
+    n = len(stub("/mails")); r = submit(new, description="Mon clavier ne répond plus, merci de le remplacer"); time.sleep(1); got = [m for m in stub("/mails")[n:] if "neuf@suite.test" in m["to"]]
+    check(len(got) == 1 and r["data"]["ref"] in got[0]["subject"] and "Hélios Desk" in got[0]["body"] and "$this" not in got[0]["body"] + got[0]["subject"], "accusé de réception reçu par le demandeur, à la marque", str(got)[:400])
+    n = len(stub("/mails")); submit(new, title='<a href="https://pirate.test">Mot de passe</a>', description="Essai de lien dans le titre"); time.sleep(1); m = stub("/mails")[n:]; check("&lt;a href" in m[0]["raw"] and "<a href=\"https://pirate" not in m[0]["raw"], "HTML d'un demandeur neutralisé dans les e-mails", str(m)[:300])
+    base = {"class": "UserRequest", "event": "create", "recipients": [], "contacts": [php("find", "SELECT Person WHERE email = 'tom@suite.test'")["id"]], "channels": ["email", "app", "webhook"], "webhook_url": f"http://{HOST}:{LLM}/hook", "subject": "VIP $this->ref$", "body": "$this->title$", "link": "console"}
+    vip = {**base, "name": "Urgences", "conditions": [{"field": "urgency", "op": "in", "value": ["2"]}, {"field": "title", "op": "contains", "value": "serveur"}]}
+    p = s.ok(M, "preview", definition=vip); check(p["to"][0]["email"] == "tom@suite.test" and p["subject"].startswith("VIP ") and "$this" not in p["subject"], "aperçu sur un ticket réel", str(p)[:300])
+    check(s.ok(M, "send_test", definition=vip, to="chef@suite.test"), "envoi d'essai"); s.ok(M, "save_alert", definition=vip, active=True)
+    n = len(stub("/mails")); submit(new, description="Un serveur est lent", blocked="no"); submit(new, description='Le "serveur" est arrêté\\', blocked="blocked"); time.sleep(1)
+    got = [m for m in stub("/mails")[n:] if m["subject"].startswith("VIP")]; hooks = stub("/hooks"); check(len(got) == 1 and len(hooks) == 1 and "serveur" in hooks[0]["message"], "conditions respectées ; e-mail et webhook envoyés", f"{got} {hooks}"[:500])
+    for label, bad in (("sans destinataire", {**vip, "contacts": [], "channels": ["email"]}), ("champ inconnu", {**vip, "conditions": [{"field": "x", "op": "in", "value": ["1"]}]}), ("OQL injecté", {**vip, "conditions": [{"field": "title", "op": "contains", "value": "a' OR 1=1"}]}), ("classe interdite", {**vip, "class": "UserLocal"})):
+        check(not s.call(M, "save_alert", definition=bad, active=True)["ok"], f"alerte refusée : {label}")
+    late = {**base, "name": "Oubliés", "event": "delay", "date": "start_date", "delay": 1, "delay_unit": 1440, "repeat": 0, "times": 1, "hours": "", "channels": ["email"], "subject": "Oublié $this->ref$"}
+    s.ok(M, "save_alert", definition=late, active=True); D = "ItilSuite\\Notify\\DelayProcess"; t = php("ticket", "Vieux ticket", "Toujours sans nouvelles"); php("set", "UserRequest", t, "start_date", "@-3 days"); n = len(stub("/mails"))
+    check(php("process", D) == "0 rappel(s)", "pas de déluge sur l'historique"); php("set", "TriggerOnDelay", php("find", "SELECT TriggerOnDelay")["id"], "since", "@-30 days")
+    r = php("process", D); time.sleep(1); check(r == "1 rappel(s)" and any(m["subject"].startswith("Oublié R-") for m in stub("/mails")[n:]) and php("process", D) == "0 rappel(s)", "ticket oublié signalé une seule fois", r)
+    j = s.ok(M, "journal"); check(len(json.dumps(j)) > 200, "journal des envois")
+    al = {x["definition"]["name"]: x["id"] for x in s.ok(M, "alerts")["alerts"]}; before = php("count", "SELECT Action"); left = s.ok(M, "delete_alert", id=al["Urgences"]); check(php("count", "SELECT Action") == before - 3 and len(left["native"]) == stock, "alerte supprimée avec ses actions, déclencheurs natifs intacts")
+    for x in left["alerts"]:
+        s.ok(M, "delete_alert", id=x["id"])
+
+
+def discovery(s, ids):
+    print("Découverte du réseau"); M = "itil-discovery"; import lab
+    tool = lambda *a: subprocess.run([sys.executable, HERE / "lab.py", *a], capture_output=True, text=True)
+    r = tool("up"); check(r.returncode == 0, "réseau de test monté : 4 VLAN, 11 équipements", r.stderr[-800:])
+    try:
+        for c in lab.credentials():
+            s.ok(M, "save_credential", credential=c)
+        st = s.ok(M, "state"); check(all(x not in json.dumps(st) + s.page(M) for x in (lab.COMMUNITY, lab.V3[1], lab.V3[2], "PRIVATE KEY")), "identifiants jamais renvoyés")
+        ssh = next(c for c in st["credentials"] if c["type"] == "ssh"); check(not s.call(M, "save_credential", credential={**ssh, "scope": ["10.0.0.0/8"]})["ok"] and not s.call(M, "save_credential", credential={**ssh, "id": "", "key": "x", "scope": []})["ok"], "compte SSH cantonné à ses plages")
+        s.ok(M, "save_settings", settings={**st["settings"], "enabled": True, "exclude": ["172.30.255.0/24"]})
+        manual = php("new", "Server", json.dumps({"name": "srv-erp", "org_id": ids["org"], "serialnumber": "7XK4LM3", "cpu": "saisi à la main", "status": "production"}))
+        php("new", "PhysicalInterface", json.dumps({"name": "eth0", "connectableci_id": manual, "ipaddress": "192.0.2.10"}))
+        token = s.ok(M, "create_collector", name="Siège", org=ids["org"])["token"]; url = f"{URL}/pages/exec.php?exec_module={M}&exec_page=collector.php&exec_env=production"
+        raw = lambda tok, **k: urllib.request.urlopen(urllib.request.Request(url, json.dumps(k).encode(), {"X-Collector-Token": tok}), context=NOVERIFY)
+        try:
+            raw("0" * 48, action="poll"); check(False, "jeton inventé refusé")
+        except urllib.error.HTTPError as e:
+            check(e.code == 401, "jeton inventé refusé")
+        far = s.ok(M, "create_collector", name="Agence", org=ids["org"]); jobs = json.loads(raw(far["token"], action="poll").read())["data"]["jobs"]; check(jobs and all(j["credentials"] == [] for j in jobs), "collecteur d'un autre site : aucun identifiant du siège"); php("set", "DiscoveryCollector", far["id"], "status", "inactive")
+        r = tool("run", url, token); check(r.returncode == 0 and "échec" not in r.stdout, "collecteur : exploration puis balayages", r.stdout[-1500:] + r.stderr[-500:])
+        nets = {n["cidr"]: n for n in s.ok(M, "state")["subnets"]}
+        check({nets[f"10.77.{v}.0/24"]["vlan_tag"] for v in (10, 20, 30, 40)} == {10, 20, 30, 40} or all(str(nets[f"10.77.{v}.0/24"]["vlan_tag"]) == str(v) and nets[f"10.77.{v}.0/24"]["state"] == "approved" for v in (10, 20, 30, 40)), "quatre sous-réseaux et leur VLAN trouvés seuls", str(nets)[:600])
+        check(nets["198.51.100.0/28"]["state"] == "pending" and nets["10.200.0.0/16"]["state"] == "pending" and nets["172.30.255.0/30"]["state"] == "ignored", "plage publique ou trop grande : accord demandé ; plage exclue : ignorée")
+        check(php("count", "SELECT Subnet AS s JOIN lnkSubnetToVLAN AS l ON l.subnet_id = s.id JOIN VLAN AS v ON l.vlan_id = v.id WHERE s.ip LIKE '10.77.%'") == 4, "sous-réseaux et VLAN reliés dans la CMDB")
+        items = {a["ip"]: a for a in s.ok(M, "assets", status="integrated")}; cls = {ip: php("find", f"SELECT FunctionalCI WHERE id = {a['ci_id']}")["class"] for ip, a in items.items()}
+        want = {"10.77.10.1": "NetworkDevice", "10.77.10.2": "NetworkDevice", "10.77.10.50": "PC", "10.77.20.10": "Server", "10.77.20.11": "Hypervisor", "10.77.20.12": "VirtualMachine", "10.77.20.20": "NAS", "10.77.30.15": "Printer", "10.77.40.101": "IPPhone"}
+        check(cls == want, "neuf équipements classés chacun dans sa catégorie", str(cls))
+        g = php("get", "Server", manual, "cpu", "brand_name", "model_name", "osfamily_name", "managementip"); check(int(items["10.77.20.10"]["ci_id"]) == manual and g["cpu"] == "saisi à la main" and g["model_name"] == "PowerEdge R450" and g["osfamily_name"] == "Ubuntu", "fiche existante reconnue et complétée, saisie manuelle conservée", str(g))
+        e0 = php("find", f"SELECT PhysicalInterface WHERE connectableci_id = {manual} AND name = 'eth0'")["id"]; g = php("get", "PhysicalInterface", e0, "ipaddress", "macaddress"); check(g == {"ipaddress": "192.0.2.10", "macaddress": lab.MACS["srv"]}, "interface documentée à la main : adresse conservée, champ vide complété", str(g))
+        g = php("get", "VirtualMachine", items["10.77.20.12"]["ci_id"], "virtualhost_name"); check(g["virtualhost_name"] == "esx-01", "machine virtuelle rattachée à son hyperviseur", str(g))
+        pc = items["10.77.10.50"]["ci_id"]; link = php("find", f"SELECT lnkConnectableCIToNetworkDevice WHERE connectableci_id = {pc}"); g = php("get", link["class"], link["id"], "networkdevice_name", "network_port"); check(g == {"networkdevice_name": "SW-ACCES-01", "network_port": "gi3"}, "poste relié à son port de commutateur", str(g))
+        m = s.ok(M, "map"); check(len(m["nodes"]) == 2 and len(m["links"]) == 1 and {"te1", "gi1"} == set(m["links"][0][2:]), "carte du réseau", str(m))
+        rv = {a["ip"]: a for a in s.ok(M, "assets", status="review")}; check("10.77.10.77" in rv and rv["10.77.10.77"]["ci_id"] in (0, "0"), "appareil ambigu laissé à une personne", str(list(rv)))
+        s.ok(M, "resolve", ids=[rv["10.77.10.77"]["id"]], decision="integrate", category="peripheral", name="Badgeuse accueil"); check(php("count", "SELECT Peripheral WHERE name = 'Badgeuse accueil'") == 1, "classement manuel")
+        check(tool("rekey").returncode == 0, "serveur Linux réinstallé")
+        before = php("count", "SELECT FunctionalCI"), php("count", "SELECT DiscoveredAsset"), php("count", "SELECT PhysicalInterface"), php("count", "SELECT Subnet")
+        check(s.ok(M, "run") == 5, "nouveau passage demandé"); r = tool("run", url, token)
+        after = php("count", "SELECT FunctionalCI"), php("count", "SELECT DiscoveredAsset"), php("count", "SELECT PhysicalInterface"), php("count", "SELECT Subnet"); check(r.returncode == 0 and before == after, "second passage : rien en double", f"{before} {after} {r.stdout[-600:]}")
+        a = next(x for x in s.ok(M, "assets", status="integrated") if x["ip"] == "10.77.20.10"); check(a["key_changed"], "clé SSH changée : compte d'inventaire retenu et changement signalé"); s.ok(M, "resolve", ids=[a["id"]], decision="trust")
+        php("set", "DiscoveredAsset", items["10.77.30.15"]["id"], "last_seen", "@-40 days"); php("process", "ItilSuite\\Discovery\\DiscoveryProcess"); check(php("get", "DiscoveredAsset", items["10.77.30.15"]["id"], "status")["status"] == "missing" and php("count", "SELECT Printer WHERE name = 'IMP-RH'") == 1, "imprimante disparue signalée, jamais effacée")
+        raised = [x["error"] for x in s.ok(M, "runs") if x["status"] != "done" and x["collector_id_friendlyname"] == "Siège"]; check(raised == [], "aucun passage en échec", str(raised))
+        # Laissé sans balayage automatique : la suite des essais tourne sur le réseau réel de la machine
+        s.ok(M, "save_settings", settings={**st["settings"], "enabled": False, "auto_approve": False})
+    finally:
+        tool("down")
+
+
 def main():
     subprocess.run(["docker", "cp", HERE / "suite-fixture.php", f"{BOX}:/tmp/suite-fixture.php"], check=True, capture_output=True)
     subprocess.run(["docker", "exec", BOX, "chmod", "644", "/tmp/suite-fixture.php"], check=True)
     # Les tests lancent eux-mêmes les agents : le planificateur ne doit pas passer devant
     subprocess.run(["docker", "exec", BOX, "supervisorctl", "stop", "scheduler"], check=True, capture_output=True)
-    d = pathlib.Path(tempfile.mkdtemp()); procs = [subprocess.Popen([sys.executable, HERE / "stubs.py", str(LLM), str(SMTP)])]
+    d = pathlib.Path(tempfile.mkdtemp()); procs = []
     try:
-        procs.append(slapd(d)); time.sleep(2)
+        procs = [slapd(d), subprocess.Popen([sys.executable, HERE / "stubs.py", str(LLM), str(SMTP), str(d / "ldap.pem"), str(d / "ldap.key")])]; time.sleep(2)
         s = Session("admin", PWD); check("ibo-navigation-menu" in s.home, "connexion administrateur")
         ids = php("setup")
-        white_label(s); expiry(s, ids); agents(s, directory(s, ids, d))
+        white_label(s); expiry(s, ids); portal, new = directory(s, ids, d); agents(s, portal); requests(s, ids, new); notifications(s, ids, d, new); discovery(s, ids)
         print("Pilotage"); r = s.ok("itil-suite-base", "data", page="cockpit.php"); check(r["open"] > 0 and r["ai"]["on"] and len(r["days"]) == 14, "indicateurs calculés")
         print(f"{count} contrôles passés.")
     finally:

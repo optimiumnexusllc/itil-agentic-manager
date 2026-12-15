@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
-"""Services factices pour les tests de la suite : messagerie (SMTP), moteur d'IA (API Ollama).
+"""Services factices pour les tests de la suite : messagerie (SMTP, SMTPS, STARTTLS), webhook, moteur d'IA (API Ollama).
 
 Le faux moteur répond par des règles simples et prévisibles : il vérifie la mécanique des agents, pas la qualité d'un modèle.
 GET /mails rend les e-mails reçus ; POST /mode {"down": true} simule une panne du moteur.
 """
-import email, hashlib, html, json, math, re, socketserver, sys, threading, unicodedata
+import base64, email, hashlib, html, json, math, re, socketserver, ssl, sys, threading, unicodedata
 from email import policy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-MAILS, STATE = [], {"down": False}
+MAILS, HOOKS, STATE = [], [], {"down": False}
+ACCOUNT = ("itil@suite.test", "Smtp-Secret-1")
 
 
 def words(text):
@@ -59,6 +60,8 @@ class Http(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/mails":
             return self.reply(MAILS)
+        if self.path == "/hooks":
+            return self.reply(HOOKS)
         if STATE["down"]:
             return self.reply({"error": "panne simulee"}, 503)
         self.reply({"models": [{"name": "factice:latest"}, {"name": "factice-embed:latest"}]})
@@ -67,6 +70,8 @@ class Http(BaseHTTPRequestHandler):
         data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         if self.path == "/mode":
             STATE.update(data); return self.reply(STATE)
+        if self.path == "/hook":
+            HOOKS.append(data); return self.reply({})
         if STATE["down"]:
             return self.reply({"error": "panne simulee"}, 503)
         if self.path == "/api/embed":
@@ -78,12 +83,41 @@ class Http(BaseHTTPRequestHandler):
 
 
 class Smtp(socketserver.StreamRequestHandler):
+    mode, context = "none", None  # none : sans compte ; ssl et tls : compte exigé, chiffrement obligatoire
+
     def handle(self):
         say = lambda s: self.wfile.write((s + "\r\n").encode())
+        secure, known = self.mode == "ssl", self.mode == "none"
+        if secure:
+            try:
+                self.request = self.context.wrap_socket(self.request, server_side=True); self.setup()
+            except OSError:
+                return
         say("220 test"); to = []
-        for raw in self.rfile:
+        while raw := self.rfile.readline():
             line = raw.decode(errors="replace").strip(); cmd = line[:4].upper()
-            if cmd == "RCPT":
+            if cmd == "EHLO" and self.mode != "none":
+                say("250-test"); say("250 AUTH PLAIN LOGIN" if secure else "250 STARTTLS")
+            elif cmd == "STAR" and self.mode == "tls":
+                say("220 go")
+                try:
+                    self.request = self.context.wrap_socket(self.request, server_side=True); self.setup(); secure = True
+                except OSError:
+                    return
+            elif cmd == "AUTH" and secure:
+                kind, *rest = line[5:].split()
+                if kind == "PLAIN":
+                    got = tuple(base64.b64decode(rest[0]).decode().split("\0")[1:])
+                else:
+                    if rest:
+                        user = rest[0]
+                    else:
+                        say("334 VXNlcm5hbWU6"); user = self.rfile.readline().decode().strip()
+                    say("334 UGFzc3dvcmQ6"); got = (base64.b64decode(user).decode(), base64.b64decode(self.rfile.readline()).decode())
+                known = got == ACCOUNT; say("235 ok" if known else "535 identifiants refuses")
+            elif cmd in ("MAIL", "RCPT", "DATA") and not known:
+                say("530 authentification requise")
+            elif cmd == "RCPT":
                 to.append(re.search(r"<(.*?)>", line).group(1)); say("250 ok")
             elif cmd == "DATA":
                 say("354 go"); buf = []
@@ -93,7 +127,7 @@ class Smtp(socketserver.StreamRequestHandler):
                     buf.append(l[1:] if l.startswith(b"..") else l)
                 m = email.message_from_bytes(b"".join(buf), policy=policy.default)
                 part = m.get_body(("html", "plain"))
-                MAILS.append({"to": to, "subject": str(m["subject"]), "body": html.unescape(part.get_content()) if part else ""}); to = []; say("250 ok")
+                MAILS.append({"to": to, "subject": str(m["subject"]), "raw": part.get_content() if part else "", "body": html.unescape(part.get_content()) if part else ""}); to = []; say("250 ok")
             elif cmd == "QUIT":
                 say("221 bye"); return
             else:
@@ -103,5 +137,10 @@ class Smtp(socketserver.StreamRequestHandler):
 if __name__ == "__main__":
     http, smtp = int(sys.argv[1]), int(sys.argv[2])
     socketserver.ThreadingTCPServer.allow_reuse_address = True
-    s = socketserver.ThreadingTCPServer(("0.0.0.0", smtp), Smtp); threading.Thread(target=s.serve_forever, daemon=True).start()
+    servers = [(smtp, "none")]
+    if len(sys.argv) > 4:  # certificat et clé : SMTPS et STARTTLS sur les deux ports suivants
+        Smtp.context = ssl.create_default_context(ssl.Purpose.CLIENT_AUTH); Smtp.context.load_cert_chain(sys.argv[3], sys.argv[4])
+        servers += [(smtp + 1, "ssl"), (smtp + 2, "tls")]
+    for port, mode in servers:
+        s = socketserver.ThreadingTCPServer(("0.0.0.0", port), type("Smtp", (Smtp,), {"mode": mode})); threading.Thread(target=s.serve_forever, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", http), Http).serve_forever()

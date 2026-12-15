@@ -33,6 +33,16 @@ wait_healthy() {
   die "Le service n'est pas devenu opérationnel en 20 minutes"
 }
 
+put() { # écrit une valeur dans .env
+  if grep -q "^$1=" .env; then sed -i "s|^$1=.*|$1=${2//&/\\&}|" .env; else echo "$1=$2" >> .env; fi
+}
+profile() { # add|remove <profil>
+  local list
+  list="$(sed -n 's/^COMPOSE_PROFILES=//p' .env | tr ',' '\n' | grep -vx "$2" | grep . || true)"
+  [[ "$1" == remove ]] || list="$(printf '%s\n%s' "$list" "$2" | grep .)"
+  put COMPOSE_PROFILES "$(paste -sd, <<< "$list")"
+}
+
 backup() {
   local id file
   id="$(container)"
@@ -74,9 +84,8 @@ case "${1:-help}" in
         model="${3:-qwen3:4b}" # licence Apache 2.0 ; retenu après comparaison (tests/ai_real.sh)
         [[ "$model" =~ ^[A-Za-z0-9._:/-]+$ ]] || die "Nom de modèle invalide : $model"
         (( mem >= 7 )) || echo "ATTENTION : $mem Go de mémoire, l'IA locale en demande 8." >&2
-        for pair in "AI_ENGINE=OllamaAI" "AI_URL=http://ollama:11434/api/" "AI_MODEL=$model" "AI_EMBED_MODEL=bge-m3" "AI_AGENTS=1" "COMPOSE_PROFILES=ai"; do
-          if grep -q "^${pair%%=*}=" .env; then sed -i "s|^${pair%%=*}=.*|$pair|" .env; else echo "$pair" >> .env; fi
-        done
+        for pair in "AI_ENGINE=OllamaAI" "AI_URL=http://ollama:11434/api/" "AI_MODEL=$model" "AI_EMBED_MODEL=bge-m3" "AI_AGENTS=1"; do put "${pair%%=*}" "${pair#*=}"; done
+        profile add ai
         dc up -d --wait ollama
         "$0" ai pull
         dc up -d --no-build; wait_healthy
@@ -89,10 +98,35 @@ case "${1:-help}" in
           dc exec -T ollama ollama pull "$model" < /dev/null
         done ;;
       off)
-        sed -i 's|^AI_AGENTS=.*|AI_AGENTS=0|; s|^COMPOSE_PROFILES=.*|COMPOSE_PROFILES=|' .env
+        put AI_AGENTS 0; profile remove ai
         dc --profile ai stop ollama
         echo "Moteur arrêté. Les agents reprendront les tickets en attente à la remise en service." ;;
       *) die "Usage : ./itilctl ai on [modèle] | off | pull" ;;
+    esac ;;
+  discovery)
+    [[ -f .env ]] || die ".env absent"
+    case "${2:-}" in
+      on)
+        if [[ -z "$(sed -n 's/^DISCOVERY_TOKEN=//p' .env)" ]]; then
+          token="$(docker exec "$(container)" itil-admin collector "$(hostname | tr -cd 'A-Za-z0-9.-')" | tail -n 1)"
+          [[ "$token" =~ ^[0-9a-f]{48}$ ]] || die "Création du collecteur impossible : $token"
+          # L'application est jointe par la boucle locale : le jeton ne quitte pas le serveur
+          key=HTTP_PORT scheme=http
+          if grep -q '^PUBLIC_URL=https:' .env && ! grep -q '^BEHIND_PROXY=1' .env; then key=HTTPS_PORT scheme=https; fi
+          port="$(sed -n "s/^$key=//p" .env)"
+          if [[ "$port" == *:* && ! "$port" =~ ^(127\.|0\.0\.0\.0) ]]; then die "$key n'écoute pas sur 127.0.0.1 : renseignez DISCOVERY_URL et DISCOVERY_TOKEN dans .env"; fi
+          put DISCOVERY_TOKEN "$token"
+          put DISCOVERY_URL "$scheme://127.0.0.1:${port##*:}/pages/exec.php?exec_module=itil-discovery&exec_page=collector.php&exec_env=production"
+        fi
+        profile add discovery
+        docker exec "$(container)" itil-admin discovery on
+        dc up -d --no-build decouverte
+        echo "Découverte en service. Réseaux, actifs et identifiants SNMP : menu Configuration > Découverte du réseau." ;;
+      off)
+        docker exec "$(container)" itil-admin discovery off
+        profile remove discovery; dc --profile discovery stop decouverte ;;
+      logs) dc --profile discovery logs --tail 100 -f decouverte ;;
+      *) die "Usage : ./itilctl discovery on | off | logs" ;;
     esac ;;
   os)
     case "${2:-}" in
@@ -160,6 +194,7 @@ Commandes :
   rollback                annuler la dernière mise à jour (version et données)
   extension <répertoire>  installer une extension
   ai on [modèle] | off    installer ou arrêter l'IA locale
+  discovery on | off      découvrir les sous-réseaux, VLAN et actifs depuis ce serveur
   os on | off | status    habiller le serveur (démarrage, console, SSH, shell) ou le rétablir
   rebuild                 recompiler le modèle de données
   reset-password [login]  changer le mot de passe d'un compte local

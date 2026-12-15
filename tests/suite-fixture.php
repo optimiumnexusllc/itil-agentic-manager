@@ -57,7 +57,7 @@ switch ($sAction) {
 		break;
 	case 'set':
 		$o = MetaModel::GetObject($a[0], (int) $a[1]);
-		$o->Set($a[2], str_starts_with($a[3], '@') ? date('Y-m-d', strtotime(substr($a[3], 1))) : $a[3]);
+		$o->Set($a[2], str_starts_with($a[3], '@') ? date(MetaModel::GetAttributeDef($a[0], $a[2]) instanceof AttributeDateTime && !MetaModel::GetAttributeDef($a[0], $a[2]) instanceof AttributeDate ? 'Y-m-d H:i:s' : 'Y-m-d', strtotime(substr($a[3], 1))) : $a[3]);
 		$o->DBWrite();
 		break;
 	case 'get':
@@ -66,6 +66,23 @@ switch ($sAction) {
 			$value = $o->Get($sAtt);
 			$out[$sAtt] = $value instanceof ormCaseLog ? $value->GetText() : $value;
 		}
+		break;
+	case 'portaluser':
+		$oUser = MetaModel::NewObject('UserLocal', ['login' => $a[0], 'password' => $a[1], 'language' => 'FR FR', 'contactid' => (int) $a[2]]);
+		$oLinks = new ormLinkSet('UserLocal', 'profile_list', DBObjectSet::FromScratch('URP_UserProfile'));
+		$oLinks->AddItem(MetaModel::NewObject('URP_UserProfile', ['profileid' => $fnOne("SELECT URP_Profiles WHERE name = 'Portal user'")->GetKey(), 'reason' => 'test']));
+		$oUser->Set('profile_list', $oLinks);
+		$out = (int) $oUser->DBInsert();
+		break;
+	case 'find':
+		$o = $fnOne($a[0]);
+		$out = $o === null ? null : ['id' => (int) $o->GetKey(), 'class' => get_class($o)];
+		break;
+	case 'count':
+		$out = (new DBObjectSet(DBObjectSearch::FromOQL($a[0])))->Count();
+		break;
+	case 'new':
+		$out = $fnNew($a[0], json_decode($a[1], true));
 		break;
 	case 'deadline':
 		// Attribut calculé d'après les engagements de service : on force sa valeur en base

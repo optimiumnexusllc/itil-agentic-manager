@@ -14,7 +14,10 @@
             <module>authent-token</module>
             <module>itil-ai-agents</module>
             <module>itil-directory</module>
+            <module>itil-discovery</module>
             <module>itil-expiry</module>
+            <module>itil-notify</module>
+            <module>itil-request</module>
             <module>itil-suite-base</module>
             <module>itil-white-label</module>
             <module>combodo-backoffice-darkmoon-theme</module>

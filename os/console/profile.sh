@@ -16,5 +16,5 @@ if [ -n "${BASH_VERSION:-}" ] && [ -n "${PS1:-}" ] && [ ! -e "$HOME/.no-itil-pro
     return "$rc"
   }
   case ";${PROMPT_COMMAND:-};" in *__itil_prompt*) ;; *) PROMPT_COMMAND="__itil_prompt${PROMPT_COMMAND:+;$PROMPT_COMMAND}" ;; esac
-  complete -W "up down restart status logs image backup restore update rollback extension ai os rebuild reset-password help" itil
+  complete -W "up down restart status logs image backup restore update rollback extension ai discovery os rebuild reset-password help" itil
 fi

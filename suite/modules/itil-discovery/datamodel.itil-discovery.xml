@@ -1,0 +1,610 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<itop_design xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="3.3">
+  <classes>
+    <class id="DiscoveryCollector" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_disc_collector</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="name"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-server.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="name"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="name" xsi:type="AttributeString">
+          <sql>name</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="token_hash" xsi:type="AttributeString">
+          <sql>token_hash</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="org_id" xsi:type="AttributeExternalKey">
+          <sql>org_id</sql>
+          <target_class>Organization</target_class>
+          <on_target_delete>DEL_MANUAL</on_target_delete>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="status" xsi:type="AttributeEnum">
+          <values>
+            <value id="active"><code>active</code></value>
+            <value id="inactive"><code>inactive</code></value>
+          </values>
+          <sql>status</sql>
+          <default_value>active</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <display_style>list</display_style>
+        </field>
+        <field id="last_seen" xsi:type="AttributeDateTime">
+          <sql>last_seen</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="version" xsi:type="AttributeString">
+          <sql>version</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="host" xsi:type="AttributeString">
+          <sql>host</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="networks" xsi:type="AttributeText">
+          <sql>networks</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:DiscoveryCollector:main">
+                  <rank>10</rank>
+                  <items>
+                    <item id="name"><rank>10</rank></item>
+                    <item id="org_id"><rank>20</rank></item>
+                    <item id="status"><rank>30</rank></item>
+                    <item id="last_seen"><rank>40</rank></item>
+                    <item id="version"><rank>50</rank></item>
+                    <item id="host"><rank>60</rank></item>
+                    <item id="networks"><rank>70</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="name"><rank>10</rank></item>
+            <item id="status"><rank>20</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="org_id"><rank>10</rank></item>
+            <item id="status"><rank>20</rank></item>
+            <item id="last_seen"><rank>30</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+    <class id="DiscoverySubnet" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_disc_subnet</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="cidr"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-network.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="cidr"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="cidr" xsi:type="AttributeString">
+          <sql>cidr</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="name" xsi:type="AttributeString">
+          <sql>name</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="vlan_tag" xsi:type="AttributeInteger">
+          <sql>vlan_tag</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="collector_id" xsi:type="AttributeExternalKey">
+          <sql>collector_id</sql>
+          <target_class>DiscoveryCollector</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="state" xsi:type="AttributeEnum">
+          <values>
+            <value id="pending"><code>pending</code></value>
+            <value id="approved"><code>approved</code></value>
+            <value id="ignored"><code>ignored</code></value>
+          </values>
+          <sql>state</sql>
+          <default_value>pending</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <display_style>list</display_style>
+        </field>
+        <field id="reason" xsi:type="AttributeString">
+          <sql>reason</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="source" xsi:type="AttributeString">
+          <sql>source</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="gateway" xsi:type="AttributeString">
+          <sql>gateway</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="hosts" xsi:type="AttributeInteger">
+          <sql>hosts</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="last_scan" xsi:type="AttributeDateTime">
+          <sql>last_scan</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="first_seen" xsi:type="AttributeDateTime">
+          <sql>first_seen</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="subnet_id" xsi:type="AttributeExternalKey">
+          <sql>subnet_id</sql>
+          <target_class>Subnet</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:DiscoverySubnet:main">
+                  <rank>10</rank>
+                  <items>
+                    <item id="cidr"><rank>10</rank></item>
+                    <item id="name"><rank>20</rank></item>
+                    <item id="vlan_tag"><rank>30</rank></item>
+                    <item id="collector_id"><rank>40</rank></item>
+                    <item id="state"><rank>50</rank></item>
+                    <item id="reason"><rank>60</rank></item>
+                    <item id="source"><rank>70</rank></item>
+                    <item id="gateway"><rank>80</rank></item>
+                    <item id="hosts"><rank>90</rank></item>
+                    <item id="last_scan"><rank>100</rank></item>
+                    <item id="first_seen"><rank>110</rank></item>
+                    <item id="subnet_id"><rank>120</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="cidr"><rank>10</rank></item>
+            <item id="name"><rank>20</rank></item>
+            <item id="state"><rank>30</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="name"><rank>10</rank></item>
+            <item id="vlan_tag"><rank>20</rank></item>
+            <item id="state"><rank>30</rank></item>
+            <item id="hosts"><rank>40</rank></item>
+            <item id="last_scan"><rank>50</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+    <class id="DiscoveredAsset" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_disc_asset</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="name"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-search.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="name"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="name" xsi:type="AttributeString">
+          <sql>name</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="collector_id" xsi:type="AttributeExternalKey">
+          <sql>collector_id</sql>
+          <target_class>DiscoveryCollector</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="network_id" xsi:type="AttributeExternalKey">
+          <sql>network_id</sql>
+          <target_class>DiscoverySubnet</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="ip" xsi:type="AttributeString">
+          <sql>ip</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="mac" xsi:type="AttributeString">
+          <sql>mac</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="mac_vendor" xsi:type="AttributeString">
+          <sql>mac_vendor</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="serial" xsi:type="AttributeString">
+          <sql>serial</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="system" xsi:type="AttributeString">
+          <sql>system</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="model" xsi:type="AttributeString">
+          <sql>model</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="category" xsi:type="AttributeString">
+          <sql>category</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="chosen" xsi:type="AttributeString">
+          <sql>chosen</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="confidence" xsi:type="AttributeInteger">
+          <sql>confidence</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="evidence" xsi:type="AttributeText">
+          <sql>evidence</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="status" xsi:type="AttributeEnum">
+          <values>
+            <value id="integrated"><code>integrated</code></value>
+            <value id="review"><code>review</code></value>
+            <value id="ignored"><code>ignored</code></value>
+            <value id="missing"><code>missing</code></value>
+          </values>
+          <sql>status</sql>
+          <default_value>review</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <display_style>list</display_style>
+        </field>
+        <field id="reason" xsi:type="AttributeString">
+          <sql>reason</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="ci_id" xsi:type="AttributeExternalKey">
+          <sql>ci_id</sql>
+          <target_class>FunctionalCI</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="data" xsi:type="AttributeLongText">
+          <sql>data</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="applied" xsi:type="AttributeLongText">
+          <sql>applied</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="first_seen" xsi:type="AttributeDateTime">
+          <sql>first_seen</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="last_seen" xsi:type="AttributeDateTime">
+          <sql>last_seen</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:DiscoveredAsset:what">
+                  <rank>10</rank>
+                  <items>
+                    <item id="name"><rank>10</rank></item>
+                    <item id="category"><rank>20</rank></item>
+                    <item id="confidence"><rank>30</rank></item>
+                    <item id="evidence"><rank>40</rank></item>
+                    <item id="system"><rank>50</rank></item>
+                    <item id="model"><rank>60</rank></item>
+                    <item id="serial"><rank>70</rank></item>
+                    <item id="status"><rank>80</rank></item>
+                    <item id="reason"><rank>90</rank></item>
+                    <item id="ci_id"><rank>100</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+            <item id="col:col2">
+              <rank>20</rank>
+              <items>
+                <item id="fieldset:DiscoveredAsset:where">
+                  <rank>10</rank>
+                  <items>
+                    <item id="ip"><rank>10</rank></item>
+                    <item id="mac"><rank>20</rank></item>
+                    <item id="mac_vendor"><rank>30</rank></item>
+                    <item id="network_id"><rank>40</rank></item>
+                    <item id="collector_id"><rank>50</rank></item>
+                    <item id="first_seen"><rank>60</rank></item>
+                    <item id="last_seen"><rank>70</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="name"><rank>10</rank></item>
+            <item id="ip"><rank>20</rank></item>
+            <item id="mac"><rank>30</rank></item>
+            <item id="serial"><rank>40</rank></item>
+            <item id="category"><rank>50</rank></item>
+            <item id="status"><rank>60</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="category"><rank>10</rank></item>
+            <item id="ip"><rank>20</rank></item>
+            <item id="mac"><rank>30</rank></item>
+            <item id="status"><rank>40</rank></item>
+            <item id="last_seen"><rank>50</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+    <class id="DiscoveryRun" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_disc_run</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="type"/>
+            <attribute id="cidr"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-time-limit.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="type"/>
+            <attribute id="cidr"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="collector_id" xsi:type="AttributeExternalKey">
+          <sql>collector_id</sql>
+          <target_class>DiscoveryCollector</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="type" xsi:type="AttributeEnum">
+          <values>
+            <value id="survey"><code>survey</code></value>
+            <value id="scan"><code>scan</code></value>
+          </values>
+          <sql>type</sql>
+          <default_value>scan</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <display_style>list</display_style>
+        </field>
+        <field id="cidr" xsi:type="AttributeString">
+          <sql>cidr</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="network_id" xsi:type="AttributeExternalKey">
+          <sql>network_id</sql>
+          <target_class>DiscoverySubnet</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="status" xsi:type="AttributeEnum">
+          <values>
+            <value id="planned"><code>planned</code></value>
+            <value id="running"><code>running</code></value>
+            <value id="done"><code>done</code></value>
+            <value id="failed"><code>failed</code></value>
+          </values>
+          <sql>status</sql>
+          <default_value>planned</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <display_style>list</display_style>
+        </field>
+        <field id="planned_at" xsi:type="AttributeDateTime">
+          <sql>planned_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="started_at" xsi:type="AttributeDateTime">
+          <sql>started_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="ended_at" xsi:type="AttributeDateTime">
+          <sql>ended_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="found" xsi:type="AttributeInteger">
+          <sql>found</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="created" xsi:type="AttributeInteger">
+          <sql>created</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="updated" xsi:type="AttributeInteger">
+          <sql>updated</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="error" xsi:type="AttributeText">
+          <sql>error</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:DiscoveryRun:main">
+                  <rank>10</rank>
+                  <items>
+                    <item id="collector_id"><rank>10</rank></item>
+                    <item id="type"><rank>20</rank></item>
+                    <item id="cidr"><rank>30</rank></item>
+                    <item id="status"><rank>40</rank></item>
+                    <item id="planned_at"><rank>50</rank></item>
+                    <item id="started_at"><rank>60</rank></item>
+                    <item id="ended_at"><rank>70</rank></item>
+                    <item id="found"><rank>80</rank></item>
+                    <item id="created"><rank>90</rank></item>
+                    <item id="updated"><rank>100</rank></item>
+                    <item id="error"><rank>110</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="type"><rank>10</rank></item>
+            <item id="status"><rank>20</rank></item>
+            <item id="cidr"><rank>30</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="cidr"><rank>10</rank></item>
+            <item id="status"><rank>20</rank></item>
+            <item id="started_at"><rank>30</rank></item>
+            <item id="found"><rank>40</rank></item>
+            <item id="created"><rank>50</rank></item>
+            <item id="updated"><rank>60</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+  </classes>
+  <menus>
+    <menu id="ItilDiscovery" xsi:type="WebPageMenuNode" _delta="define">
+      <rank>3</rank>
+      <parent>ConfigManagement</parent>
+      <url>index.php</url>
+      <enable_admin_only>1</enable_admin_only>
+    </menu>
+    <menu id="ItilDiscoveredAsset" xsi:type="OQLMenuNode" _delta="define">
+      <rank>62</rank>
+      <parent>ConfigurationTools</parent>
+      <oql><![CDATA[SELECT DiscoveredAsset]]></oql>
+      <do_search>1</do_search>
+      <enable_class>DiscoveredAsset</enable_class>
+      <enable_action>UR_ACTION_MODIFY</enable_action>
+    </menu>
+  </menus>
+</itop_design>

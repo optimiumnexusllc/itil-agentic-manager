@@ -9,7 +9,7 @@ SetupWebPage::AddModule(
 		'dependencies' => ['itil-suite-base/1.0.0', 'authent-ldap/3.3.0'],
 		'mandatory' => false,
 		'visible' => true,
-		'datamodel' => ['src/LdapClient.php', 'src/DirectoryStore.php', 'src/DirectorySync.php'],
+		'datamodel' => ['src/LdapClient.php', 'src/DirectoryStore.php', 'src/DirectorySync.php', 'src/DirectoryLogin.php'],
 		'webservice' => [],
 		'data.struct' => [],
 		'data.sample' => [],

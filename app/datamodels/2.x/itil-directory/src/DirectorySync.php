@@ -48,6 +48,20 @@ class DirectorySynchronizer
 		return array_values(array_unique(array_filter([...array_values($aServer['map']), $aServer['login_attr'], 'userAccountControl'])));
 	}
 
+	/** @return array<string, int> */
+	private static function ProfileIds(): array
+	{
+		$oSearch = DBObjectSearch::FromOQL('SELECT URP_Profiles');
+		$oSearch->AllowAllData();
+		$oSet = new DBObjectSet($oSearch);
+		$aOut = [];
+		while ($o = $oSet->Fetch()) {
+			$aOut[$o->Get('name')] = (int) $o->GetKey();
+		}
+
+		return $aOut;
+	}
+
 	public function Run(): array
 	{
 		$a = DirectoryStore::Get($this->sId);
@@ -67,10 +81,7 @@ class DirectorySynchronizer
 		if ($aEntries === []) {
 			throw new UserError(Ui::T('L\'annuaire n\'a renvoyé aucun compte : rien n\'a été modifié.', 'The directory returned no account: nothing was changed.'));
 		}
-		$oSet = new DBObjectSet(DBObjectSearch::FromOQL('SELECT URP_Profiles'));
-		while ($o = $oSet->Fetch()) {
-			$this->aProfileIds[$o->Get('name')] = (int) $o->GetKey();
-		}
+		$this->aProfileIds = self::ProfileIds();
 		$this->bDry || CMDBObject::SetTrackInfo('Annuaire '.$a['label']);
 		$aSeen = [];
 		foreach ($aEntries as $aEntry) {
@@ -107,6 +118,62 @@ class DirectorySynchronizer
 		}
 
 		return $this->aReport;
+	}
+
+	/**
+	 * Crée à la volée le compte d'une personne de l'annuaire qui se connecte pour la première fois.
+	 * Son mot de passe est vérifié avant toute écriture.
+	 */
+	public static function Provision(string $sLogin, string $sPassword): bool
+	{
+		foreach (DirectoryStore::All() as $sId => $a) {
+			if (!$a['jit'] || ($a['security'] !== 'none' && !LdapClient::TlsAvailable(LdapClient::Options($a)))) {
+				continue;
+			}
+			// Annuaire injoignable : on ne fait pas attendre chaque connexion
+			$sDown = "itil-jit-down-$sId";
+			if (function_exists('apcu_exists') && apcu_enabled() && apcu_exists($sDown)) {
+				continue;
+			}
+			try {
+				$oClient = new LdapClient($a);
+				try {
+					$oClient->BindService();
+				} catch (UserError $e) {
+					function_exists('apcu_store') && apcu_enabled() && apcu_store($sDown, 1, 60);
+					throw $e;
+				}
+				$aFound = $oClient->Search($a['base_dn'], "(&{$a['user_filter']}({$a['login_attr']}=".ldap_escape($sLogin, '', LDAP_ESCAPE_FILTER).'))', self::Attributes($a), 2);
+				if (count($aFound) !== 1 || self::IsDisabled($a, $aFound[0])) {
+					continue;
+				}
+				(new LdapClient($a))->Bind($aFound[0]['dn'], $sPassword);
+				$oSync = new self((string) $sId, false);
+				$oSync->aProfileIds = self::ProfileIds();
+				$aPerson = self::Person($a, $aFound[0]);
+				$aProfiles = [];
+				foreach ($a['groups'] as $aGroup) {
+					$aMembers = $oClient->GroupMembers($aGroup['dn']);
+					if (isset($aMembers[mb_strtolower($aFound[0]['dn'])]) || isset($aMembers[mb_strtolower($aPerson['login'])])) {
+						$aProfiles = array_merge($aProfiles, $aGroup['profiles']);
+					}
+				}
+				$aProfiles = array_values(array_unique($aProfiles ?: $a['default_profiles']));
+				if ($aProfiles === []) {
+					return false;
+				}
+				CMDBObject::SetTrackInfo(Ui::T('Première connexion par l\'annuaire ', 'First login through directory ').$a['label']);
+				$oSync->Upsert($a, $aPerson, $aProfiles);
+
+				return $oSync->aReport['created'] !== [];
+			} catch (UserError $e) {
+				\IssueLog::Info("Annuaire $sId, première connexion : ".$e->getMessage());
+			} catch (\Throwable $e) {
+				\IssueLog::Error("Annuaire $sId, première connexion : ".$e->getMessage());
+			}
+		}
+
+		return false;
 	}
 
 	private function Upsert(array $a, array $aPerson, array $aProfiles): void

@@ -32,6 +32,14 @@ $aSettings = [
 	'email_default_sender_address' => $fnEnv('MAIL_FROM'),
 	'email_default_sender_label' => $fnEnv('MAIL_FROM_NAME'),
 ];
+// La messagerie se règle aussi dans l'interface : .env ne l'emporte que lorsqu'il vient de changer
+$aMail = array_filter(array_intersect_key($aSettings, array_flip(array_filter(array_keys($aSettings), static fn ($s) => str_starts_with($s, 'email_')))), static fn ($v) => $v !== null);
+$sMail = $aMail === [] ? '' : hash('sha256', serialize($aMail));
+if ($sMail !== '' && $sMail === $oConfig->GetModuleSetting('itil-notify', 'env', '')) {
+	$aSettings = array_diff_key($aSettings, $aMail);
+} elseif ($sMail !== '') {
+	$oConfig->SetModuleSetting('itil-notify', 'env', $sMail);
+}
 foreach ($aSettings as $sKey => $value) {
 	if ($value !== null) {
 		// Sans origine déclarée, iTop n'écrit pas dans le fichier certaines clés (SMTP, TLS de la base)

@@ -1,0 +1,26 @@
+<?php
+
+Dict::Add('EN US', 'English', 'English', [
+	'Menu:ItilRequest' => 'New request',
+	'Menu:ItilRequest+' => 'Describe a need, for yourself or someone',
+	'Menu:ItilRequestQuestion' => 'Form questions',
+	'Menu:ItilRequestQuestion+' => 'What is asked for each category',
+	'RequestQuestion:main' => 'Question',
+	'Class:RequestQuestion' => 'Form question',
+	'Class:RequestQuestion/Attribute:label' => 'Question',
+	'Class:RequestQuestion/Attribute:servicesubcategory_id' => 'Category',
+	'Class:RequestQuestion/Attribute:type' => 'Answer',
+	'Class:RequestQuestion/Attribute:type/Value:text' => 'Short text',
+	'Class:RequestQuestion/Attribute:type/Value:long' => 'Long text',
+	'Class:RequestQuestion/Attribute:type/Value:choice' => 'Choice in a list',
+	'Class:RequestQuestion/Attribute:type/Value:date' => 'Date',
+	'Class:RequestQuestion/Attribute:type/Value:number' => 'Number',
+	'Class:RequestQuestion/Attribute:type/Value:yesno' => 'Yes or no',
+	'Class:RequestQuestion/Attribute:choices' => 'Choices',
+	'Class:RequestQuestion/Attribute:choices+' => 'One per line',
+	'Class:RequestQuestion/Attribute:help' => 'Help',
+	'Class:RequestQuestion/Attribute:required' => 'Required',
+	'Class:RequestQuestion/Attribute:required/Value:yes' => 'Yes',
+	'Class:RequestQuestion/Attribute:required/Value:no' => 'No',
+	'Class:RequestQuestion/Attribute:position' => 'Order',
+]);

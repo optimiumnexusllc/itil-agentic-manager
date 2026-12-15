@@ -56,12 +56,21 @@ for _ in $(seq 40); do
 done
 [[ "${runs%%.*}" -gt 0 ]] && ok "ordonnanceur actif" || ko "aucune tâche exécutée"
 
-echo "Suite : marque blanche, échéances, annuaire, agents IA"
+echo "Suite : marque blanche, échéances, annuaire, agents IA, demandes, notifications, découverte"
 printf '%s\n' SMTP_HOST=host.docker.internal SMTP_PORT=2525 MAIL_FROM=itil@suite.test > "$work/smtp"
 sed -i '/^SMTP_HOST=/d; /^SMTP_PORT=/d; /^MAIL_FROM=/d' .env && cat "$work/smtp" >> .env
 ./itilctl restart > "$work/smtp.log" 2>&1 || { tail -40 "$work/smtp.log"; exit 1; }
 python3 -B tests/suite_test.py "$URL" "$(docker compose ps -q itil)" "$password"
 load_fixture
+
+echo "Collecteur de découverte"
+./itilctl discovery on > "$work/discovery.log" 2>&1 || { cat "$work/discovery.log"; exit 1; }
+for _ in $(seq 20); do docker compose logs decouverte 2>&1 | grep -q 'exploration :' && break; sleep 3; done
+docker compose logs decouverte 2>&1 | grep 'exploration :' > /dev/null && ok "collecteur relié à l'application" || { docker compose logs --tail 20 decouverte; ko "collecteur muet"; }
+./itilctl discovery off > /dev/null 2>&1
+grep -qE '^COMPOSE_PROFILES=$' .env && [[ -z "$(docker compose ps -q decouverte)" ]] && ok "collecteur arrêté" || ko "collecteur toujours actif"
+./itilctl restart > /dev/null 2>&1; load_fixture
+in_app grep -q "'email_transport_smtp.port' => 2527" /var/www/itil/conf/production/config-itop.php && ok "messagerie réglée dans l'interface conservée au redémarrage" || ko "messagerie écrasée par .env"
 
 echo "Sauvegarde et restauration"
 fixture create E2E-Temoin

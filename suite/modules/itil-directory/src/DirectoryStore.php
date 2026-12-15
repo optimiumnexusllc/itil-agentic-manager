@@ -17,7 +17,7 @@ class DirectoryStore
 		'user_filter' => '(&(objectCategory=person)(objectClass=user))',
 		'map' => ['first_name' => 'givenName', 'name' => 'sn', 'email' => 'mail', 'phone' => 'telephoneNumber', 'mobile_phone' => 'mobile', 'function' => 'title', 'employee_number' => 'employeeID', 'organization' => ''],
 		'groups' => [], 'default_profiles' => [], 'org_id' => 0, 'language' => 'FR FR',
-		'sync' => false, 'interval' => 6, 'manage_profiles' => true, 'deactivate' => true, 'guard' => 20,
+		'jit' => true, 'sync' => false, 'interval' => 6, 'manage_profiles' => true, 'deactivate' => true, 'guard' => 20,
 	];
 
 	public static function All(): array
@@ -55,7 +55,7 @@ class DirectoryStore
 		$a['base_dn'] !== '' && @ldap_explode_dn($a['base_dn'], 0) !== false || $fnFail('Base de recherche invalide, par exemple : DC=exemple,DC=fr', 'Invalid search base, for example: DC=example,DC=com');
 		preg_match('/^[A-Za-z][A-Za-z0-9-]*$/', $a['login_attr']) || $fnFail('Attribut d\'identifiant invalide.', 'Invalid login attribute.');
 		$a['user_filter'] !== '' && str_starts_with($a['user_filter'], '(') && substr_count($a['user_filter'], '(') === substr_count($a['user_filter'], ')') || $fnFail('Filtre invalide : il doit être entre parenthèses équilibrées.', 'Invalid filter: it needs balanced parentheses.');
-		foreach (['verify', 'sync', 'manage_profiles', 'deactivate'] as $sKey) {
+		foreach (['verify', 'jit', 'sync', 'manage_profiles', 'deactivate'] as $sKey) {
 			$a[$sKey] = (bool) $a[$sKey];
 		}
 		$a['interval'] = max(1, min(168, (int) $a['interval']));

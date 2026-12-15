@@ -23,7 +23,7 @@ jobs:
       - name: Syntaxe JavaScript et Python
         run: |
           for f in suite/modules/*/assets/*.js; do node --check "$f"; done
-          python3 -m py_compile tests/*.py branding/*.py
+          python3 -m py_compile tests/*.py branding/*.py deploy/collector/*.py
       - name: Marque et manifeste
         run: php tools/rebrand/verify.php app
 
@@ -35,11 +35,11 @@ jobs:
       - uses: actions/checkout@v5
       - name: Image de base (Docker Hub limite parfois les téléchargements)
         run: for i in 1 2 3 4 5 6; do docker pull -q ubuntu:24.04 && exit 0; sleep $((i * 30)); done; exit 1
-      - name: Annuaire de test
+      - name: Annuaire et réseau de test
         run: |
           sudo apt-get update -q || true # un dépôt tiers du serveur de CI peut être en panne
-          sudo apt-get install -y -q slapd ldap-utils
-          sudo systemctl disable --now slapd
+          sudo apt-get install -y -q slapd ldap-utils snmp snmpd openssh-server python3-paramiko iproute2 iputils-ping
+          sudo systemctl disable --now slapd snmpd
           # Le profil AppArmor interdit à slapd de lire une configuration hors de /etc/ldap
           sudo ln -sf /etc/apparmor.d/usr.sbin.slapd /etc/apparmor.d/disable/
           sudo apparmor_parser -R /etc/apparmor.d/usr.sbin.slapd || true
