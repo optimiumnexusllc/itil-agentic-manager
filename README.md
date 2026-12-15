@@ -31,7 +31,7 @@ curl -fsSL https://raw.githubusercontent.com/optimiumnexusllc/itil-agentic-manag
   | sudo bash -s -- --url https://itil.mondomaine.fr
 ```
 
-Ajouter `--ai` pour l'IA locale (6 Go de mémoire au moins, 14 pour le modèle recommandé), `--install-docker` si Docker est absent, `--demo` pour des données d'exemple. `install.sh --help` liste les options.
+Ajouter `--ai` pour l'IA locale (8 Go de mémoire), `--install-docker` si Docker est absent, `--demo` pour des données d'exemple. `install.sh --help` liste les options.
 
 La commande crée les secrets, installe la base et l'application, active HTTPS et les tâches planifiées, puis attend que le service réponde.
 Le mot de passe du compte `admin` est dans `/opt/itil-agentic-manager/.env` ; changez-le après la première connexion.

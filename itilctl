@@ -71,10 +71,9 @@ case "${1:-help}" in
     case "${2:-}" in
       on)
         mem="$(awk '/MemTotal/ {print int($2/1048576)}' /proc/meminfo)"
-        model="${3:-}" # les deux tailles proposées sont sous licence Apache 2.0
-        [[ -n "$model" ]] || { if (( mem >= 14 )) || command -v nvidia-smi > /dev/null; then model=qwen2.5:7b; else model=qwen2.5:1.5b; fi; }
+        model="${3:-qwen3:4b}" # licence Apache 2.0 ; retenu après comparaison (tests/ai_real.sh)
         [[ "$model" =~ ^[A-Za-z0-9._:/-]+$ ]] || die "Nom de modèle invalide : $model"
-        (( mem >= 6 )) || echo "ATTENTION : $mem Go de mémoire, l'IA locale en demande au moins 6." >&2
+        (( mem >= 7 )) || echo "ATTENTION : $mem Go de mémoire, l'IA locale en demande 8." >&2
         for pair in "AI_ENGINE=OllamaAI" "AI_URL=http://ollama:11434/api/" "AI_MODEL=$model" "AI_EMBED_MODEL=bge-m3" "AI_AGENTS=1" "COMPOSE_PROFILES=ai"; do
           if grep -q "^${pair%%=*}=" .env; then sed -i "s|^${pair%%=*}=.*|$pair|" .env; else echo "$pair" >> .env; fi
         done

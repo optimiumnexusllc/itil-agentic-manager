@@ -45,12 +45,12 @@ Plusieurs annuaires aux réglages TLS différents sont synchronisés dans des la
 ## Agents IA
 
 ```bash
-./itilctl ai on              # choisit le modèle selon la mémoire, le télécharge et met les agents en service
+./itilctl ai on              # télécharge qwen3:4b et met les agents en service
 ./itilctl ai on qwen2.5:14b  # autre modèle de la bibliothèque Ollama
 ./itilctl ai off
 ```
 
-Menu Gestion des services > Agents IA. Le moteur (Ollama) tourne dans un conteneur voisin sans port publié : le contenu des tickets ne quitte pas le serveur. Sans carte graphique, compter de quelques dizaines de secondes à quelques minutes par ticket ; le traitement se fait en arrière-plan.
+Menu Gestion des services > Agents IA. Le moteur (Ollama) tourne dans un conteneur voisin sans port publié : le contenu des tickets ne quitte pas le serveur. Sans carte graphique, compter de quinze secondes à quelques minutes par ticket ; le traitement se fait en arrière-plan.
 
 | Agent | Au départ | Action |
 |---|---|---|
@@ -69,6 +69,14 @@ Menu Gestion des services > Agents IA. Le moteur (Ollama) tourne dans un contene
 - Seuls les tickets créés après la mise en service sont traités. Un service choisi par une personne n'est jamais remplacé.
 - Le texte d'un ticket est traité comme une donnée : le modèle ne peut que choisir dans une liste fermée ou rédiger un texte, sans outil ni accès.
 
-Le petit modèle (`qwen2.5:1.5b`, choisi sous 14 Go de mémoire) classe correctement des demandes simples mais rédige mal : il ajoute des conseils absents des sources. Préférez `qwen2.5:7b` dès que la machine le permet. Avant de passer les réponses au demandeur en autonomie, suivez quelques semaines ce qu'il propose.
+Le modèle par défaut, `qwen3:4b`, demande 8 Go de mémoire. Essai de la CI, quatre tickets à catégorie connue, sur quatre cœurs sans carte graphique :
+
+| Modèle | Catégories justes | Durée pour les quatre tickets |
+|---|---|---|
+| `qwen2.5:1.5b` | 3 sur 4, le dernier laissé à une personne | 29 s |
+| `qwen3:4b` | 4 sur 4 | 66 s |
+| `qwen2.5:7b` | 4 sur 4 | 125 s |
+
+C'est un échantillon minuscule : il écarte un modèle trop faible, il ne garantit pas le résultat sur vos tickets. Les trois ajoutent parfois à une réponse des phrases absentes des sources. Avant de passer les réponses au demandeur en autonomie, suivez quelques semaines ce qu'il propose.
 
 Pour utiliser un autre moteur (Ollama sur une machine avec carte graphique, ou service compatible OpenAI), changer l'adresse dans l'onglet Moteur. Avec un service hébergé, le contenu des tickets quitte votre serveur.

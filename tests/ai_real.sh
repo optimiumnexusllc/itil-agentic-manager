@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Essai des agents avec un vrai modèle local. À lancer depuis une copie jetable du dépôt ; télécharge environ 2,5 Go.
+# Essai des agents avec un vrai modèle local. À lancer depuis une copie jetable du dépôt ; télécharge environ 4 Go.
 # Contrôle la mécanique et affiche les réponses : la qualité dépend du modèle choisi (AI_TEST_MODEL).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -14,7 +14,7 @@ cleanup() {
 trap cleanup EXIT
 # shellcheck disable=SC2086
 ./install.sh --url http://localhost:18080 --http-port 18080 --https-port 18443 ${E2E_INSTALL_ARGS:-}
-./itilctl ai on "${AI_TEST_MODEL:-qwen2.5:1.5b}"
+./itilctl ai on "${AI_TEST_MODEL:-qwen3:4b}"
 docker compose cp tests/suite-fixture.php itil:/tmp/suite-fixture.php
 docker compose exec -T itil chmod 644 /tmp/suite-fixture.php
 docker compose exec -T itil supervisorctl stop scheduler
@@ -65,4 +65,4 @@ echo "--- question"
 answer="$(run ask 'Que faire quand ma boîte de messagerie est pleine ?')"
 echo "$answer"
 python3 -c 'import json, sys; a = json.loads(sys.argv[1]); assert len(a["answer"]) > 20' "$answer"
-echo "BILAN ${AI_TEST_MODEL:-qwen2.5:1.5b} : $good/${#cases[@]} catégories justes, ${elapsed} s pour ${#cases[@]} tickets"
+echo "BILAN ${AI_TEST_MODEL:-qwen3:4b} : $good/${#cases[@]} catégories justes, ${elapsed} s pour ${#cases[@]} tickets"

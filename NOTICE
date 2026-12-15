@@ -22,7 +22,7 @@ Le détail est visible dans l'historique Git : le premier commit contient l'œuv
 Composants ajoutés :
   - polices Instrument Sans et Hanken Grotesk, SIL Open Font License 1.1 (branding/fonts/OFL.txt) ;
   - tracés d'icônes Tabler Icons, licence MIT (branding/icons/).
-L'IA locale télécharge séparément Ollama (MIT), les modèles Qwen2.5 1.5B ou 7B (Apache 2.0) et BGE-M3 (MIT).
+L'IA locale télécharge séparément Ollama (MIT), le modèle Qwen3 4B (Apache 2.0) et BGE-M3 (MIT).
 
 iTop et Combodo sont des marques de leurs titulaires respectifs. ITIL est une marque déposée
 de PeopleCert. Ce projet n'est ni affilié à Combodo ou PeopleCert, ni approuvé par eux.

@@ -52,7 +52,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        modele: ["qwen2.5:1.5b", "qwen3:4b", "qwen2.5:7b"]
+        modele: ["qwen3:4b"] # ajouter ici un modèle à comparer
     steps:
       - uses: actions/checkout@v5
       - name: Image de base (Docker Hub limite parfois les téléchargements)

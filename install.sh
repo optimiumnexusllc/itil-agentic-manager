@@ -17,7 +17,7 @@ Options :
   --behind-proxy         un proxy inverse termine TLS devant l'application
                          (HTTP publié sur 127.0.0.1 seulement, modifiable dans .env)
   --demo                 charger les données de démonstration
-  --ai                   installer aussi l'IA locale (6 Go de mémoire au moins)
+  --ai                   installer aussi l'IA locale (8 Go de mémoire)
   --language CODE        langue par défaut, par exemple "EN US" (défaut : "FR FR")
   --install-docker       installer Docker s'il est absent (script officiel get.docker.com)
   --build                construire l'image localement sans essayer l'image publiée
