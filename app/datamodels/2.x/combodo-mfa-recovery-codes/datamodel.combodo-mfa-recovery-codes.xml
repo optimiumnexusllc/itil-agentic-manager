@@ -1,0 +1,309 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<itop_design xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="3.2">
+  <classes>
+    <class id="MFAUserSettingsRecoveryCodes" _created_in="combodo-mfa-recovery-codes" _delta="define">
+      <properties>
+        <category>grant_by_profile,DeniableMFAMode</category>
+        <abstract>false</abstract>
+        <db_table>mfa_user_settings_recovery_code</db_table>
+        <style>
+          <icon>assets/img/icons8-access.svg</icon>
+        </style>
+        <naming>
+          <attributes>
+            <attribute id="user_id_friendlyname"/>
+          </attributes>
+        </naming>
+        <reconciliation>
+          <attributes>
+            <attribute id="user_id"/>
+            <attribute id="finalclass"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="mfarecoverycodes_list" xsi:type="AttributeLinkedSet">
+          <linked_class>MFARecoveryCode</linked_class>
+          <ext_key_to_me>mfausersettingsrecoverycodes_id</ext_key_to_me>
+          <tracking_level>none</tracking_level>
+          <edit_mode/>
+          <with_php_constraint>false</with_php_constraint>
+          <with_php_computation>false</with_php_computation>
+          <edit_when/>
+        </field>
+      </fields>
+      <event_listeners>
+        <event_listener id="EVENT_DB_CHECK_TO_DELETE">
+          <event>EVENT_DB_CHECK_TO_DELETE</event>
+          <callback>EvtCheckToDeleteMFAUserSettingsRecoveryCodes</callback>
+          <rank>0</rank>
+        </event_listener>
+      </event_listeners>
+      <methods>
+        <method id="EvtCheckToDeleteMFAUserSettingsRecoveryCodes">
+          <comment>/**
+            * Event Listener for EVENT_DB_BEFORE_WRITE
+            * An object is about to be written into the database.
+            * The object can be modified.
+            *
+            * @param Combodo\iTop\Service\Events\EventData $oEventData Event data object
+            */
+          </comment>
+          <static>false</static>
+          <access>public</access>
+          <type>EventListener</type>
+          <code><![CDATA[
+          public function EvtCheckToDeleteMFAUserSettingsRecoveryCodes(Combodo\iTop\Service\Events\EventData $oEventData)
+          {
+            // Delete the codes before the object
+            $aCodes = Combodo\iTop\MFARecoveryCodes\Service\MFAUserSettingsRecoveryCodesService::GetInstance()->GetCodesById($this);
+            foreach (array_keys($aCodes) as $sId) {
+                $oCode = MetaModel::GetObject(MFARecoveryCode::class, $sId, false, true);
+                $oCode->AllowDelete();
+                $oCode->DBDelete();
+            }
+            $this->Reload();
+          }]]></code>
+        </method>
+        <method id="GetConfigurationURLForMyAccountRedirection">
+          <comment>/**
+            *
+            * @return LoginTwigContext
+            */
+          </comment>
+          <static>false</static>
+          <access>public</access>
+          <type>Custom</type>
+          <code><![CDATA[	public function GetConfigurationURLForMyAccountRedirection(): string
+          {
+            return Combodo\iTop\MFARecoveryCodes\Service\MFARecoveryCodesService::GetInstance()->GetConfigurationURLForMyAccountRedirection($this);
+          }]]></code>
+        </method>
+        <method id="CanBeDefault">
+          <comment>/**
+            *
+            *
+            */
+          </comment>
+          <static>false</static>
+          <access>public</access>
+          <type>Custom</type>
+          <code><![CDATA[	public function CanBeDefault(): bool
+	{
+		return false;
+	}]]></code>
+        </method>
+        <method id="GetTwigContextForConfiguration">
+          <comment>/**
+            *
+            * @return LoginTwigContext
+            */
+          </comment>
+          <static>false</static>
+          <access>public</access>
+          <type>Custom</type>
+          <code><![CDATA[	public function GetTwigContextForConfiguration(): LoginTwigContext
+          {
+            return new LoginTwigContext();
+          }]]></code>
+        </method>
+        <method id="GetTwigContextForLoginValidation">
+          <comment>/**
+            *
+            * @return LoginTwigContext
+            */
+          </comment>
+          <static>false</static>
+          <access>public</access>
+          <type>Custom</type>
+          <code><![CDATA[	public function GetTwigContextForLoginValidation(): LoginTwigContext
+          {
+            return Combodo\iTop\MFARecoveryCodes\Service\MFARecoveryCodesService::GetInstance()->GetTwigContextForLoginValidation($this);
+          }]]></code>
+        </method>
+        <method id="HasToDisplayValidation">
+          <comment>/**
+            * Indicates if the validation screen has to be displayed or not
+            * @return bool
+            */
+          </comment>
+          <static>false</static>
+          <access>public</access>
+          <type>Custom</type>
+          <code><![CDATA[	public function HasToDisplayValidation(): bool
+          {
+            return Combodo\iTop\MFARecoveryCodes\Service\MFARecoveryCodesService::GetInstance()->HasToDisplayValidation($this);
+          }]]></code>
+        </method>
+        <method id="ValidateLogin">
+          <comment>/**
+            * Indicates if the validation code given by the user is valid or not
+            * @return bool
+            */
+          </comment>
+          <static>false</static>
+          <access>public</access>
+          <type>Custom</type>
+          <code><![CDATA[	public function ValidateLogin(): bool
+          {
+            return Combodo\iTop\MFARecoveryCodes\Service\MFARecoveryCodesService::GetInstance()->ValidateLogin($this);
+          }]]></code>
+        </method>
+      </methods>
+      <presentation>
+        <list>
+          <items>
+            <item id="finalclass">
+              <rank>10</rank>
+            </item>
+            <item id="validated">
+              <rank>30</rank>
+            </item>
+            <item id="is_default">
+              <rank>40</rank>
+            </item>
+          </items>
+        </list>
+        <search>
+          <items/>
+        </search>
+        <details>
+          <items>
+            <item id="user_id">
+              <rank>10</rank>
+            </item>
+            <item id="validated">
+              <rank>20</rank>
+            </item>
+            <item id="is_default">
+              <rank>30</rank>
+            </item>
+            <item id="mfarecoverycodes_list">
+              <rank>40</rank>
+            </item>
+          </items>
+        </details>
+      </presentation>
+      <parent>MFAUserSettings</parent>
+    </class>
+    <class id="MFARecoveryCode" _created_in="combodo-mfa-recovery-codes" _delta="define">
+      <properties>
+        <category>grant_by_profile</category>
+        <abstract>false</abstract>
+        <db_table>mfa_recovery_code</db_table>
+        <style>
+          <icon>
+            <fileref ref="icons8-list_3bd77585fff0abd39e0cb2cfecbf34a1"/>
+          </icon>
+        </style>
+        <naming>
+          <attributes/>
+        </naming>
+        <reconciliation>
+          <attributes/>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="code" xsi:type="AttributeEncryptedString">
+          <sql>code</sql>
+          <default_value/>
+          <is_null_allowed>true</is_null_allowed>
+          <validation_pattern/>
+          <tracking_level>none</tracking_level>
+        </field>
+        <field id="status" xsi:type="AttributeEnum">
+          <sql>status</sql>
+          <values>
+            <value id="active">
+              <code>active</code>
+              <rank>10</rank>
+            </value>
+            <value id="inactive">
+              <code>inactive</code>
+              <rank>20</rank>
+            </value>
+          </values>
+          <sort_type/>
+          <default_value>active</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <display_style/>
+          <dependencies/>
+          <tracking_level>all</tracking_level>
+        </field>
+        <field id="mfausersettingsrecoverycodes_id" xsi:type="AttributeExternalKey">
+          <sql>mfausersettingsrecoverycodes_id</sql>
+          <filter/>
+          <dependencies/>
+          <is_null_allowed>false</is_null_allowed>
+          <target_class>MFAUserSettingsRecoveryCodes</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <tracking_level>all</tracking_level>
+        </field>
+      </fields>
+      <event_listeners>
+        <event_listener id="EVENT_DB_SET_ATTRIBUTES_FLAGS">
+          <event>EVENT_DB_SET_ATTRIBUTES_FLAGS</event>
+          <callback>EvtSetAttributeFlagsMFARecoveryCode</callback>
+          <rank>0</rank>
+        </event_listener>
+      </event_listeners>
+      <methods>
+        <method id="EvtSetAttributeFlagsMFARecoveryCode">
+          <comment>/**
+            * Event Listener for EVENT_DB_BEFORE_WRITE
+            * An object is about to be written into the database.
+            * The object can be modified.
+            *
+            * @param Combodo\iTop\Service\Events\EventData $oEventData Event data object
+            */
+          </comment>
+          <static>false</static>
+          <access>public</access>
+          <type>EventListener</type>
+          <code><![CDATA[	public function EvtSetAttributeFlagsMFARecoveryCode(Combodo\iTop\Service\Events\EventData $oEventData)
+          {
+                $this->AddAttributeFlags('code', OPT_ATT_READONLY);
+                $this->AddAttributeFlags('status', OPT_ATT_READONLY);
+                $this->AddAttributeFlags('mfausersettingsrecoverycodes_id', OPT_ATT_READONLY);
+          }]]></code>
+        </method>
+      </methods>
+      <presentation>
+        <list>
+          <items>
+            <item id="code">
+              <rank>10</rank>
+            </item>
+            <item id="status">
+              <rank>20</rank>
+            </item>
+          </items>
+        </list>
+        <search>
+          <items/>
+        </search>
+        <details>
+          <items>
+            <item id="code">
+              <rank>10</rank>
+            </item>
+            <item id="status">
+              <rank>20</rank>
+            </item>
+            <item id="mfausersettingsrecoverycodes_id">
+              <rank>30</rank>
+            </item>
+          </items>
+        </details>
+      </presentation>
+      <parent>cmdbAbstractObject</parent>
+    </class>
+  </classes>
+  <files>
+    <file id="icons8-list_3bd77585fff0abd39e0cb2cfecbf34a1" xsi:type="File" _delta="define_if_not_exists">
+      <name>icons8-list.svg</name>
+      <mime_type>image/svg+xml</mime_type>
+      <data>PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciICB2aWV3Qm94PSIwIDAgNDggNDgiIHdpZHRoPSI0OHB4IiBoZWlnaHQ9IjQ4cHgiPjxsaW5lYXJHcmFkaWVudCBpZD0iYWU2bXV1aHhpMkJuSjR0bUtwUktWYSIgeDE9IjEyLjg2NCIgeDI9IjMyLjA3MiIgeTE9IjUxNi43OTkiIHkyPSI0ODkuMDE0IiBncmFkaWVudFRyYW5zZm9ybT0ibWF0cml4KDEgMCAwIC0xIDAgNTI2KSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzdkZDhmMyIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzQ1YjBkMCIvPjwvbGluZWFyR3JhZGllbnQ+PHBhdGggZmlsbD0idXJsKCNhZTZtdXVoeGkyQm5KNHRtS3BSS1ZhKSIgZD0iTTQsMzhWMTJoNDB2MjZjMCwxLjEtMC45LDItMiwySDZDNC45LDQwLDQsMzkuMSw0LDM4eiIvPjxwYXRoIGZpbGw9IiMwZDg2YWQiIGQ9Ik0zOC41LDI1aC0yM2MtMC4yNzYsMC0wLjUtMC4yMjQtMC41LTAuNXYtMWMwLTAuMjc2LDAuMjI0LTAuNSwwLjUtMC41aDIzIGMwLjI3NiwwLDAuNSwwLjIyNCwwLjUsMC41djFDMzksMjQuNzc2LDM4Ljc3NiwyNSwzOC41LDI1eiIvPjxwYXRoIGZpbGw9IiMwZDg2YWQiIGQ9Ik0zOC41LDMwaC0yM2MtMC4yNzYsMC0wLjUtMC4yMjQtMC41LTAuNXYtMWMwLTAuMjc2LDAuMjI0LTAuNSwwLjUtMC41aDIzIGMwLjI3NiwwLDAuNSwwLjIyNCwwLjUsMC41djFDMzksMjkuNzc2LDM4Ljc3NiwzMCwzOC41LDMweiIvPjxwYXRoIGZpbGw9IiMwZDg2YWQiIGQ9Ik0zOC41LDM1aC0yM2MtMC4yNzYsMC0wLjUtMC4yMjQtMC41LTAuNXYtMWMwLTAuMjc2LDAuMjI0LTAuNSwwLjUtMC41aDIzIGMwLjI3NiwwLDAuNSwwLjIyNCwwLjUsMC41djFDMzksMzQuNzc2LDM4Ljc3NiwzNSwzOC41LDM1eiIvPjxsaW5lYXJHcmFkaWVudCBpZD0iYWU2bXV1aHhpMkJuSjR0bUtwUktWYiIgeDE9IjQuODA4IiB4Mj0iNDIuNzUiIHkxPSI1MTkuMjIiIHkyPSI1MTEuNTA1IiBncmFkaWVudFRyYW5zZm9ybT0ibWF0cml4KDEgMCAwIC0xIDAgNTI2KSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzAwNzdkMiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzBiNTlhMiIvPjwvbGluZWFyR3JhZGllbnQ+PHBhdGggZmlsbD0idXJsKCNhZTZtdXVoeGkyQm5KNHRtS3BSS1ZiKSIgZD0iTTQ0LDEwdjNINHYtM2MwLTEuMSwwLjktMiwyLTJoMzZDNDMuMSw4LDQ0LDguOSw0NCwxMHoiLz48cGF0aCBmaWxsPSIjMGQ4NmFkIiBkPSJNOS41LDI1aDFjMC4yNzYsMCwwLjUtMC4yMjQsMC41LTAuNXYtMWMwLTAuMjc2LTAuMjI0LTAuNS0wLjUtMC41aC0xQzkuMjI0LDIzLDksMjMuMjI0LDksMjMuNXYxIEM5LDI0Ljc3Niw5LjIyNCwyNSw5LjUsMjV6Ii8+PHBhdGggZmlsbD0iIzBkODZhZCIgZD0iTTkuNSwzMGgxYzAuMjc2LDAsMC41LTAuMjI0LDAuNS0wLjV2LTFjMC0wLjI3Ni0wLjIyNC0wLjUtMC41LTAuNWgtMUM5LjIyNCwyOCw5LDI4LjIyNCw5LDI4LjV2MSBDOSwyOS43NzYsOS4yMjQsMzAsOS41LDMweiIvPjxwYXRoIGZpbGw9IiMwZDg2YWQiIGQ9Ik05LjUsMzVoMWMwLjI3NiwwLDAuNS0wLjIyNCwwLjUtMC41di0xYzAtMC4yNzYtMC4yMjQtMC41LTAuNS0wLjVoLTFDOS4yMjQsMzMsOSwzMy4yMjQsOSwzMy41djEgQzksMzQuNzc2LDkuMjI0LDM1LDkuNSwzNXoiLz48cGF0aCBmaWxsPSIjMGQ4NmFkIiBkPSJNMzguNSwyMGgtMjlDOS4yMjQsMjAsOSwxOS43NzYsOSwxOS41di0yQzksMTcuMjI0LDkuMjI0LDE3LDkuNSwxN2gyOWMwLjI3NiwwLDAuNSwwLjIyNCwwLjUsMC41djIgQzM5LDE5Ljc3NiwzOC43NzYsMjAsMzguNSwyMHoiLz48L3N2Zz4=</data>
+    </file>
+  </files>
+</itop_design>

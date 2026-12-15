@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<itop_design xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="1.7">
+	<module_parameters>
+		<parameters id="combodo-attributes-visual-beautifier" _delta="define">
+			<disabled_portals type="array"/>
+			<default_style>
+				<primary_color>$state-neutral-primary-color</primary_color>
+				<secondary_color>$state-neutral-secondary-color</secondary_color>
+			</default_style>
+			<classes type="hash">
+				<UserRequest>
+					<default_style>
+						<primary_color>$state-neutral-primary-color</primary_color>
+						<secondary_color>$state-neutral-secondary-color</secondary_color>
+					</default_style>
+					<field_code>status</field_code>
+					<field_values type="hash">
+						<new>
+							<primary_color>$state-neutral-primary-color</primary_color>
+							<secondary_color>$state-neutral-secondary-color</secondary_color>
+						</new>
+						<escalated_tto>
+							<primary_color>$state-failure-primary-color</primary_color>
+							<secondary_color>$state-failure-secondary-color</secondary_color>
+							<icon_code>f06d</icon_code>
+						</escalated_tto>
+						<escalated_ttr>
+							<primary_color>$state-failure-primary-color</primary_color>
+							<secondary_color>$state-failure-secondary-color</secondary_color>
+							<icon_code>f06d</icon_code>
+						</escalated_ttr>
+						<assigned>
+							<primary_color>$state-neutral-primary-color</primary_color>
+							<secondary_color>$state-neutral-secondary-color</secondary_color>
+						</assigned>
+						<waiting_for_approval>
+							<primary_color>$state-waiting-primary-color</primary_color>
+							<secondary_color>$state-waiting-secondary-color</secondary_color>
+							<icon_code>f252</icon_code>
+						</waiting_for_approval>
+						<approved>
+							<primary_color>$state-success-primary-color</primary_color>
+							<secondary_color>$state-success-secondary-color</secondary_color>
+							<icon_code>f4fc</icon_code>
+						</approved>
+						<rejected>
+							<primary_color>$state-failure-primary-color</primary_color>
+							<secondary_color>$state-failure-secondary-color</secondary_color>
+							<icon_code>f235</icon_code>
+						</rejected>
+						<pending>
+							<primary_color>$state-waiting-primary-color</primary_color>
+							<secondary_color>$state-waiting-secondary-color</secondary_color>
+							<icon_code>f252</icon_code>
+						</pending>
+						<dispatched>
+							<primary_color>$state-neutral-primary-color</primary_color>
+							<secondary_color>$state-neutral-secondary-color</secondary_color>
+						</dispatched>
+						<redispatched>
+							<primary_color>$state-neutral-primary-color</primary_color>
+							<secondary_color>$state-neutral-secondary-color</secondary_color>
+						</redispatched>
+						<closed>
+							<primary_color>$state-frozen-primary-color</primary_color>
+							<secondary_color>$state-frozen-secondary-color</secondary_color>
+						</closed>
+						<resolved>
+							<primary_color>$state-success-primary-color</primary_color>
+							<secondary_color>$state-success-secondary-color</secondary_color>
+							<icon_code>f00c</icon_code>
+						</resolved>
+					</field_values>
+				</UserRequest>
+				<Contact>
+					<field_code>status</field_code>
+					<field_values type="hash">
+						<active>
+							<primary_color>$status-active-primary-color</primary_color>
+							<secondary_color>$status-active-secondary-color</secondary_color>
+						</active>
+						<inactive>
+							<primary_color>$status-inactive-primary-color</primary_color>
+							<secondary_color>$status-inactive-secondary-color</secondary_color>
+						</inactive>
+					</field_values>
+				</Contact>
+			</classes>
+		</parameters>
+	</module_parameters>
+</itop_design>

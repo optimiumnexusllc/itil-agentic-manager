@@ -1,0 +1,62 @@
+/*!
+ * Copyright (C) 2013-2024 Combodo SAS
+ *
+ * This file is part of iTop.
+ *
+ * iTop is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU Affero General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * iTop is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU Affero General Public License for more details.
+ *
+ * You should have received a copy of the GNU Affero General Public License
+ */
+
+/* Variables */
+$state-neutral-primary-color: #2C5282 !default;
+$state-neutral-secondary-color: #FFFFFF !default;
+$state-waiting-primary-color: #F6AD55 !default;
+$state-waiting-secondary-color: #FFFFFF !default;
+$state-success-primary-color: #2F855A !default;
+$state-success-secondary-color: #FFFFFF !default;
+$state-failure-primary-color: #C53030 !default;
+$state-failure-secondary-color: #FFFFFF !default;
+$state-frozen-primary-color: #DEDEDE !default;
+$state-frozen-secondary-color: #757575 !default;
+
+$status-active-primary-color: #2F855A !default;
+$status-active-secondary-color: #FFFFFF !default;
+$status-inactive-primary-color: #F6AD55 !default;
+$status-inactive-secondary-color: #FFFFFF !default;
+
+%status-details-base-style{
+	display: inline-block;
+	color: $state-neutral-secondary-color;
+	background-color: $state-neutral-primary-color;
+	border-radius: 3px;
+}
+%status-list-base-style{
+	display: inline-flex;
+	align-items: center;
+	padding: 0.25rem 0.2rem;
+}
+%status-list-dot-base-style{
+	content: " ";
+	margin-right: 0.4rem;
+	width: 10px;
+	height: 10px;
+	color: transparent;
+	background-color: $state-neutral-primary-color;
+	border-radius: 100%;
+}
+
+%status-icon{
+	margin-right: 0.5rem;
+	content: "";
+	font-family: "Font Awesome 5 Free";
+	font-weight: bold;
+}

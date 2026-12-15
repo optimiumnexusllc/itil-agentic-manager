@@ -1,0 +1,87 @@
+{
+    "_readme": [
+        "This file locks the dependencies of your project to a known state",
+        "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
+        "This file is @generated automatically"
+    ],
+    "content-hash": "fc52b38cab7855f09f1ca2c9f883a657",
+    "packages": [
+        {
+            "name": "hybridauth/hybridauth",
+            "version": "3.12.1.1",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/Combodo/hybridauth.git",
+                "reference": "e71cbf7fd76310f9a3953a19302722309425655a"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/Combodo/hybridauth/zipball/e71cbf7fd76310f9a3953a19302722309425655a",
+                "reference": "e71cbf7fd76310f9a3953a19302722309425655a",
+                "shasum": ""
+            },
+            "require": {
+                "php": "^5.4 || ^7.0 || ^8.0"
+            },
+            "require-dev": {
+                "ext-curl": "*",
+                "phpunit/phpunit": "^4.8.35 || ^6.5 || ^8.0 || ^12.0"
+            },
+            "suggest": {
+                "firebase/php-jwt": "Needed to support Apple provider",
+                "phpseclib/phpseclib": "Needed to support Apple provider"
+            },
+            "type": "library",
+            "autoload": {
+                "psr-4": {
+                    "Hybridauth\\": "src/"
+                }
+            },
+            "autoload-dev": {
+                "psr-4": {
+                    "HybridauthTest\\Hybridauth\\": "test/"
+                }
+            },
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Miled",
+                    "email": "hybridauth@gmail.com"
+                }
+            ],
+            "description": "PHP Social Authentication Library",
+            "homepage": "https://hybridauth.github.io",
+            "keywords": [
+                "api",
+                "apple",
+                "authentication",
+                "authorization",
+                "facebook",
+                "google",
+                "oauth",
+                "openid",
+                "social",
+                "twitter"
+            ],
+            "support": {
+                "issues": "https://github.com/hybridauth/hybridauth/issues",
+                "gitter": "https://gitter.im/hybridauth/hybridauth",
+                "source": "https://github.com/Combodo/hybridauth/tree/3.12.1.1"
+            },
+            "time": "2026-05-12T12:52:06+00:00"
+        }
+    ],
+    "packages-dev": [],
+    "aliases": [],
+    "minimum-stability": "RC",
+    "stability-flags": {},
+    "prefer-stable": false,
+    "prefer-lowest": false,
+    "platform": {
+        "composer-runtime-api": "^2.0"
+    },
+    "platform-dev": {},
+    "plugin-api-version": "2.6.0"
+}

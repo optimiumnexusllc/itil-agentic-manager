@@ -1,0 +1,824 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<itop_design xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="3.2">
+  <classes>
+    <class id="ResourceMFAMenu" _delta="define">
+      <parent>AbstractResource</parent>
+      <properties>
+        <comment>/* MFA menu access control. */</comment>
+        <abstract>true</abstract>
+        <category>grant_by_profile</category>
+      </properties>
+      <presentation/>
+      <methods/>
+    </class>
+    <class id="MFAUserSettings" _delta="define">
+      <properties>
+        <category>grant_by_profile</category>
+        <abstract>true</abstract>
+        <db_table>mfa_user_settings</db_table>
+        <style>
+          <icon>
+            <fileref ref="icons8-authentication_feea4bacb2818a8e16ff2da883894ed4"/>
+          </icon>
+        </style>
+        <naming>
+          <attributes>
+            <attribute id="user_id_friendlyname"/>
+          </attributes>
+        </naming>
+        <reconciliation>
+          <attributes>
+            <attribute id="user_id"/>
+            <attribute id="finalclass"/>
+          </attributes>
+        </reconciliation>
+        <obsolescence></obsolescence>
+      </properties>
+      <fields>
+        <field id="user_id" xsi:type="AttributeExternalKey">
+          <sql>user_id</sql>
+          <filter/>
+          <dependencies/>
+          <is_null_allowed>false</is_null_allowed>
+          <target_class>User</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <tracking_level>all</tracking_level>
+        </field>
+        <field id="validated" xsi:type="AttributeEnum">
+          <sql>validated</sql>
+          <values>
+            <value id="yes">
+              <code>yes</code>
+              <style>
+                <main_color>$ibo-lifecycle-active-state-primary-color</main_color>
+                <complementary_color>$ibo-lifecycle-active-state-secondary-color</complementary_color>
+                <decoration_classes/>
+              </style>
+              <rank>10</rank>
+            </value>
+            <value id="no">
+              <code>no</code>
+              <style>
+                <main_color>$ibo-lifecycle-inactive-state-primary-color</main_color>
+                <complementary_color>$ibo-lifecycle-inactive-state-secondary-color</complementary_color>
+                <decoration_classes/>
+              </style>
+              <rank>20</rank>
+            </value>
+          </values>
+          <default_value>no</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <validation_pattern/>
+          <dependencies/>
+          <tracking_level>all</tracking_level>
+          <sort_type>label</sort_type>
+          <display_style>list</display_style>
+        </field>
+        <field id="configured" xsi:type="AttributeEnum">
+          <sql>configured</sql>
+          <values>
+            <value id="yes">
+              <code>yes</code>
+              <rank>10</rank>
+            </value>
+            <value id="no">
+              <code>no</code>
+              <rank>20</rank>
+            </value>
+          </values>
+          <default_value>no</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <validation_pattern/>
+          <dependencies/>
+          <tracking_level>all</tracking_level>
+          <sort_type>label</sort_type>
+          <display_style>list</display_style>
+        </field>
+        <field id="is_default" xsi:type="AttributeEnum">
+          <sql>is_default</sql>
+          <values>
+            <value id="yes">
+              <code>yes</code>
+              <style>
+                <main_color>$ibo-lifecycle-active-state-primary-color</main_color>
+                <complementary_color>$ibo-lifecycle-active-state-secondary-color</complementary_color>
+                <decoration_classes/>
+              </style>
+              <rank>10</rank>
+            </value>
+            <value id="no">
+              <code>no</code>
+              <style>
+                <main_color>$ibo-lifecycle-inactive-state-primary-color</main_color>
+                <complementary_color>$ibo-lifecycle-inactive-state-secondary-color</complementary_color>
+                <decoration_classes/>
+              </style>
+              <rank>20</rank>
+            </value>
+          </values>
+          <default_value>no</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <validation_pattern/>
+          <dependencies/>
+          <tracking_level>all</tracking_level>
+          <sort_type>label</sort_type>
+          <display_style>list</display_style>
+        </field>
+      </fields>
+      <event_listeners>
+        <event_listener id="EVENT_DB_BEFORE_WRITE">
+          <event>EVENT_DB_BEFORE_WRITE</event>
+          <callback>EvtBeforeWriteMFAUserSettings</callback>
+          <rank>0</rank>
+        </event_listener>
+        <event_listener id="EVENT_DB_SET_ATTRIBUTES_FLAGS">
+          <event>EVENT_DB_SET_ATTRIBUTES_FLAGS</event>
+          <callback>EvtSetAttributeFlagsMFAUserSettings</callback>
+          <rank>0</rank>
+        </event_listener>
+        <event_listener id="EVENT_DB_AFTER_WRITE">
+          <event>EVENT_DB_AFTER_WRITE</event>
+          <callback>EvtAfterWriteMFAUserSettings</callback>
+          <rank>0</rank>
+        </event_listener>
+      </event_listeners>
+      <methods>
+        <method id="EvtBeforeWriteMFAUserSettings">
+          <comment>/**
+            * Event Listener for EVENT_DB_BEFORE_WRITE
+            * An object is about to be written into the database.
+            * The object can be modified.
+            *
+            * @param Combodo\iTop\Service\Events\EventData $oEventData Event data object
+            */
+          </comment>
+          <static>false</static>
+          <access>public</access>
+          <type>EventListener</type>
+          <code><![CDATA[	public function EvtBeforeWriteMFAUserSettings(Combodo\iTop\Service\Events\EventData $oEventData)
+          {
+            if ($this->Get('validated') === 'yes') {
+                $this->Set('configured', 'yes');
+            }
+          }]]></code>
+        </method>
+        <method id="EvtSetAttributeFlagsMFAUserSettings">
+          <comment>/**
+            * Event Listener for EVENT_DB_BEFORE_WRITE
+            * An object is about to be written into the database.
+            * The object can be modified.
+            *
+            * @param Combodo\iTop\Service\Events\EventData $oEventData Event data object
+            */
+          </comment>
+          <static>false</static>
+          <access>public</access>
+          <type>EventListener</type>
+          <code><![CDATA[	public function EvtSetAttributeFlagsMFAUserSettings(Combodo\iTop\Service\Events\EventData $oEventData)
+          {
+                $this->AddAttributeFlags('user_id', OPT_ATT_READONLY);
+                $this->AddAttributeFlags('configured', OPT_ATT_READONLY);
+                $this->AddAttributeFlags('validated', OPT_ATT_READONLY);
+
+          }]]></code>
+        </method>
+        <method id="EvtAfterWriteMFAUserSettings">
+          <comment>/**
+            * Event Listener for EVENT_DB_AFTER_WRITE
+            *
+            * @param Combodo\iTop\Service\Events\EventData $oEventData Event data object
+            */
+          </comment>
+          <static>false</static>
+          <access>public</access>
+          <type>EventListener</type>
+          <code><![CDATA[	public function EvtAfterWriteMFAUserSettings(Combodo\iTop\Service\Events\EventData $oEventData)
+          {
+                if ($this->Get('is_default') === 'yes') {
+                    $sId = $this->GetKey();
+                    $sUserId = $this->Get('user_id');
+                    $sOQL = "SELECT MFAUserSettings WHERE user_id=:user_id AND id!=:id AND is_default='yes'";
+                    $oSet = new DBObjectSet(DBObjectSearch::FromOQL($sOQL), [], [
+                        'user_id' => $sUserId,
+                        'id' => $sId,
+                    ]);
+                    while ($oUserSettings = $oSet->Fetch()) {
+                        $oUserSettings->Set('is_default', 'no');
+                        $oUserSettings->AllowWrite();
+                        $oUserSettings->DBUpdate();
+                    }
+                }
+          }]]></code>
+        </method>
+        <method id="GetConfigurationURLForMyAccountRedirection">
+          <comment>/**
+            *
+            * @return LoginTwigContext
+            */
+          </comment>
+          <static>false</static>
+          <access>public</access>
+          <type>Custom</type>
+          <code><![CDATA[	public abstract function GetConfigurationURLForMyAccountRedirection(): string;]]></code>
+        </method>
+        <method id="ClearContext">
+          <comment>/**
+            * Clear the session, posted variables...
+            *
+            * @return void
+            */
+          </comment>
+          <static>true</static>
+          <access>public</access>
+          <type>Custom</type>
+          <code><![CDATA[	public static function ClearContext(): void
+	{
+			Combodo\iTop\Application\Helper\Session::Unset('selected_mfa_mode');
+	}]]></code>
+        </method>
+        <method id="GetTwigContextForConfiguration">
+          <comment>/**
+            *
+            * @return LoginTwigContext
+            */
+          </comment>
+          <static>false</static>
+          <access>public</access>
+          <type>Custom</type>
+          <code><![CDATA[	public abstract function GetTwigContextForConfiguration(): LoginTwigContext;]]></code>
+        </method>
+        <method id="GetTwigContextForLoginValidation">
+          <comment>/**
+            *
+            * @return LoginTwigContext
+            */
+          </comment>
+          <static>false</static>
+          <access>public</access>
+          <type>Custom</type>
+          <code><![CDATA[	public abstract function GetTwigContextForLoginValidation(): LoginTwigContext;]]></code>
+        </method>
+        <method id="HasToDisplayValidation">
+          <comment>/**
+            * Indicates if the validation screen has to be displayed or not
+            * @return bool
+            */
+          </comment>
+          <static>false</static>
+          <access>public</access>
+          <type>Custom</type>
+          <code><![CDATA[	public abstract function HasToDisplayValidation(): bool;]]></code>
+        </method>
+        <method id="ValidateLogin">
+          <comment>/**
+            * Indicates if the validation code given by the user is valid or not
+            * @return bool
+            */
+          </comment>
+          <static>false</static>
+          <access>public</access>
+          <type>Custom</type>
+          <code><![CDATA[	public abstract function ValidateLogin(): bool;]]></code>
+        </method>
+        <method id="CanBeDefault">
+          <comment>/**
+            *
+            *
+            */
+          </comment>
+          <static>false</static>
+          <access>public</access>
+          <type>Custom</type>
+          <code><![CDATA[	public function CanBeDefault(): bool
+	{
+		return true;
+	}]]></code>
+        </method>
+      </methods>
+      <presentation>
+        <list>
+          <items>
+            <item id="finalclass">
+              <rank>10</rank>
+            </item>
+            <item id="validated">
+              <rank>30</rank>
+            </item>
+            <item id="is_default">
+              <rank>40</rank>
+            </item>
+          </items>
+        </list>
+        <search>
+          <items/>
+        </search>
+        <details>
+          <items>
+            <item id="user_id">
+              <rank>10</rank>
+            </item>
+            <item id="validated">
+              <rank>20</rank>
+            </item>
+            <item id="is_default">
+              <rank>30</rank>
+            </item>
+          </items>
+        </details>
+      </presentation>
+      <parent>cmdbAbstractObject</parent>
+    </class>
+    <class id="MFAAdminRule" _delta="define">
+      <properties>
+        <category>grant_by_profile</category>
+        <abstract>false</abstract>
+        <db_table>mfa_admin_rule</db_table>
+        <style>
+          <icon>
+            <fileref ref="icons8-cyber-security_c6fc5ee90af214581f869e693e9023d2"/>
+          </icon>
+        </style>
+        <naming>
+          <attributes>
+            <attribute id="name"/>
+          </attributes>
+        </naming>
+        <reconciliation>
+          <attributes>
+            <attribute id="name"/>
+          </attributes>
+        </reconciliation>
+        <uniqueness_rules>
+          <rule id="unique_name">
+            <attributes>
+              <attribute id="name"/>
+            </attributes>
+            <filter><![CDATA[]]></filter>
+            <disabled>false</disabled>
+            <is_blocking>true</is_blocking>
+          </rule>
+        </uniqueness_rules>
+        <obsolescence/>
+        <order>
+          <columns>
+            <column id="rank" ascending="true"/>
+          </columns>
+        </order>
+      </properties>
+      <fields>
+        <field id="name" xsi:type="AttributeString">
+          <sql>name</sql>
+          <default_value/>
+          <is_null_allowed>false</is_null_allowed>
+          <validation_pattern/>
+          <dependencies/>
+          <tracking_level>all</tracking_level>
+        </field>
+        <field id="preferred_mfa_mode" xsi:type="AttributeClass">
+          <class_category>SelectableMFAMode</class_category>
+          <sql>preferred_mfa_mode</sql>
+          <default_value/>
+          <is_null_allowed>true</is_null_allowed>
+          <validation_pattern/>
+          <dependencies/>
+          <tracking_level>all</tracking_level>
+        </field>
+        <field id="operational_state" xsi:type="AttributeEnum">
+          <sql>operational_state</sql>
+          <values>
+            <value id="optional">
+              <code>optional</code>
+              <rank>10</rank>
+            </value>
+            <value id="forced">
+              <code>forced</code>
+              <rank>20</rank>
+            </value>
+            <value id="denied">
+              <code>denied</code>
+              <rank>30</rank>
+              <style>
+                <main_color>$ibo-color-danger-700</main_color>
+                <complementary_color>$ibo-color-danger-200</complementary_color>
+                <decoration_classes/>
+              </style>
+            </value>
+          </values>
+          <sort_type>rank</sort_type>
+          <default_value>forced</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <display_style>radio_horizontal</display_style>
+          <dependencies/>
+          <tracking_level>all</tracking_level>
+        </field>
+        <field id="forced_activation_date" xsi:type="AttributeDate">
+          <sql>forced_activation_date</sql>
+          <default_value/>
+          <is_null_allowed>true</is_null_allowed>
+          <dependencies>
+            <attribute id="operational_state"/>
+          </dependencies>
+          <tracking_level>all</tracking_level>
+        </field>
+        <field id="status" xsi:type="AttributeEnum">
+          <sql>status</sql>
+          <values>
+            <value id="active">
+              <code>active</code>
+              <rank>10</rank>
+              <style>
+                <main_color>$ibo-lifecycle-active-state-primary-color</main_color>
+                <complementary_color>$ibo-lifecycle-active-state-secondary-color</complementary_color>
+                <decoration_classes/>
+              </style>
+            </value>
+            <value id="inactive">
+              <code>inactive</code>
+              <rank>20</rank>
+              <style>
+                <main_color>$ibo-lifecycle-inactive-state-primary-color</main_color>
+                <complementary_color>$ibo-lifecycle-inactive-state-secondary-color</complementary_color>
+                <decoration_classes/>
+              </style>
+            </value>
+          </values>
+          <default_value>active</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <validation_pattern/>
+          <dependencies/>
+          <tracking_level>all</tracking_level>
+          <sort_type>label</sort_type>
+          <display_style>list</display_style>
+        </field>
+        <field id="orgs_list" xsi:type="AttributeLinkedSetIndirect">
+          <ext_key_to_remote>org_id</ext_key_to_remote>
+          <ext_key_to_me>mfaadminrule_id</ext_key_to_me>
+          <linked_class>lnkMFAAdminRuleToOrganization</linked_class>
+          <count_min>0</count_min>
+          <count_max>0</count_max>
+          <tracking_level>all</tracking_level>
+          <duplicates>false</duplicates>
+          <with_php_constraint>false</with_php_constraint>
+          <with_php_computation>false</with_php_computation>
+          <display_style>tab</display_style>
+          <edit_when>always</edit_when>
+        </field>
+        <field id="profiles_list" xsi:type="AttributeLinkedSetIndirect">
+          <ext_key_to_remote>profile_id</ext_key_to_remote>
+          <ext_key_to_me>mfaadminrule_id</ext_key_to_me>
+          <linked_class>lnkMFAAdminRuleToProfile</linked_class>
+          <count_min>0</count_min>
+          <count_max>0</count_max>
+          <tracking_level>all</tracking_level>
+          <duplicates>false</duplicates>
+          <with_php_constraint>false</with_php_constraint>
+          <with_php_computation>false</with_php_computation>
+          <display_style>property</display_style>
+          <edit_when>on_host_edition</edit_when>
+        </field>
+        <field id="rank" xsi:type="AttributeInteger">
+          <sql>rank</sql>
+          <default_value>10</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <digits>4</digits>
+          <decimals>1</decimals>
+          <dependencies/>
+          <tracking_level>all</tracking_level>
+        </field>
+        <field id="denied_mfamodes" xsi:type="AttributeClassSet">
+          <class_category>DeniableMFAMode</class_category>
+          <sql>denied_mfamodes</sql>
+          <max_items>10</max_items>
+          <default_value/>
+          <more_values/>
+          <is_null_allowed>true</is_null_allowed>
+          <validation_pattern/>
+          <dependencies/>
+          <tracking_level>all</tracking_level>
+        </field>
+      </fields>
+      <event_listeners>
+        <event_listener id="EVENT_DB_CHECK_TO_WRITE">
+          <event>EVENT_DB_CHECK_TO_WRITE</event>
+          <callback>EvtCheckToWriteMFAAdminRule</callback>
+          <rank>0</rank>
+        </event_listener>
+      </event_listeners>
+      <methods>
+        <method id="EvtCheckToWriteMFAAdminRule" _delta="define">
+          <comment>	/**
+            * Event Listener for EVENT_DB_CHECK_TO_WRITE
+            * Check an object before it is written into the database (no change possible).
+            * Call $this-&gt;AddCheckIssue() to signal an issue.
+            *
+            * @param  Combodo\iTop\Service\Events\EventData $oEventData Event data object
+            */</comment>
+          <static>false</static>
+          <access>public</access>
+          <type>EventListener</type>
+          <code><![CDATA[	public function EvtCheckToWriteMFAAdminRule(Combodo\iTop\Service\Events\EventData $oEventData)
+	{
+	      Combodo\iTop\MFABase\Service\MFAAdminRuleService::GetInstance()->OnCheckToWrite($this);
+	}]]></code>
+        </method>
+        <method id="IsForced">
+          <comment>/**
+            *
+            */
+          </comment>
+          <static>false</static>
+          <access>public</access>
+          <type>Custom</type>
+          <code><![CDATA[	public function IsForced(): bool
+	{
+		return $this->Get('operational_state') === 'forced';
+	}]]></code>
+        </method>
+        <method id="IsDenied">
+          <comment>/**
+            *
+            */
+          </comment>
+          <static>false</static>
+          <access>public</access>
+          <type>Custom</type>
+          <code><![CDATA[	public function IsDenied(): bool
+	{
+		return $this->Get('operational_state') === 'denied';
+	}]]></code>
+        </method>
+      </methods>
+      <presentation>
+        <list>
+          <items>
+            <item id="operational_state">
+              <rank>10</rank>
+            </item>
+            <item id="status">
+              <rank>20</rank>
+            </item>
+            <item id="preferred_mfa_mode">
+              <rank>30</rank>
+            </item>
+            <item id="rank">
+              <rank>40</rank>
+            </item>
+          </items>
+        </list>
+        <search>
+          <items/>
+        </search>
+        <details>
+          <items>
+            <item id="col:col1">
+              <items>
+                <item id="name">
+                  <rank>10</rank>
+                </item>
+                <item id="status">
+                  <rank>20</rank>
+                </item>
+                <item id="preferred_mfa_mode">
+                  <rank>30</rank>
+                </item>
+                <item id="denied_mfamodes">
+                  <rank>40</rank>
+                </item>
+                <item id="operational_state">
+                  <rank>50</rank>
+                </item>
+                <item id="forced_activation_date">
+                  <rank>60</rank>
+                </item>
+              </items>
+              <rank>10</rank>
+            </item>
+            <item id="col:col2">
+              <items>
+                <item id="rank">
+                  <rank>10</rank>
+                </item>
+                <item id="profiles_list">
+                  <rank>20</rank>
+                </item>
+              </items>
+              <rank>20</rank>
+            </item>
+            <item id="orgs_list">
+              <rank>30</rank>
+            </item>
+          </items>
+        </details>
+        <summary>
+          <items>
+            <item id="name">
+              <rank>10</rank>
+            </item>
+            <item id="preferred_mfa_mode">
+              <rank>20</rank>
+            </item>
+          </items>
+        </summary>
+        <default_search>
+          <items>
+            <item id="name">
+              <rank>10</rank>
+            </item>
+          </items>
+        </default_search>
+      </presentation>
+      <parent>cmdbAbstractObject</parent>
+    </class>
+    <class id="lnkMFAAdminRuleToOrganization" _delta="define">
+      <properties>
+        <category>grant_by_profile</category>
+        <abstract>false</abstract>
+        <db_table>lnkmfaadminruletoorganization</db_table>
+        <is_link>1</is_link>
+        <naming>
+          <attributes>
+            <attribute id="mfaadminrule_id_friendlyname"/>
+            <attribute id="org_id_friendlyname"/>
+          </attributes>
+        </naming>
+        <reconciliation>
+          <attributes>
+            <attribute id="mfaadminrule_id"/>
+            <attribute id="org_id"/>
+          </attributes>
+        </reconciliation>
+        <uniqueness_rules>
+          <rule id="no_duplicate">
+            <attributes>
+              <attribute id="mfaadminrule_id"/>
+              <attribute id="org_id"/>
+            </attributes>
+            <filter><![CDATA[]]></filter>
+            <disabled>false</disabled>
+            <is_blocking>true</is_blocking>
+          </rule>
+        </uniqueness_rules>
+      </properties>
+      <fields>
+        <field id="mfaadminrule_id" xsi:type="AttributeExternalKey">
+          <sql>mfaadminrule_id</sql>
+          <filter/>
+          <dependencies/>
+          <is_null_allowed>false</is_null_allowed>
+          <target_class>MFAAdminRule</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+        </field>
+        <field id="org_id" xsi:type="AttributeExternalKey">
+          <sql>org_id</sql>
+          <filter/>
+          <dependencies/>
+          <is_null_allowed>false</is_null_allowed>
+          <target_class>Organization</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <allow_target_creation>false</allow_target_creation>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <list>
+          <items>
+            <item id="mfaadminrule_id">
+              <rank>10</rank>
+            </item>
+            <item id="org_id">
+              <rank>20</rank>
+            </item>
+          </items>
+        </list>
+        <search>
+          <items>
+            <item id="mfaadminrule_id">
+              <rank>10</rank>
+            </item>
+            <item id="org_id">
+              <rank>20</rank>
+            </item>
+          </items>
+        </search>
+        <details>
+          <items>
+            <item id="mfaadminrule_id">
+              <rank>10</rank>
+            </item>
+            <item id="org_id">
+              <rank>20</rank>
+            </item>
+          </items>
+        </details>
+      </presentation>
+      <parent>cmdbAbstractObject</parent>
+    </class>
+    <class id="lnkMFAAdminRuleToProfile" _delta="define">
+      <properties>
+        <category>grant_by_profile</category>
+        <abstract>false</abstract>
+        <db_table>lnkmfaadminruletoprofile</db_table>
+        <is_link>1</is_link>
+        <naming>
+          <attributes>
+            <attribute id="mfaadminrule_id_friendlyname"/>
+            <attribute id="profile_id_friendlyname"/>
+          </attributes>
+        </naming>
+        <reconciliation>
+          <attributes>
+            <attribute id="mfaadminrule_id"/>
+            <attribute id="profile_id"/>
+          </attributes>
+        </reconciliation>
+        <uniqueness_rules>
+          <rule id="no_duplicate">
+            <attributes>
+              <attribute id="mfaadminrule_id"/>
+              <attribute id="profile_id"/>
+            </attributes>
+            <filter><![CDATA[]]></filter>
+            <disabled>false</disabled>
+            <is_blocking>true</is_blocking>
+          </rule>
+        </uniqueness_rules>
+      </properties>
+      <fields>
+        <field id="mfaadminrule_id" xsi:type="AttributeExternalKey">
+          <sql>mfaadminrule_id</sql>
+          <filter/>
+          <dependencies/>
+          <is_null_allowed>false</is_null_allowed>
+          <target_class>MFAAdminRule</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <allow_target_creation>false</allow_target_creation>
+        </field>
+        <field id="profile_id" xsi:type="AttributeExternalKey">
+          <sql>profile_id</sql>
+          <filter/>
+          <dependencies/>
+          <is_null_allowed>false</is_null_allowed>
+          <target_class>URP_Profiles</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <allow_target_creation>false</allow_target_creation>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <list>
+          <items>
+            <item id="mfaadminrule_id">
+              <rank>10</rank>
+            </item>
+            <item id="profile_id">
+              <rank>20</rank>
+            </item>
+          </items>
+        </list>
+        <search>
+          <items>
+            <item id="mfaadminrule_id">
+              <rank>10</rank>
+            </item>
+            <item id="profile_id">
+              <rank>20</rank>
+            </item>
+          </items>
+        </search>
+        <details>
+          <items>
+            <item id="mfaadminrule_id">
+              <rank>10</rank>
+            </item>
+            <item id="profile_id">
+              <rank>20</rank>
+            </item>
+          </items>
+        </details>
+      </presentation>
+      <parent>cmdbAbstractObject</parent>
+    </class>
+  </classes>
+  <files>
+    <file id="icons8-authentication_feea4bacb2818a8e16ff2da883894ed4" xsi:type="File" _delta="define_if_not_exists">
+      <name>icons8-authentication.svg</name>
+      <mime_type>image/svg+xml</mime_type>
+      <data>PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciICB2aWV3Qm94PSIwIDAgNDggNDgiIHdpZHRoPSI0OHB4IiBoZWlnaHQ9IjQ4cHgiPjxwYXRoIGZpbGw9IiNjNDhjMDAiIGQ9Ik00NCwzN0g0djVjMCwxLjEwNSwwLjg5NSwyLDIsMmgzNmMxLjEwNSwwLDItMC44OTUsMi0yVjM3eiIvPjxsaW5lYXJHcmFkaWVudCBpZD0iOEpsTk43fkRoSWZ4VEdyeXo5ZUc2YSIgeDE9IjI0IiB4Mj0iMjQiIHkxPSIxNS42NDciIHkyPSItLjI5NiIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzkyYTNiMCIvPjxzdG9wIG9mZnNldD0iLjAxNSIgc3RvcC1jb2xvcj0iI2EzYjVjNCIvPjxzdG9wIG9mZnNldD0iLjAzMiIgc3RvcC1jb2xvcj0iI2FlYzJkMSIvPjxzdG9wIG9mZnNldD0iLjA0NiIgc3RvcC1jb2xvcj0iI2IyYzZkNiIvPjwvbGluZWFyR3JhZGllbnQ+PHBhdGggZmlsbD0idXJsKCM4SmxOTjd+RGhJZnhUR3J5ejllRzZhKSIgZD0iTTExLDEzdjNoNHYtM2MwLTQuOTcxLDQuMDI5LTksOS05aDBjNC45NzEsMCw5LDQuMDI5LDksOXYzaDR2LTNjMC03LjE4LTUuODItMTMtMTMtMTNoMAlDMTYuODIsMCwxMSw1LjgyLDExLDEzeiIvPjxwYXRoIGZpbGw9IiNmYWQ1MDAiIGQ9Ik00NCwyM0g0di01YzAtMS4xMDUsMC44OTUtMiwyLTJoMzZjMS4xMDUsMCwyLDAuODk1LDIsMlYyM3oiLz48cmVjdCB3aWR0aD0iNDAiIGhlaWdodD0iNyIgeD0iNCIgeT0iMjMiIGZpbGw9IiNlZGJlMDAiLz48cmVjdCB3aWR0aD0iNDAiIGhlaWdodD0iNyIgeD0iNCIgeT0iMzAiIGZpbGw9IiNlM2E2MDAiLz48Y2lyY2xlIGN4PSIzNiIgY3k9IjMwIiByPSIyIiBmaWxsPSIjM2IzYjNiIi8+PGNpcmNsZSBjeD0iMjgiIGN5PSIzMCIgcj0iMiIgZmlsbD0iIzNiM2IzYiIvPjxjaXJjbGUgY3g9IjIwIiBjeT0iMzAiIHI9IjIiIGZpbGw9IiMzYjNiM2IiLz48Y2lyY2xlIGN4PSIxMiIgY3k9IjMwIiByPSIyIiBmaWxsPSIjM2IzYjNiIi8+PC9zdmc+
+      </data>
+    </file>
+    <file id="icons8-cyber-security_c6fc5ee90af214581f869e693e9023d2" xsi:type="File" _delta="define_if_not_exists">
+      <name>icons8-cyber-security.svg</name>
+      <mime_type>image/svg+xml</mime_type>
+      <data>PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB2aWV3Qm94PSIwIDAgNDggNDgiIHdpZHRoPSI0OHB4IiBoZWlnaHQ9IjQ4cHgiPjxkZWZzPjxsaW5lYXJHcmFkaWVudCBpZD0iYzdaZHRkQ2xwZFpjbn5tQ2x1djVaYSIgeDE9IjM4LjU4NiIgeDI9IjQxLjQxNCIgeTE9IjM1LjU4NiIgeTI9IjM4LjQxNCIgZGF0YS1uYW1lPSLQkdC10LfRi9C80Y/QvdC90YvQuSDQs9GA0LDQtNC40LXQvdGCIDM4IiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3Agb2Zmc2V0PSIwIiBzdG9wLWNvbG9yPSIjNGZlNWZmIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjMmViN2VkIi8+PC9saW5lYXJHcmFkaWVudD48bGluZWFyR3JhZGllbnQgaWQ9ImM3WmR0ZENscGRaY25+bUNsdXY1WmIiIHgxPSI0MS41ODYiIHgyPSI0NC40MTQiIHkxPSIyOS41ODYiIHkyPSIzMi40MTQiIHhsaW5rOmhyZWY9IiNjN1pkdGRDbHBkWmNufm1DbHV2NVphIi8+PGxpbmVhckdyYWRpZW50IGlkPSJjN1pkdGRDbHBkWmNufm1DbHV2NVpjIiB4MT0iMzUuNTg2IiB4Mj0iMzguNDE0IiB5MT0iNDEuNTg2IiB5Mj0iNDQuNDE0IiB4bGluazpocmVmPSIjYzdaZHRkQ2xwZFpjbn5tQ2x1djVaYSIvPjxsaW5lYXJHcmFkaWVudCBpZD0iYzdaZHRkQ2xwZFpjbn5tQ2x1djVaZCIgeDE9IjE0LjcxIiB4Mj0iMzMuNDMzIiB5MT0iNzQzLjQ4MSIgeTI9Ijc5Mi4yNTYiIGRhdGEtbmFtZT0i0JHQtdC30YvQvNGP0L3QvdGL0Lkg0LPRgNCw0LTQuNC10L3RgiAxMSIgZ3JhZGllbnRUcmFuc2Zvcm09InRyYW5zbGF0ZSgwIC03NTIpIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSI+PHN0b3Agb2Zmc2V0PSIuMDc2IiBzdG9wLWNvbG9yPSIjZmZkYTFjIi8+PHN0b3Agb2Zmc2V0PSIxIiBzdG9wLWNvbG9yPSIjZmViNzA1Ii8+PC9saW5lYXJHcmFkaWVudD48bGluZWFyR3JhZGllbnQgaWQ9ImM3WmR0ZENscGRaY25+bUNsdXY1WmUiIHgxPSI2LjU4NiIgeDI9IjkuNDE0IiB5MT0iMzUuNTg2IiB5Mj0iMzguNDE0IiB4bGluazpocmVmPSIjYzdaZHRkQ2xwZFpjbn5tQ2x1djVaYSIvPjxsaW5lYXJHcmFkaWVudCBpZD0iYzdaZHRkQ2xwZFpjbn5tQ2x1djVaZiIgeDE9IjMuNTg2IiB4Mj0iNi40MTQiIHkxPSIyOS41ODYiIHkyPSIzMi40MTQiIHhsaW5rOmhyZWY9IiNjN1pkdGRDbHBkWmNufm1DbHV2NVphIi8+PGxpbmVhckdyYWRpZW50IGlkPSJjN1pkdGRDbHBkWmNufm1DbHV2NVpnIiB4MT0iOS41ODYiIHgyPSIxMi40MTQiIHkxPSI0MS41ODYiIHkyPSI0NC40MTQiIHhsaW5rOmhyZWY9IiNjN1pkdGRDbHBkWmNufm1DbHV2NVphIi8+PHJhZGlhbEdyYWRpZW50IGlkPSJjN1pkdGRDbHBkWmNufm1DbHV2NVpoIiBjeD0iMTguMTM2IiBjeT0iMTUuMTQ3IiByPSIxNS44ODciIGRhdGEtbmFtZT0i0JHQtdC30YvQvNGP0L3QvdGL0Lkg0LPRgNCw0LTQuNC10L3RgiAzNCIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iIzRiNGI0YiIvPjxzdG9wIG9mZnNldD0iLjUzMSIgc3RvcC1jb2xvcj0iIzM5MzkzOSIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iIzI1MjUyNSIvPjwvcmFkaWFsR3JhZGllbnQ+PC9kZWZzPjxwYXRoIGZpbGw9IiM2NDcxN2MiIGQ9Ik0xOCw0NEgxMWExLDEsMCwwLDEsMC0yaDdWMzNhMSwxLDAsMCwxLDIsMHY5QTIuMDAyLDIuMDAyLDAsMCwxLDE4LDQ0WiIvPjxwYXRoIGZpbGw9IiM2NDcxN2MiIGQ9Ik01LDMyYTEsMSwwLDAsMS0xLTFWMjdhMi4wMDIsMi4wMDIsMCwwLDEsMi0yaDdhMSwxLDAsMCwxLDAsMkg2djRBMSwxLDAsMCwxLDUsMzJaIi8+PHBhdGggZmlsbD0iIzY0NzE3YyIgZD0iTTEzLDM4SDhhMSwxLDAsMCwxLDAtMmg1VjI4YTEsMSwwLDAsMSwyLDB2OEEyLjAwMiwyLjAwMiwwLDAsMSwxMywzOFoiLz48cGF0aCBmaWxsPSIjNjQ3MTdjIiBkPSJNMzcsNDRIMzBhMi4wMDIsMi4wMDIsMCwwLDEtMi0yVjMzYTEsMSwwLDAsMSwyLDB2OWg3YTEsMSwwLDAsMSwwLDJaIi8+PHBhdGggZmlsbD0iIzY0NzE3YyIgZD0iTTQzLDMyYTEsMSwwLDAsMS0xLTFWMjdIMzVhMSwxLDAsMCwxLDAtMmg3YTIuMDAyLDIuMDAyLDAsMCwxLDIsMnY0QTEsMSwwLDAsMSw0MywzMloiLz48cGF0aCBmaWxsPSIjNjQ3MTdjIiBkPSJNNDAsMzhIMzVhMi4wMDIsMi4wMDIsMCwwLDEtMi0yVjI4YTEsMSwwLDAsMSwyLDB2OGg1YTEsMSwwLDAsMSwwLDJaIi8+PGNpcmNsZSBjeD0iNDAiIGN5PSIzNyIgcj0iMiIgZmlsbD0idXJsKCNjN1pkdGRDbHBkWmNufm1DbHV2NVphKSIvPjxjaXJjbGUgY3g9IjQzIiBjeT0iMzEiIHI9IjIiIGZpbGw9InVybCgjYzdaZHRkQ2xwZFpjbn5tQ2x1djVaYikiLz48Y2lyY2xlIGN4PSIzNyIgY3k9IjQzIiByPSIyIiBmaWxsPSJ1cmwoI2M3WmR0ZENscGRaY25+bUNsdXY1WmMpIi8+PHBhdGggZmlsbD0idXJsKCNjN1pkdGRDbHBkWmNufm1DbHV2NVpkKSIgZD0iTTQwLjEwNTI2LDkuNEMzMC4xNTQsOS40LDMwLjAxNDQyLDQsMjQsNFMxNy44NDYsOS40LDcuODk0NzQsOS40QS44OTc3MS44OTc3MSwwLDAsMCw3LDEwLjN2OC4xQTE1LjE5MzU1LDE1LjE5MzU1LDAsMCwwLDcuNDQxMTEsMjJDMTAuMDY4MDUsMzIuODA2MywyMy42MTgsMzkuOTE2MywyMy42MTgsMzkuOTE2M0ExLjA4MTM2LDEuMDgxMzYsMCwwLDAsMjQsNDBhMS4xNjkxMywxLjE2OTEzLDAsMCwwLC4zODItLjA4MzdTMzcuOTMyLDMyLjgwNjMsNDAuNTU4ODksMjJBMTUuMTkzNTUsMTUuMTkzNTUsMCwwLDAsNDEsMTguNFYxMC4zQS44OTc3MS44OTc3MSwwLDAsMCw0MC4xMDUyNiw5LjRaIi8+PGNpcmNsZSBjeD0iOCIgY3k9IjM3IiByPSIyIiBmaWxsPSJ1cmwoI2M3WmR0ZENscGRaY25+bUNsdXY1WmUpIi8+PGNpcmNsZSBjeD0iNSIgY3k9IjMxIiByPSIyIiBmaWxsPSJ1cmwoI2M3WmR0ZENscGRaY25+bUNsdXY1WmYpIi8+PGNpcmNsZSBjeD0iMTEiIGN5PSI0MyIgcj0iMiIgZmlsbD0idXJsKCNjN1pkdGRDbHBkWmNufm1DbHV2NVpnKSIvPjxnPjxwYXRoIGQ9Ik0yNCwxNmEzLjk5NzE4LDMuOTk3MTgsMCwwLDEsMS41LDcuNzAzMzdWMjcuNWExLjUsMS41LDAsMCwxLTMsMFYyMy43MDMzN0EzLjk5NzE4LDMuOTk3MTgsMCwwLDEsMjQsMTZtMC0xYTQuOTk3NCw0Ljk5NzQsMCwwLDAtMi41LDkuMzI2VjI3LjVhMi41LDIuNSwwLDAsMCw1LDBWMjQuMzI2QTQuOTk3NCw0Ljk5NzQsMCwwLDAsMjQsMTVaIiBvcGFjaXR5PSIuMDUiLz48cGF0aCBkPSJNMjQsMTZhMy45OTcxOCwzLjk5NzE4LDAsMCwxLDEuNSw3LjcwMzM3VjI3LjVhMS41LDEuNSwwLDAsMS0zLDBWMjMuNzAzMzdBMy45OTcxOCwzLjk5NzE4LDAsMCwxLDI0LDE2bTAtLjVhNC40OTcxMiw0LjQ5NzEyLDAsMCwwLTIsOC41MjY0NlYyNy41YTIsMiwwLDAsMCw0LDBWMjQuMDI2NDZBNC40OTcxMiw0LjQ5NzEyLDAsMCwwLDI0LDE1LjVaIiBvcGFjaXR5PSIuMDciLz48cGF0aCBmaWxsPSJ1cmwoI2M3WmR0ZENscGRaY25+bUNsdXY1WmgpIiBkPSJNMjgsMjBhNCw0LDAsMSwwLTUuNSwzLjcwMzM3VjI3LjVhMS41LDEuNSwwLDAsMCwzLDBWMjMuNzAzMzdBMy45OTY1MiwzLjk5NjUyLDAsMCwwLDI4LDIwWiIvPjwvZz48L3N2Zz4=
+      </data>
+    </file>
+    <file id="icons8-access-48_6ffd549ca99df301f29087ce569cbcdc" xsi:type="File" _delta="define_if_not_exists">
+      <name>icons8-access-48.png</name>
+      <mime_type>image/png</mime_type>
+      <width>48</width>
+      <height>48</height>
+      <data>iVBORw0KGgoAAAANSUhEUgAAADAAAAAwCAYAAABXAvmHAAAACXBIWXMAAA7EAAAOxAGVKw4bAAADeElEQVRoge2ZO2gUQRjHf9/mDClCCFYhplBQCSIKIhp8NCIY3xEEEWtJIYjYBAtLi3S2tiIIKqgkaBAhCAn4aEQkRgQVE8TyOh93N5/F3l72MXu3u7d7MeAflt2ZnZv9/flmZufbE1VlLctZbYB29d/AaqvU9O436afCmBHOAMPAEADKMsKCozymi0ds1HLxqHaJdRIvSQ8VrhjhmkBfo97ftH6tStlxmMThJhv1V7G4UUUNfJNBU+OxwO5GXdijzQi8deAkm3W5ENIYBQ0syaCp8kpWhkpQFnB/WZVlx7CXYf1eBKxNK5N4SXpMlSmBIZQorFquQ2URhhAe8lV6ioT2a8VAhaui7LLBqVIW5aJU2CBVNogwroayv62oeyDs4TeXO2XAHUJLst5U+NKYsD4whapTYz9b9XXgl59kxCjzTngpdk2X6WFTJ1YndxmtMCbQFzPmn0XgAbboS+ejzCAc87V1JfTzk1PAba/q/vTsvAj78kPXubPHDx10AIxyusmYX4ztQ1iMnRPC6UDTXOEB5AB4EVC2IcStOsOxfRiGkUDblWtlu+0nY0cOuk3qq1+W88yLN43+vPE70CQCo3x03Qb0QUaAUWsEAIRBmwFVzXwYYzDGBPoruc+iN/Bwj0FBXJNTLMoEMF2/dQJhEv8EjprojTOQ9uw/wvKGUAQ8BNOPcMvWtunLrU0DYXCbicBmTtLAZTSSBtxmxGqgE+CtTCSBbhmBzOApjMSBJgGPN9DBCGSFDkctaKBd8BRGnsy+ir+ZQU7jgXEAzXam4XL4XkA61wZntDeYA28z90FqCE5uQ8ctV9mh6/KAbSYvAgtJ9vuxZds9ZSFX0hh5b9LJpjCtynZTN/LDjJdrYJvewXAB5T2KaSMCVZR3wDl26r2ioP2yf5UI6cfdbmujgfN/xFZvU1H5QPPvQnX19dbaflyx+UALdZdMpE7heZbH5p0PJDJgGyclw3ha+KzA3rn1XihOiUd6a+WdDyT6uCuWwzj1/CCDgbQZmDEmUOdXsgjYXR3OaqDVOXU+0GkVlw+kosi2ChWTD2SQ08YqVFw+0AEVkw9kUPpVqMh8oIVqT0XF8i5wRjXHN0Q2JYuA8DlcpUTrVkOJDKgy4Q9U/XqiEKKUSmSgdFQfIFxqVAjXu0b1QWFUKZRoDvzLWvN/dP83sNpa8wb+Aj+rnvOBLD0SAAAAAElFTkSuQmCC
+      </data>
+    </file>
+  </files>
+</itop_design>

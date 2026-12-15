@@ -1,0 +1,28 @@
+{# @copyright   Copyright (C) 2010-2024 Combodo SARL #}
+{# @license     http://opensource.org/licenses/AGPL-3.0 #}
+
+{% extends "base.html.twig" %}
+
+{% block login_content %}
+	<div id="login-content">
+		<div id="login-title">
+			<h1>{{ 'Login:MFA:UserWarningAboutMFAMode:Title'|dict_s }}</h1>
+			<p>{{ 'Login:MFA:UserWarningAboutMFAMode:Explain'|dict_format(sMFAMode, sMFAActivationDate|date_format) }}</p>
+		</div>
+		<div id="login-form">
+			<form id="login_form" method="post">
+				<div id="login-form-content">
+					<div id="login-submit">
+						<div>
+                            {% for sKey, sVal in aPostedParams %}
+							<input type="hidden" value="{{ sVal }}" name="{{ sKey }}">
+                            {% endfor %}
+							<input type="hidden" value="skip-mfa-warning" name="skip-mfa-warning">
+							<input type="submit" value="{{ 'Login:MFA:Continue'|dict_s }}" tabindex="3">
+						</div>
+					</div>
+				</div>
+			</form>
+		</div>
+	</div>
+{% endblock %}

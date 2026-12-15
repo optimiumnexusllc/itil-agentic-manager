@@ -1,0 +1,40 @@
+{# @copyright   Copyright (C) 2010-2024 Combodo SARL #}
+{# @license     http://opensource.org/licenses/AGPL-3.0 #}
+
+
+function ResendEmail()
+{
+	let successMessage = $('#success-message');
+	if (!successMessage.hasClass('ibo-is-hidden')) {
+		successMessage.addClass('ibo-is-hidden');
+	}
+
+	let errorMessage = $("#error-message");
+	if (!errorMessage.hasClass('ibo-is-hidden')) {
+		errorMessage.addClass('ibo-is-hidden');
+	}
+
+	$.ajax({
+		method: "POST",
+		url: "{{ sAjaxURL|raw }}",
+		data: {
+			"exec_module": "{{ sModuleId }}",
+			"transaction_id": "{{ sTransactionId }}",
+			"exec_page": "index.php",
+			"operation": "ResendEmail"
+		},
+		success: function(data) {
+			if (data.code === 0) {
+				if (data.message) {
+					$('#success-message-content').html(data.message);
+					successMessage.removeClass('ibo-is-hidden')
+				}
+			} else {
+				if (data.error) {
+					$('#error-message-content').html(data.error);
+					errorMessage.removeClass('ibo-is-hidden')
+				}
+			}
+		}
+	});
+}

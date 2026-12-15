@@ -1,0 +1,34 @@
+{# @copyright   Copyright (C) 2010-2024 Combodo SARL #}
+{# @license     http://opensource.org/licenses/AGPL-3.0 #}
+
+{% extends "MFAUserSettingsConfigBase.html.twig" %}
+
+{% set sTitle = 'MFA:RC:Config:Title'|dict_s %}
+
+{% block configuration %}
+
+	{% UIAlert ForWarning { sTitle:'MFA:RC:Config:Warning'|dict_s } %}{% EndUIAlert %}
+
+	{% UIFieldSet Standard { sLegend:'MFA:RC:Settings:Title'|dict_s } %}
+		{% UIContentBlock Standard {} %}
+			{{ 'MFA:MFAUserSettingsRecoveryCodes:Description'|dict_s }}
+			<div class="ibo-v-spacer"></div>
+		{% EndUIContentBlock %}
+
+		{% UIField Small { sLabel:'MFA:RC:Settings:Code:label'|dict_s } %}
+			{% UIContentBlock ForCode { sCode:sCodes } %}
+				{% set jscopy = 'WriteClipboardText("' ~ sCodesAsLine ~ '", "' ~ 'MFA:RC:Copy:Done'|dict_s ~ '");' %}
+				{% UIButton IconAction { sIconClasses:'fas fa-clone copypaste', sTooltipText:'MFA:RC:Copy'|dict_s, OnClickJsCode:jscopy } %}
+			{% EndUIContentBlock %}
+		{% EndUIField %}
+
+		{% UIForm Standard {Action:'exec.php' } %}
+			{% UIInput ForHidden { sName:'exec_module', sValue:'combodo-mfa-recovery-codes' } %}
+			{% UIInput ForHidden { sName:'exec_page', sValue:'index.php' } %}
+			{% UIInput ForHidden { sName:'transaction_id', sValue: sTransactionId } %}
+			{% UIInput ForHidden { sName:'operation', sValue:'RebuildCodes' } %}
+
+			{% UIButton ForDestructiveAction  { sLabel:'MFA:RC:RebuildCodes'|dict_s, bIsSubmit:true, Tooltip:'MFA:RC:RebuildCodes+'|dict_s } %}
+		{% EndUIForm %}
+	{% EndUIFieldSet %}
+{% endblock %}
