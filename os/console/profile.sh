@@ -1,3 +1,4 @@
+# shellcheck shell=bash disable=SC2016
 # Invite de commandes ITIL-AGENTIC-MANAGER, pour bash interactif.
 # Une invite déjà personnalisée n'est pas touchée. Pour revenir à celle du système : touch ~/.no-itil-prompt
 if [ -n "${BASH_VERSION:-}" ] && [ -n "${PS1:-}" ] && [ ! -e "$HOME/.no-itil-prompt" ]; then
