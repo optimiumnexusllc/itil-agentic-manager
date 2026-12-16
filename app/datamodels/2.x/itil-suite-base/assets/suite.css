@@ -147,3 +147,4 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible,.its-switch:focus-
 .dsc-asset{display:flex;gap:11px;align-items:flex-start}.dsc-asset>i{color:var(--its-p-600);width:20px;text-align:center;margin-top:3px}
 td>div>.ai-conf{display:flex}
 .dsc-who{border:0;padding:0;margin:16px 0 0}.dsc-who legend{font-weight:600;margin-bottom:8px}
+.sso-group{border-top:1px solid var(--its-line);padding:12px 0}.sso-group input[type=text]{flex:1}

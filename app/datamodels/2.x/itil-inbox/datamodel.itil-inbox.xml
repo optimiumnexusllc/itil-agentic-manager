@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<itop_design xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="3.3">
+  <classes>
+    <class id="InboxMessage" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_inbox_message</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="subject"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-mailing.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="subject"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="mailbox" xsi:type="AttributeString">
+          <sql>mailbox</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="message_id" xsi:type="AttributeString">
+          <sql>message_id</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="sender" xsi:type="AttributeString">
+          <sql>sender</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="subject" xsi:type="AttributeString">
+          <sql>subject</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="received_at" xsi:type="AttributeDateTime">
+          <sql>received_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="processed_at" xsi:type="AttributeDateTime">
+          <sql>processed_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="outcome" xsi:type="AttributeEnum">
+          <values>
+            <value id="created"><code>created</code></value>
+            <value id="updated"><code>updated</code></value>
+            <value id="refused"><code>refused</code></value>
+            <value id="ignored"><code>ignored</code></value>
+            <value id="failed"><code>failed</code></value>
+          </values>
+          <sql>outcome</sql>
+          <default_value>created</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <display_style>list</display_style>
+        </field>
+        <field id="reason" xsi:type="AttributeString">
+          <sql>reason</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="ticket_id" xsi:type="AttributeExternalKey">
+          <sql>ticket_id</sql>
+          <target_class>Ticket</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="ticket_ref" xsi:type="AttributeExternalField">
+          <extkey_attcode>ticket_id</extkey_attcode>
+          <target_attcode>ref</target_attcode>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:InboxMessage:main">
+                  <rank>10</rank>
+                  <items>
+                    <item id="sender"><rank>10</rank></item>
+                    <item id="subject"><rank>20</rank></item>
+                    <item id="mailbox"><rank>30</rank></item>
+                    <item id="received_at"><rank>40</rank></item>
+                    <item id="processed_at"><rank>50</rank></item>
+                    <item id="outcome"><rank>60</rank></item>
+                    <item id="reason"><rank>70</rank></item>
+                    <item id="ticket_id"><rank>80</rank></item>
+                    <item id="message_id"><rank>90</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="sender"><rank>10</rank></item>
+            <item id="subject"><rank>20</rank></item>
+            <item id="outcome"><rank>30</rank></item>
+            <item id="processed_at"><rank>40</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="processed_at"><rank>10</rank></item>
+            <item id="sender"><rank>20</rank></item>
+            <item id="subject"><rank>30</rank></item>
+            <item id="outcome"><rank>40</rank></item>
+            <item id="ticket_id"><rank>50</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+  </classes>
+  <menus>
+    <menu id="ItilInbox" xsi:type="WebPageMenuNode" _delta="define">
+      <rank>36</rank>
+      <parent>ConfigurationTools</parent>
+      <url>index.php</url>
+      <enable_admin_only>1</enable_admin_only>
+    </menu>
+  </menus>
+</itop_design>

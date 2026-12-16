@@ -53,10 +53,7 @@ class Submission
 			MetaModel::NewObject('lnkFunctionalCIToTicket', ['functionalci_id' => $iCi, 'ticket_id' => $oTicket->GetKey()])->DBInsert();
 		}
 		foreach ($aDocuments as $oDocument) {
-			$oAttachment = MetaModel::NewObject('Attachment', ['user_id' => \UserRights::GetUserId(), 'contact_id' => $oCaller->GetKey(), 'creation_date' => time()]);
-			$oAttachment->Set('contents', $oDocument);
-			$oAttachment->SetItem($oTicket);
-			$oAttachment->DBInsert();
+			self::Attach($oTicket, $oDocument, (int) $oCaller->GetKey());
 		}
 
 		return $oTicket;
@@ -82,6 +79,27 @@ class Submission
 		return $sRows === '' ? '' : "<table><tbody>$sRows</tbody></table>";
 	}
 
+	/** @return ormDocument|null null si ce genre de fichier n'est pas admis */
+	public static function Document(string $sName, string $sContent): ?ormDocument
+	{
+		if (in_array(strtolower(pathinfo($sName, PATHINFO_EXTENSION)), self::BLOCKED, true)) {
+			return null;
+		}
+		$sType = (string) (new \finfo(FILEINFO_MIME_TYPE))->buffer($sContent);
+		// Le type vient du contenu : une page web renommée en image serait servie comme du texte
+		$sType = in_array($sType, ['text/html', 'image/svg+xml', 'application/xhtml+xml', 'text/xml'], true) ? 'text/plain' : $sType;
+
+		return new ormDocument($sContent, $sType, $sName);
+	}
+
+	public static function Attach(DBObject $oTicket, ormDocument $oDocument, int $iContact): void
+	{
+		$oAttachment = MetaModel::NewObject('Attachment', ['user_id' => \UserRights::GetUserId(), 'contact_id' => $iContact, 'creation_date' => time()]);
+		$oAttachment->Set('contents', $oDocument);
+		$oAttachment->SetItem($oTicket);
+		$oAttachment->DBInsert();
+	}
+
 	/** @param array<int, array{name: string, tmp_name: string, error: int, size: int}> $aFiles @return ormDocument[] */
 	private static function Documents(array $aFiles): array
 	{
@@ -91,11 +109,7 @@ class Submission
 			$sName = mb_substr(preg_replace('/[\x00-\x1f\/\\\\]/u', '_', (string) $f['name']), 0, 200);
 			$f['error'] === UPLOAD_ERR_OK && is_uploaded_file($f['tmp_name']) || throw new UserError(Ui::T("Fichier non reçu : $sName", "File not received: $sName"));
 			$f['size'] <= self::MAX_SIZE || throw new UserError(Ui::T("Fichier trop lourd (20 Mo au plus) : $sName", "File too large (20 MB at most): $sName"));
-			!in_array(strtolower(pathinfo($sName, PATHINFO_EXTENSION)), self::BLOCKED, true) || throw new UserError(Ui::T("Type de fichier refusé : $sName", "File type rejected: $sName"));
-			$sType = (string) (new \finfo(FILEINFO_MIME_TYPE))->file($f['tmp_name']);
-			// Le type vient du contenu : une page web renommée en image serait servie comme du texte
-			$sType = in_array($sType, ['text/html', 'image/svg+xml', 'application/xhtml+xml', 'text/xml'], true) ? 'text/plain' : $sType;
-			$aOut[] = new ormDocument((string) file_get_contents($f['tmp_name']), $sType, $sName);
+			$aOut[] = self::Document($sName, (string) file_get_contents($f['tmp_name'])) ?? throw new UserError(Ui::T("Type de fichier refusé : $sName", "File type rejected: $sName"));
 		}
 
 		return $aOut;

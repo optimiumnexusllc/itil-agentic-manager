@@ -24,6 +24,25 @@ $fnTicket = static function (string $sTitle, string $sDescription, string $sClas
 $a = array_slice($argv, 2);
 $out = null;
 switch ($sAction) {
+	case 'ids':
+		$oOrg = $fnOne("SELECT Organization WHERE code = 'SUITE'");
+		$out = $oOrg === null ? null : ['org' => (int) $oOrg->GetKey(), 'contract' => (int) $fnOne("SELECT CustomerContract WHERE name = 'Contrat suite'")->GetKey(), 'service' => (int) $fnOne("SELECT Service WHERE name = 'Courriel'")->GetKey()];
+		break;
+	case 'envid':
+		$out = MetaModel::GetEnvironmentId();
+		break;
+	case 'stimulus':
+		$o = MetaModel::GetObject($a[0], (int) $a[1]);
+		$out = $o->ApplyStimulus($a[2]);
+		break;
+	case 'change':
+		$o = MetaModel::GetObject('Change', (int) $a[0]);
+		$o->Set('start_date', date('Y-m-d H:i:s', time() - 600));
+		$o->Set('end_date', date('Y-m-d H:i:s', time() + 3600));
+		$o->Set('status', 'implemented');
+		$o->DBWrite();
+		$out = $o->Get('status');
+		break;
 	case 'setup':
 		$iModel = $fnNew('DeliveryModel', ['name' => 'Support suite', 'org_id' => 1]);
 		$iOrg = $fnNew('Organization', ['name' => 'Suite SA', 'code' => 'SUITE', 'deliverymodel_id' => $iModel]);

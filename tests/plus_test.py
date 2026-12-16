@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Tests des modules de messagerie entrante, supervision, connexion unique et suivants. Même usage que suite_test.py.
+
+Services réels : Dovecot (paquet dovecot-imapd). Fournisseur d'identité : tests/oidc.py.
+"""
+import email.message, email.utils, pathlib, shutil, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, json, os, re
+
+import suite_test as t
+from suite_test import BOX, HERE, HOST, PWD, URL, Session, check, php
+
+IMAPS, OIDC = 2993, 21500
+
+
+def endpoint(module, page, token, data, headers=None):
+    """Appel d'une machine : pas de session, un jeton."""
+    r = urllib.request.Request(f"{URL}/pages/exec.php?exec_module={module}&exec_page={page}&exec_env=production", data if isinstance(data, bytes) else json.dumps(data).encode(), {"Content-Type": "application/json", "X-Token": token, **(headers or {})})
+    try:
+        return json.loads(urllib.request.urlopen(r, context=t.NOVERIFY).read())
+    except urllib.error.HTTPError as e:
+        return {"ok": False, "code": e.code, **json.loads(e.read() or b"{}")}
+
+
+def dovecot(d):
+    """Vrai serveur IMAP en TLS, une boîte, un compte."""
+    d = d / "imap"; (d / "mail/new").mkdir(parents=True); (d / "mail/cur").mkdir(); (d / "mail/tmp").mkdir(); os.chmod(d.parent, 0o755)
+    subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "30", "-subj", f"/CN={HOST}", "-keyout", d / "key.pem", "-out", d / "cert.pem"], check=True, capture_output=True)
+    (d / "users").write_text("support@suite.test:{PLAIN}Boite-1-Secret:65534:65534::" + str(d) + "\n")
+    subprocess.run(["chown", "-R", "65534:65534", d / "mail"], check=True)
+    (d / "dovecot.conf").write_text(f"""base_dir = {d}/run
+protocols = imap
+listen = *
+ssl = required
+ssl_cert = <{d}/cert.pem
+ssl_key = <{d}/key.pem
+mail_location = maildir:{d}/mail
+first_valid_uid = 0
+log_path = {d}/log
+default_internal_user = dovecot
+default_login_user = dovenull
+service imap-login {{
+  chroot =
+  inet_listener imap {{
+    port = 0
+  }}
+  inet_listener imaps {{
+    port = {IMAPS}
+  }}
+}}
+service anvil {{
+  chroot =
+}}
+service auth {{
+  user = root
+}}
+passdb {{
+  driver = passwd-file
+  args = {d}/users
+}}
+userdb {{
+  driver = passwd-file
+  args = {d}/users
+}}
+""")
+    return d, subprocess.Popen(["dovecot", "-F", "-c", d / "dovecot.conf"])
+
+
+def inbox(s, ids, d):
+    print("E-mails vers tickets"); M, n = "itil-inbox", [0]; box = d / "mail"
+
+    def mail(sender, subject, text="", files=(), html=None, **head):
+        n[0] += 1; m = email.message.EmailMessage(); m["From"], m["To"], m["Subject"], m["Date"] = sender, "support@suite.test", subject, email.utils.formatdate()
+        m["Message-ID"] = head.pop("id", f"<m{n[0]}@suite.test>")
+        for k, v in head.items(): m[k.replace("_", "-")] = v
+        m.set_content(text or "\n")
+        if html: m.clear_content(); m.set_content(html, subtype="html")
+        for name, data in files: m.add_attachment(data, maintype="application", subtype="octet-stream", filename=name)
+        (box / "new" / f"{time.time():.6f}.{n[0]}.test").write_bytes(m.as_bytes()); return m["Message-ID"]
+
+    conf = {"label": "Support", "enabled": True, "host": HOST, "port": IMAPS, "security": "ssl", "verify": False, "auth": "password", "username": "support@suite.test", "password": "Boite-1-Secret", "folder": "INBOX", "done_folder": "Traités", "class": "UserRequest", "unknown": "domains", "domains": ["suite.test"], "org_id": ids["org"], "dmarc": True}
+    r = s.call(M, "test", mailbox={**conf, "verify": True}); check("certificat" in r["error"], "certificat inconnu refusé", str(r))
+    check(not s.call(M, "test", mailbox={**conf, "password": "faux"})["ok"], "mauvais mot de passe signalé")
+    mail("Ana Diaz <ana@suite.test>", "Écran cassé", "Bonjour,\nmon écran est fendu.\n<b>Ana</b>", [("photo.png", t.base64.b64decode(t.png((9, 9, 9)))), ("outil.exe", b"MZ")])
+    check(s.ok(M, "test", mailbox=conf)["unseen"] == 1, "connexion à un vrai serveur IMAP")
+    st = s.ok(M, "save", mailbox=conf); b = st["mailboxes"][0]; check("Boite-1-Secret" not in json.dumps(st) + s.page(M) and b["has_password"], "mot de passe jamais renvoyé"); check(not s.call(M, "save", mailbox={**b, "host": "pirate.test"})["ok"], "mot de passe non transmis à un autre serveur")
+    collect = lambda: s.ok(M, "collect", id=b["id"]); log = lambda: s.ok(M, "journal")
+    check(collect() == 1, "message relevé"); j = log()[0]; check(j["outcome"] == "created" and "outil.exe" in j["reason"], "ticket créé, programme écarté", str(j)); tid = j["ticket_id"]
+    g = php("get", "UserRequest", tid, "title", "description", "caller_id_friendlyname", "origin"); check(g["title"] == "Écran cassé" and "&lt;b&gt;" in g["description"] and g["origin"] == "mail" and "Diaz" in g["caller_id_friendlyname"], "demandeur reconnu, texte inoffensif", str(g))
+    check(php("count", f"SELECT Attachment WHERE item_id = {tid}") == 1 and collect() == 0 and any("Trait" in x.name for x in box.iterdir()), "pièce jointe, message rangé")
+    first = "<m1@suite.test>"
+    mail("ana@suite.test", "Re: Écran cassé", "Il est vraiment inutilisable.\n\nLe mar. 16 déc. 2026 à 10:00, Support <support@suite.test> a écrit :\n> Secret cité\n", In_Reply_To=first); collect()
+    log1 = php("get", "UserRequest", tid, "public_log")["public_log"]; check(log()[0]["outcome"] == "updated" and "inutilisable" in log1 and "Secret cité" not in log1, "réponse ajoutée au ticket, citation retirée", log1)
+    ref = php("get", "UserRequest", tid, "ref")["ref"]
+    mail("intrus@suite.test", f"Re: [{ref}] infos", "Je veux voir ce ticket"); collect(); j = log()[0]; check(j["outcome"] == "created" and j["ticket_id"] != tid, "référence devinée par un tiers : ticket à part"); check(php("find", "SELECT Person WHERE email = 'intrus@suite.test'") is not None, "personne créée pour un domaine accepté")
+    mail("ana@suite.test", "Re: suite", "Toujours pareil", References=f"<iTop_UserRequest_{tid}@{php('envid')}.openitop.org>"); collect(); check(log()[0]["ticket_id"] == tid, "réponse à une notification rattachée à son ticket")
+    php("stimulus", "UserRequest", tid, "ev_autoresolve"); check(php("get", "UserRequest", tid, "status")["status"] == "resolved", "ticket résolu"); mail("ana@suite.test", f"Re: {ref}", "Non, ça recommence"); collect(); check(php("get", "UserRequest", tid, "status")["status"] == "assigned", "réponse du demandeur : ticket rouvert")
+    for who, subject, head, want in (("x@ailleurs.test", "Promo", {}, "refused"), ("ana@suite.test", "Absence", {"Auto_Submitted": "auto-replied"}, "ignored"), ("ana@suite.test", "Virement", {"Authentication_Results": "mx.suite.test; dmarc=fail"}, "refused"), ("support@suite.test", "Boucle", {}, "ignored")):
+        mail(who, subject, "texte", **head); collect(); j = log()[0]; check(j["outcome"] == want, f"« {subject} » : {j['reason']}", str(j))
+    mail("ana@suite.test", "Re: message", html="<p>Bonjour</p><style>p{}</style><p>Deuxième <b>ligne</b></p><script>alert(1)</script>"); collect(); g = php("get", "UserRequest", log()[0]["ticket_id"], "description")["description"]; check("Deuxième ligne" in g and "alert" not in g, "message HTML lu comme du texte", g)
+    mail("ana@suite.test", "Doublon", "un", id=first); collect(); check(log()[0]["subject"] != "Doublon", "message déjà traité : rien de plus")
+    for i in range(14): mail("bavard@suite.test", f"Salve {i}", "encore")
+    collect(); collect(); check(php("count", "SELECT UserRequest WHERE title LIKE 'Salve%'") == 12 and "trop" in log()[0]["reason"], "robot emballé : arrêt à douze tickets par heure")
+    mail("ana@suite.test", "Par le planificateur", "ok"); check(php("process", "ItilSuite\\Inbox\\InboxProcess") == "Support : 1", "relève automatique"); s.ok(M, "delete", id=b["id"])
+
+
+def monitoring(s, ids):
+    print("Supervision"); M = "itil-monitoring"; srv = php("new", "Server", json.dumps({"name": "srv-mon", "org_id": ids["org"], "status": "production", "managementip": "10.9.9.9"}))
+    conf = {"label": "Zabbix", "tool": "zabbix", "enabled": True, "threshold": "major", "wait": 0, "reopen": 60, "resolve": True, "unplaced": True, "org_id": ids["org"]}
+    r = s.ok(M, "save", source=conf); tok, sid = r["token"], r["id"]; check(len(tok) == 48 and tok not in json.dumps(r["sources"]) + s.page(M), "jeton montré une seule fois")
+    send = lambda tk=tok, **k: endpoint(M, "receive.php", tk, k); check(send("0" * 48)["code"] == 401, "jeton inconnu refusé")
+    z = lambda status="PROBLEM", **k: send(**{"event_id": "e1", "title": "Disque plein <img src=x>", "host": "srv-mon.suite.test", "ip": "10.9.9.9", "severity": "5", "status": status, "message": "95 %", **k})
+    check(z()["ok"] and z()["ok"], "alerte Zabbix reçue deux fois"); a = s.ok(M, "alerts", state="open"); check(len(a) == 1 and a[0]["occurrences"] == 2 and a[0]["ci"]["name"] == "srv-mon" and a[0]["ticket"], "une alerte, un incident, le bon équipement", str(a)[:400])
+    tk = php("find", "SELECT Incident WHERE title LIKE '%Disque plein%'")["id"]; g = php("get", "Incident", tk, "priority", "origin", "description", "caller_id_friendlyname"); check(g["priority"] == "1" and g["origin"] == "monitoring" and "<img" not in g["description"], "incident critique, texte inoffensif", str(g)); check(php("count", f"SELECT lnkFunctionalCIToTicket WHERE ticket_id = {tk} AND functionalci_id = {srv}") == 1, "équipement lié à l'incident")
+    z(event_id="e2", title="Mémoire saturée", severity="4"); check(php("count", "SELECT Incident WHERE title LIKE '%Mémoire%'") == 0, "seconde alerte du même serveur : même incident")
+    z("OK"); check(php("get", "Incident", tk, "status")["status"] == "new", "une alerte reste : incident maintenu"); z("OK", event_id="e2"); check(php("get", "Incident", tk, "status")["status"] == "resolved", "retour à la normale : incident résolu")
+    z(); check(php("get", "Incident", tk, "status")["status"] == "assigned", "l'alerte revient : même incident rouvert")
+    z(event_id="e3", title="Charge", severity="2", host="autre", ip=""); check(next(x for x in s.ok(M, "alerts", state="open") if x["title"] == "Charge")["handling"] == "minor", "alerte mineure : pas d'incident")
+    r2 = s.ok(M, "save", source={**conf, "label": "Prometheus", "tool": "prometheus", "wait": 5}); P = {"alerts": [{"status": "firing", "labels": {"alertname": "InstanceDown", "instance": "http://srv-mon:9100/metrics", "severity": "critical"}, "annotations": {"summary": "srv-mon injoignable"}, "fingerprint": "f1"}]}
+    r = endpoint(M, "receive.php", "", P, {"Authorization": f"Bearer {r2['token']}"}); check(r["ok"], "Alertmanager, jeton Bearer", str(r)); x = next(x for x in s.ok(M, "alerts", state="open") if x["title"] == "srv-mon injoignable"); check(x["ticket"] is None and x["ci"]["name"] == "srv-mon" and x["handling"] == "waiting", "en observation avant d'ouvrir", str(x))
+    P["alerts"][0]["status"] = "resolved"; endpoint(M, "receive.php", r2["token"], P); check(next(x for x in s.ok(M, "alerts", state="resolved") if x["title"] == "srv-mon injoignable")["handling"] == "short", "alerte trop brève : rien d'ouvert")
+    P["alerts"][0].update(status="firing", fingerprint="f2"); endpoint(M, "receive.php", r2["token"], P); php("set", "MonitoringAlert", php("find", "SELECT MonitoringAlert WHERE alert_key = 'f2'")["id"], "first_seen", "@-10 minutes"); php("process", "ItilSuite\\Monitoring\\MonitoringProcess"); check(next(x for x in s.ok(M, "alerts", state="open") if x["title"] == "srv-mon injoignable")["ticket"], "délai passé : incident")
+    r3 = s.ok(M, "save", source={**conf, "label": "Centreon", "tool": "centreon"}); C = lambda h, st="DOWN": endpoint(M, "receive.php", r3["token"], {"host": h, "state": st, "type": "PROBLEM", "output": "PING CRITICAL", "ip": ""})
+    n = php("count", "SELECT Incident"); [C(f"poste-{i}") for i in range(25)]; check(php("count", "SELECT Incident") - n == 15, "panne générale : vingt-cinq machines, quinze incidents au plus puis regroupement")
+    ch = php("new", "RoutineChange", json.dumps({"title": "Mise à jour", "description": "x", "org_id": ids["org"], "caller_id": php("find", "SELECT Person WHERE email = 'ana@suite.test'")["id"]})); m2 = php("new", "Server", json.dumps({"name": "srv-maint", "org_id": ids["org"], "status": "production"})); php("new", "lnkFunctionalCIToTicket", json.dumps({"functionalci_id": m2, "ticket_id": ch})); php("change", ch); C("srv-maint"); check(next(x for x in s.ok(M, "alerts", state="open") if x["host"] == "srv-maint")["handling"] == "maintenance", "maintenance prévue : pas d'incident")
+    check(endpoint(M, "receive.php", tok, b"pas du json")["code"] == 400, "message illisible refusé"); tom = Session("tom", "Tom-Pass-2026!"); check(tom.ok(M, "alerts", state="open") and not tom.call(M, "sources")["ok"], "technicien : alertes oui, sources non")
+
+
+def sso(s, ids):
+    print("Connexion unique"); M = "itil-sso"; issuer = f"http://{HOST}:{OIDC}"; conf = {"label": "Entreprise", "preset": "other", "enabled": True, "issuer": issuer, "client_id": "itil", "client_secret": "Sso-Secret-1", "login_claim": "email", "domains": ["suite.test"], "create": True, "org_id": ids["org"], "profiles": ["Portal user"], "group_claim": "groups", "groups": [{"name": "dsi", "profiles": ["Support Agent"]}], "link_local": False}
+    check(not s.call(M, "save", provider={**conf, "issuer": "http://pirate.test"})["ok"] and not s.call(M, "save", provider={**conf, "issuer": "https://accounts.google.com", "domains": []})["ok"], "émetteur en clair ou ouvert à tous refusé")
+    p = s.ok(M, "save", provider=conf)[0]; check("Sso-Secret-1" not in s.page(M) + json.dumps(p), "secret jamais renvoyé")
+
+    def enter(claims=None, attack="", to="/pages/UI.php", follow=True):
+        urllib.request.urlopen(f"http://127.0.0.1:{OIDC}/next?set=" + urllib.parse.quote(json.dumps({"attack": attack, "claims": claims or {"email": "lea.sso@suite.test", "given_name": "Léa", "family_name": "Morin"}})))
+        x = Session.__new__(Session); x.token = {}; x.o = urllib.request.build_opener(urllib.request.HTTPSHandler(context=t.NOVERIFY), urllib.request.HTTPCookieProcessor(t.http.cookiejar.CookieJar()), Local()); x.page_ = x.get(f"/pages/exec.php?exec_module={M}&exec_page=start.php&exec_env=production&provider={p['id']}&to={urllib.parse.quote(to)}"); return x
+
+    class Local(urllib.request.HTTPRedirectHandler):
+        """Le navigateur du test atteint le fournisseur par la boucle locale."""
+        def redirect_request(self, req, fp, code, msg, headers, url):
+            self.last = url; return super().redirect_request(req, fp, code, msg, headers, url.replace(issuer, f"http://127.0.0.1:{OIDC}"))
+
+    home = urllib.request.urlopen(URL + "/pages/UI.php", context=t.NOVERIFY).read().decode(); check("Continuer avec Entreprise" in home or "Continue with Entreprise" in home, "bouton sur la page de connexion")
+    x = enter(); u = php("user", "lea.sso@suite.test"); check(u and u["profiles"] == ["Portal user"] and "ipb-" in x.page_, "première entrée : compte créé, portail ouvert", x.page_[:300])
+    x = enter({"email": "max.sso@suite.test", "name": "Max", "groups": ["dsi", "autre"]}); check(php("user", "max.sso@suite.test")["profiles"] == ["Support Agent"] and "ibo-navigation-menu" in x.page_, "profil donné par le groupe, console ouverte")
+    enter({"email": "max.sso@suite.test", "groups": []}); check(php("user", "max.sso@suite.test")["profiles"] == ["Portal user"], "groupe retiré : profil retiré")
+    for attack in ("none", "hs256", "key", "aud", "nonce", "expired", "iss"):
+        check("Connexion refusée" in enter(attack=attack).page_ or "Sign-in refused" in enter(attack=attack).page_, f"jeton refusé : {attack}")
+    for label, claims in (("autre domaine", {"email": "a@pirate.test"}), ("adresse non vérifiée", {"email": "lea.sso@suite.test", "email_verified": False}), ("compte local", {"email": "admin"})):
+        check("ibo-navigation-menu" not in (y := enter(claims)).page_ and "ipb-" not in y.page_, f"entrée refusée : {label}")
+    s.ok(M, "save", provider={**p, "domains": []}); check("ibo-navigation-menu" not in enter({"email": "admin"}).page_, "compte administrateur local hors de portée du fournisseur")
+    check("pirate" not in enter(to="//pirate.test/").page_, "retour vers un autre site ignoré")
+    z = Session.__new__(Session); z.token = {}; z.o = urllib.request.build_opener(urllib.request.HTTPSHandler(context=t.NOVERIFY), urllib.request.HTTPCookieProcessor(t.http.cookiejar.CookieJar())); check("refus" in z.get(f"/pages/exec.php?exec_module={M}&exec_page=callback.php&exec_env=production&code=x&state=y").lower(), "retour sans demande préalable refusé")
+    s.ok(M, "delete", id=p["id"])
+
+
+def main():
+    subprocess.run(["docker", "cp", HERE / "suite-fixture.php", f"{BOX}:/tmp/suite-fixture.php"], check=True, capture_output=True); subprocess.run(["docker", "exec", BOX, "chmod", "644", "/tmp/suite-fixture.php"], check=True); subprocess.run(["docker", "exec", BOX, "supervisorctl", "stop", "scheduler"], check=True, capture_output=True)
+    d = pathlib.Path(tempfile.mkdtemp(dir="/var/tmp")); procs = []; only = sys.argv[4].split(",") if len(sys.argv) > 4 else []
+    try:
+        box, p = dovecot(d); procs = [p, subprocess.Popen([sys.executable, HERE / "oidc.py", str(OIDC), f"http://{HOST}:{OIDC}"])]; time.sleep(2)
+        s = Session("admin", PWD); check("ibo-navigation-menu" in s.home, "connexion administrateur"); ids = php("ids") or php("setup")
+        for name, run in (("inbox", lambda: inbox(s, ids, box)), ("monitoring", lambda: monitoring(s, ids)), ("sso", lambda: sso(s, ids))):
+            if not only or name in only: run()
+        print(f"{t.count} contrôles passés.")
+    finally:
+        for p in procs: p.terminate()
+        subprocess.run(["docker", "exec", BOX, "supervisorctl", "start", "scheduler"], capture_output=True); shutil.rmtree(d, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    main()

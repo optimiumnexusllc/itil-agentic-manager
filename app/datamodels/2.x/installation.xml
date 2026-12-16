@@ -16,8 +16,11 @@
             <module>itil-directory</module>
             <module>itil-discovery</module>
             <module>itil-expiry</module>
+            <module>itil-inbox</module>
+            <module>itil-monitoring</module>
             <module>itil-notify</module>
             <module>itil-request</module>
+            <module>itil-sso</module>
             <module>itil-suite-base</module>
             <module>itil-white-label</module>
             <module>combodo-backoffice-darkmoon-theme</module>

@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<itop_design xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="3.3">
+  <classes>
+    <class id="MonitoringAlert" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_monitoring_alert</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="title"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-server.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="title"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="source_id" xsi:type="AttributeString">
+          <sql>source_id</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="source_name" xsi:type="AttributeString">
+          <sql>source_name</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="alert_key" xsi:type="AttributeString">
+          <sql>alert_key</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="title" xsi:type="AttributeString">
+          <sql>title</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="host" xsi:type="AttributeString">
+          <sql>host</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="ip" xsi:type="AttributeString">
+          <sql>ip</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="severity" xsi:type="AttributeEnum">
+          <values>
+            <value id="info"><code>info</code></value>
+            <value id="warning"><code>warning</code></value>
+            <value id="major"><code>major</code></value>
+            <value id="critical"><code>critical</code></value>
+          </values>
+          <sql>severity</sql>
+          <default_value>warning</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <display_style>list</display_style>
+        </field>
+        <field id="state" xsi:type="AttributeEnum">
+          <values>
+            <value id="open"><code>open</code></value>
+            <value id="resolved"><code>resolved</code></value>
+          </values>
+          <sql>state</sql>
+          <default_value>open</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <display_style>list</display_style>
+        </field>
+        <field id="handling" xsi:type="AttributeEnum">
+          <values>
+            <value id="ticket"><code>ticket</code></value>
+            <value id="waiting"><code>waiting</code></value>
+            <value id="minor"><code>minor</code></value>
+            <value id="maintenance"><code>maintenance</code></value>
+            <value id="unplaced"><code>unplaced</code></value>
+            <value id="short"><code>short</code></value>
+          </values>
+          <sql>handling</sql>
+          <default_value>waiting</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <display_style>list</display_style>
+        </field>
+        <field id="occurrences" xsi:type="AttributeInteger">
+          <sql>occurrences</sql>
+          <default_value>1</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="first_seen" xsi:type="AttributeDateTime">
+          <sql>first_seen</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="last_seen" xsi:type="AttributeDateTime">
+          <sql>last_seen</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="ended_at" xsi:type="AttributeDateTime">
+          <sql>ended_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="message" xsi:type="AttributeText">
+          <sql>message</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="link" xsi:type="AttributeString">
+          <sql>link</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="ci_id" xsi:type="AttributeExternalKey">
+          <sql>ci_id</sql>
+          <target_class>FunctionalCI</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="ticket_id" xsi:type="AttributeExternalKey">
+          <sql>ticket_id</sql>
+          <target_class>Ticket</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="ticket_ref" xsi:type="AttributeExternalField">
+          <extkey_attcode>ticket_id</extkey_attcode>
+          <target_attcode>ref</target_attcode>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:MonitoringAlert:main">
+                  <rank>10</rank>
+                  <items>
+                    <item id="source_name"><rank>10</rank></item>
+                    <item id="alert_key"><rank>20</rank></item>
+                    <item id="title"><rank>30</rank></item>
+                    <item id="host"><rank>40</rank></item>
+                    <item id="ip"><rank>50</rank></item>
+                    <item id="severity"><rank>60</rank></item>
+                    <item id="state"><rank>70</rank></item>
+                    <item id="handling"><rank>80</rank></item>
+                    <item id="occurrences"><rank>90</rank></item>
+                    <item id="first_seen"><rank>100</rank></item>
+                    <item id="last_seen"><rank>110</rank></item>
+                    <item id="ended_at"><rank>120</rank></item>
+                    <item id="message"><rank>130</rank></item>
+                    <item id="link"><rank>140</rank></item>
+                    <item id="ci_id"><rank>150</rank></item>
+                    <item id="ticket_id"><rank>160</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="title"><rank>10</rank></item>
+            <item id="host"><rank>20</rank></item>
+            <item id="severity"><rank>30</rank></item>
+            <item id="state"><rank>40</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="last_seen"><rank>10</rank></item>
+            <item id="severity"><rank>20</rank></item>
+            <item id="title"><rank>30</rank></item>
+            <item id="host"><rank>40</rank></item>
+            <item id="state"><rank>50</rank></item>
+            <item id="ticket_id"><rank>60</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+  </classes>
+  <menus>
+    <menu id="ItilMonitoring" xsi:type="WebPageMenuNode" _delta="define">
+      <rank>3</rank>
+      <parent>IncidentManagement</parent>
+      <url>index.php</url>
+      <enable_admin_only>1</enable_admin_only>
+    </menu>
+  </menus>
+</itop_design>
