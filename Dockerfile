@@ -6,14 +6,16 @@ LABEL org.opencontainers.image.title="ITIL-AGENTIC-MANAGER" \
       org.opencontainers.image.source="https://github.com/optimiumnexusllc/itil-agentic-manager" \
       org.opencontainers.image.licenses="AGPL-3.0-only"
 
-RUN apt-get update \
- && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+# Les dépôts d'Ubuntu sont parfois incohérents quelques minutes, le temps d'une synchronisation : nouvel essai
+RUN for i in 1 2 3 4 5 6; do \
+      apt-get update && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       apache2 libapache2-mod-php8.3 \
       php8.3-cli php8.3-mysql php8.3-soap php8.3-xml php8.3-mbstring php8.3-gd php8.3-curl \
       php8.3-zip php8.3-ldap php8.3-intl php8.3-apcu \
       mariadb-server mariadb-client graphviz fonts-dejavu-core \
       poppler-utils snmp python3-paramiko ieee-data iproute2 iputils-ping \
       supervisor rsync curl openssl ca-certificates tini tzdata \
+      && break; [ $i != 6 ] || exit 1; rm -rf /var/lib/apt/lists/*; sleep $((i * 30)); done \
  && rm -rf /var/lib/apt/lists/* /var/lib/mysql/* /etc/apache2/sites-enabled/* /var/www/html \
  && a2enmod -q rewrite headers ssl expires remoteip \
  && install -d -o mysql -g mysql /run/mysqld \

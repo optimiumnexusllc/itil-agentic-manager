@@ -87,10 +87,15 @@ echo "$HOST" > "$M/etc/hostname"; printf '127.0.0.1 localhost\n127.0.1.1 %s\n::1
 echo "3/5 Noyau, réseau, Docker"
 printf '#!/bin/sh\nexit 101\n' > "$M/usr/sbin/policy-rc.d"; chmod 755 "$M/usr/sbin/policy-rc.d"
 cp --remove-destination /etc/resolv.conf "$M/etc/resolv.conf"
-in_image apt-get update -qq
-in_image apt-get install -y -qq --no-install-recommends "${KERNEL[@]}" initramfs-tools grub-pc-bin grub-efi-amd64-signed shim-signed grub2-common \
+# Les dépôts sont parfois incohérents quelques minutes, le temps d'une synchronisation : nouvel essai
+packages() { in_image apt-get update -qq && in_image apt-get install -y -qq --no-install-recommends "${KERNEL[@]}" initramfs-tools grub-pc-bin grub-efi-amd64-signed shim-signed grub2-common \
   systemd-sysv systemd-resolved systemd-timesyncd dbus udev kbd console-setup netplan.io iproute2 iputils-ping sudo openssh-server bash-completion less nano curl git \
-  cloud-guest-utils unattended-upgrades docker.io docker-compose-v2 plymouth plymouth-label > "$M/var/log/itil-image.log" 2>&1 || { tail -20 "$M/var/log/itil-image.log"; exit 1; }
+  cloud-guest-utils unattended-upgrades docker.io docker-compose-v2 plymouth plymouth-label > "$M/var/log/itil-image.log" 2>&1; }
+for i in 1 2 3 4 5 6; do
+  packages && break
+  [[ $i != 6 ]] || { tail -20 "$M/var/log/itil-image.log"; exit 1; }
+  rm -rf "$M"/var/lib/apt/lists/*; sleep $((i * 30))
+done
 case "$UI" in fr) loc=fr_FR.UTF-8 ;; *) loc=en_US.UTF-8 ;; esac
 printf 'XKBMODEL="pc105"\nXKBLAYOUT="%s"\nXKBVARIANT=""\nXKBOPTIONS=""\nBACKSPACE="guess"\n' "$KEYBOARD" > "$M/etc/default/keyboard"
 in_image locale-gen "$loc" > /dev/null; echo "LANG=$loc" > "$M/etc/default/locale"
