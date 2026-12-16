@@ -67,8 +67,8 @@ echo "Collecteur de découverte"
 ./itilctl discovery on > "$work/discovery.log" 2>&1 || { cat "$work/discovery.log"; exit 1; }
 for _ in $(seq 20); do docker compose logs decouverte 2>&1 | grep -q 'exploration :' && break; sleep 3; done
 docker compose logs decouverte 2>&1 | grep 'exploration :' > /dev/null && ok "collecteur relié à l'application" || { docker compose logs --tail 20 decouverte; ko "collecteur muet"; }
-./itilctl discovery off > /dev/null 2>&1
-grep -qE '^COMPOSE_PROFILES=$' .env && [[ -z "$(docker compose ps -q decouverte)" ]] && ok "collecteur arrêté" || ko "collecteur toujours actif"
+./itilctl discovery off > "$work/discovery.log" 2>&1
+grep -qE '^COMPOSE_PROFILES=$' .env && [[ -z "$(docker compose ps -q decouverte)" ]] && ok "collecteur arrêté" || { cat "$work/discovery.log"; grep PROFILES .env; docker compose ps -a; ko "collecteur toujours actif"; }
 ./itilctl restart > /dev/null 2>&1; load_fixture
 in_app grep -q "'email_transport_smtp.port' => 2527" /var/www/itil/conf/production/config-itop.php && ok "messagerie réglée dans l'interface conservée au redémarrage" || ko "messagerie écrasée par .env"
 

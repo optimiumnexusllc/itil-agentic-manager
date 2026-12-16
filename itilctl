@@ -368,7 +368,8 @@ Persistent=true" "update --auto"
         echo "Découverte en service. Réseaux, actifs et identifiants SNMP : menu Configuration > Découverte du réseau." ;;
       off)
         docker exec "$(container)" itil-admin discovery off
-        profile remove discovery; dc --profile discovery stop decouverte ;;
+        profile remove discovery
+        dc --profile discovery rm -sf decouverte ;; # retiré, pas seulement arrêté : il ne revient pas au redémarrage de Docker
       logs) dc --profile discovery logs --tail 100 -f decouverte ;;
       *) die "Usage : ./itilctl discovery on | off | logs" ;;
     esac ;;
