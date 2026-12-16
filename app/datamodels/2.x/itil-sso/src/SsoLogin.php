@@ -24,6 +24,16 @@ class SsoLogin extends AbstractLoginFSMExtension implements iLoginUIExtension
 		return ['before'];
 	}
 
+	protected function OnModeDetection(&$iErrorCode)
+	{
+		// Le démarrage de la connexion efface le mode : on le repose d'après le drapeau laissé par callback.php
+		if (Session::Get('itil_sso_login', '') !== '') {
+			Session::Set('login_mode', self::MODE);
+		}
+
+		return LoginWebPage::LOGIN_FSM_CONTINUE;
+	}
+
 	protected function OnCheckCredentials(&$iErrorCode)
 	{
 		// Seul callback.php pose ce drapeau, après vérification du jeton ; il ne sert qu'une fois

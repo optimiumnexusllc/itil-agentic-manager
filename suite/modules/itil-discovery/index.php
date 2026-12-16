@@ -42,7 +42,7 @@ $fnState = static function () use ($fnRows): array {
 
 	return [
 		'settings' => Settings::All(), 'credentials' => Settings::CredentialsForUi(),
-		'collectors' => array_map(static fn ($a) => $a + ['online' => $a['last_seen'] !== '' && $a['last_seen'] !== null && time() - strtotime((string) $a['last_seen']) < 300], $fnRows('SELECT DiscoveryCollector', ['name', 'org_id', 'org_id_friendlyname', 'status', 'last_seen', 'version', 'host', 'networks'], ['name' => true], 100)),
+		'collectors' => array_map(static fn ($a) => $a + ['online' => $a['last_seen'] !== '' && $a['last_seen'] !== null && time() - strtotime((string) $a['last_seen']) < 300], $fnRows("SELECT DiscoveryCollector WHERE host != 'itil-inventory'", ['name', 'org_id', 'org_id_friendlyname', 'status', 'last_seen', 'version', 'host', 'networks'], ['name' => true], 100)),
 		'subnets' => array_map(static fn ($a) => $a + ['url' => (int) $a['subnet_id'] > 0 ? Ui::ObjectUrl('Subnet', $a['subnet_id']) : null, 'size' => max(0, 2 ** (32 - Net::Prefix($a['cidr'])) - 2)], $fnRows('SELECT DiscoverySubnet', ['cidr', 'name', 'vlan_tag', 'state', 'reason', 'source', 'gateway', 'hosts', 'last_scan', 'subnet_id', 'collector_id_friendlyname'], ['vlan_tag' => true, 'cidr' => true], 1000)),
 		'counts' => $aCounts, 'review' => Ui::Count("SELECT DiscoveredAsset WHERE status = 'review'"), 'missing' => Ui::Count("SELECT DiscoveredAsset WHERE status = 'missing'"), 'vlans' => Ui::Count('SELECT VLAN'),
 		'running' => $fnRows("SELECT DiscoveryRun WHERE status IN ('planned', 'running')", ['type', 'cidr', 'status'], ['planned_at' => true], 50),

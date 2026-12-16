@@ -76,7 +76,7 @@ class Settings
 	 */
 	public static function CredentialsFor(DBObject $oCollector, string $sCidr = '', string $sGateway = ''): array
 	{
-		$oSearch = DBObjectSearch::FromOQL('SELECT DiscoveryCollector');
+		$oSearch = DBObjectSearch::FromOQL("SELECT DiscoveryCollector WHERE status = 'active'");
 		$oSearch->AllowAllData();
 		$oSet = new DBObjectSet($oSearch, ['id' => true]);
 		$oSet->SetLimit(1);

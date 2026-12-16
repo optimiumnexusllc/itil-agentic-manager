@@ -4,7 +4,6 @@
 
 use Combodo\iTop\Application\Helper\Session;
 use ItilSuite\Sso\Sso;
-use ItilSuite\Sso\SsoLogin;
 use ItilSuite\UserError;
 
 require_once APPROOT.'application/startup.inc.php';
@@ -15,7 +14,6 @@ try {
 	[$sLogin, $sTo] = Sso::Finish($_GET);
 	LoginWebPage::ResetSession();
 	Session::RegenerateId();
-	Session::Set('login_mode', SsoLogin::MODE);
 	Session::Set('itil_sso_login', $sLogin);
 	header('Location: '.($sTo !== '' ? $sTo : utils::GetAbsoluteUrlAppRoot().'pages/UI.php'), true, 302);
 } catch (UserError $e) {

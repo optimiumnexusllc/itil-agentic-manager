@@ -89,7 +89,9 @@ class Endpoint
 	/** En-tête X-Token ou Authorization: Bearer */
 	public static function Token(): string
 	{
-		$sAuth = (string) ($_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '');
+		// Apache ne recopie pas Authorization dans $_SERVER : on lit les en-têtes eux-mêmes
+		$aHeaders = array_change_key_case(function_exists('getallheaders') ? getallheaders() : []);
+		$sAuth = (string) ($_SERVER['HTTP_AUTHORIZATION'] ?? $aHeaders['authorization'] ?? '');
 
 		return trim((string) ($_SERVER['HTTP_X_TOKEN'] ?? '')) ?: (preg_match('/^Bearer\s+(\S+)$/i', $sAuth, $m) ? $m[1] : '');
 	}

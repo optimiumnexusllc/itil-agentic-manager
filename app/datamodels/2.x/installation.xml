@@ -17,6 +17,7 @@
             <module>itil-discovery</module>
             <module>itil-expiry</module>
             <module>itil-inbox</module>
+            <module>itil-inventory</module>
             <module>itil-monitoring</module>
             <module>itil-notify</module>
             <module>itil-request</module>

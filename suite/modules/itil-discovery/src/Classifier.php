@@ -135,12 +135,14 @@ class Classifier
 
 		// --- SSH
 		if ($aSsh !== []) {
-			$f['os'] = (string) ($aSsh['os'] ?? '') ?: 'Linux';
-			$f['os_version'] = (string) ($aSsh['os_version'] ?? '');
+			if (!isset($h['directory'])) {
+				$f['os'] = (string) ($aSsh['os'] ?? '') ?: 'Linux';
+				$f['os_version'] = (string) ($aSsh['os_version'] ?? '');
+			}
 			if (in_array((int) ($aSsh['chassis'] ?? 0), [8, 9, 10, 14, 31, 32], true)) {
 				$oSelf->Add('pc', 90, Ui::T('châssis de portable', 'laptop chassis'));
 				$f['type'] = 'laptop';
-			} elseif ($f['virtual'] === '') {
+			} elseif ($f['virtual'] === '' && !isset($h['directory'])) {
 				$oSelf->Add('server', 85, Ui::T('serveur ', 'server ').($aSsh['os_pretty'] ?? 'Linux'));
 			}
 			!empty($aSsh['vms']) && $oSelf->Add('hypervisor', 100, Ui::T('héberge des machines virtuelles', 'hosts virtual machines'));

@@ -4,7 +4,7 @@
 Le faux moteur répond par des règles simples et prévisibles : il vérifie la mécanique des agents, pas la qualité d'un modèle.
 GET /mails rend les e-mails reçus ; POST /mode {"down": true} simule une panne du moteur.
 """
-import base64, email, hashlib, html, json, math, re, socketserver, ssl, sys, threading, unicodedata
+import base64, email, hashlib, html, json, math, re, socketserver, ssl, sys, threading, unicodedata, urllib.parse
 from email import policy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -60,6 +60,14 @@ class Http(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path == "/mails":
             return self.reply(MAILS)
+        if self.path.startswith("/v1/vulns/"):
+            fixed = [{"introduced": "0"}] + ([{"fixed": "3.0.13-0ubuntu3.5"}] if "1111" in self.path else [])
+            return self.reply({"id": self.path.split("/")[-1], "upstream": ["CVE-" + self.path.split("CVE-")[-1]], "details": "Faille <script>x</script>", "published": "2026-11-02T00:00:00Z", "severity": [{"type": "CVSS_V3", "score": "CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H"}, {"type": "Ubuntu", "score": "high"}], "affected": [{"package": {"ecosystem": "Ubuntu:24.04:LTS", "name": "openssl"}, "ranges": [{"events": fixed}]}]})
+        if self.path.startswith("/rest/json/cves"):
+            hit = "firefox:128.0" in urllib.parse.unquote(self.path)
+            return self.reply({"totalResults": int(hit), "vulnerabilities": [{"cve": {"id": "CVE-2026-3333", "published": "2026-11-03T00:00:00", "descriptions": [{"lang": "en", "value": "Use after free"}], "metrics": {"cvssMetricV31": [{"cvssData": {"baseScore": 6.5}}]}, "configurations": [{"nodes": [{"cpeMatch": [{"criteria": "cpe:2.3:a:mozilla:firefox:*:*", "versionEndExcluding": "129.0"}]}]}]}}] if hit else []})
+        if self.path == "/kev":
+            return self.reply({"vulnerabilities": [{"cveID": "CVE-2026-3333"}]})
         if self.path == "/hooks":
             return self.reply(HOOKS)
         if STATE["down"]:
@@ -70,6 +78,8 @@ class Http(BaseHTTPRequestHandler):
         data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         if self.path == "/mode":
             STATE.update(data); return self.reply(STATE)
+        if self.path == "/v1/querybatch":  # base OSV : openssl 3.0.13-0ubuntu3.1 est vulnérable, 3.0.13-0ubuntu3.5 ne l'est plus
+            return self.reply({"results": [{"vulns": [{"id": i} for i in ("UBUNTU-CVE-2026-1111", "USN-1-1", "UBUNTU-CVE-2026-2222")]} if q["package"]["name"] == "openssl" and q["version"].endswith("3.1") else {} for q in data["queries"]]})
         if self.path == "/hook":
             HOOKS.append(data); return self.reply({})
         if STATE["down"]:

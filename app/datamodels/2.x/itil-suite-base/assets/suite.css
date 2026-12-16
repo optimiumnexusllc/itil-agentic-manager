@@ -148,3 +148,4 @@ a:focus-visible,button:focus-visible,[tabindex]:focus-visible,.its-switch:focus-
 td>div>.ai-conf{display:flex}
 .dsc-who{border:0;padding:0;margin:16px 0 0}.dsc-who legend{font-weight:600;margin-bottom:8px}
 .sso-group{border-top:1px solid var(--its-line);padding:12px 0}.sso-group input[type=text]{flex:1}
+.inv-hot{color:#A3200D;font-weight:600}.inv-flaw small{display:block;max-width:46ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

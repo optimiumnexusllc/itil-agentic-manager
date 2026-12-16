@@ -28,6 +28,9 @@ switch ($sAction) {
 		$oOrg = $fnOne("SELECT Organization WHERE code = 'SUITE'");
 		$out = $oOrg === null ? null : ['org' => (int) $oOrg->GetKey(), 'contract' => (int) $fnOne("SELECT CustomerContract WHERE name = 'Contrat suite'")->GetKey(), 'service' => (int) $fnOne("SELECT Service WHERE name = 'Courriel'")->GetKey()];
 		break;
+	case 'cvss':
+		$out = ItilSuite\Inventory\Vulnerabilities::Score($a[0]);
+		break;
 	case 'envid':
 		$out = MetaModel::GetEnvironmentId();
 		break;
