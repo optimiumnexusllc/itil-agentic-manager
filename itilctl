@@ -33,14 +33,31 @@ wait_healthy() {
   die "Le service n'est pas devenu opérationnel en 20 minutes"
 }
 
-put() { # écrit une valeur dans .env
-  if grep -q "^$1=" .env; then sed -i "s|^$1=.*|$1=${2//&/\\&}|" .env; else echo "$1=$2" >> .env; fi
+put() { # écrit une valeur dans .env, quels que soient ses caractères
+  local line="$1=$2" tmp file="${FILE:-.env}"
+  [[ "$2" != *$'\n'* ]] || die "valeur sur plusieurs lignes refusée pour $1"
+  tmp="$(umask 077; mktemp .env.XXXXXX)"
+  KEY="$1" LINE="$line" awk 'index($0, ENVIRON["KEY"] "=") == 1 {if (!done) print ENVIRON["LINE"]; done = 1; next} {print} END {if (!done) print ENVIRON["LINE"]}' "$file" > "$tmp"
+  mv "$tmp" "$file"
+}
+get() { sed -n "s/^$1=//p" .env 2> /dev/null | head -n 1; }
+seconds() { # âge d'une date en secondes
+  echo $(( $(date +%s) - $(date -d "$1" +%s 2> /dev/null || echo 0) ))
 }
 profile() { # add|remove <profil>
   local list
   list="$(sed -n 's/^COMPOSE_PROFILES=//p' .env | tr ',' '\n' | grep -vx "$2" | grep . || true)"
   [[ "$1" == remove ]] || list="$(printf '%s\n%s' "$list" "$2" | grep .)"
   put COMPOSE_PROFILES "$(paste -sd, <<< "$list")"
+}
+
+# L'application est jointe par la boucle locale : le jeton du collecteur ne quitte pas le serveur
+collector_url() {
+  local key=HTTP_PORT scheme=http port
+  if [[ "$(get PUBLIC_URL)" == https:* && "$(get BEHIND_PROXY)" != 1 ]]; then key=HTTPS_PORT scheme=https; fi
+  port="$(get "$key")"
+  if [[ "$port" == *:* && ! "$port" =~ ^(127\.|0\.0\.0\.0) ]]; then die "$key n'écoute pas sur 127.0.0.1 : renseignez DISCOVERY_URL et DISCOVERY_TOKEN dans .env"; fi
+  put DISCOVERY_URL "$scheme://127.0.0.1:${port##*:}/pages/exec.php?exec_module=itil-discovery&exec_page=collector.php&exec_env=production"
 }
 
 backup() {
@@ -57,9 +74,122 @@ backup() {
   echo "Sauvegarde : $file"
 }
 
+# Copie hors du serveur, puis ménage. Les sauvegardes d'avant mise à jour suivent la même durée.
+backup_daily() {
+  local dest days
+  backup
+  dest="$(get BACKUP_COPY)" days="$(get BACKUP_KEEP_DAYS)"; [[ "$days" =~ ^[0-9]+$ ]] || days=30
+  file="$(find backups -maxdepth 1 -name 'itil-2*.tar.gz' -printf '%T@ %p\n' | sort -n | tail -n 1 | cut -d' ' -f2-)"
+  if [[ "$dest" =~ ^[^/:]+:.+ ]]; then
+    scp -q -o BatchMode=yes -o ConnectTimeout=20 "$file" "$dest/" || die "Sauvegarde faite, mais la copie vers $dest a échoué"
+    echo "Copiée vers $dest"
+  elif [[ -n "$dest" ]]; then
+    [[ -d "$dest" ]] || die "Sauvegarde faite, mais $dest n'existe pas (partage non monté ?)"
+    cp "$file" "$dest/.copie" && mv "$dest/.copie" "$dest/$(basename "$file")" || die "Sauvegarde faite, mais la copie vers $dest a échoué"
+    find "$dest" -maxdepth 1 -name 'itil-2*.tar.gz' -mtime "+$days" -delete
+    echo "Copiée vers $dest"
+  fi
+  find backups -maxdepth 1 -name 'itil-*.tar.gz' -mtime "+$days" ! -samefile "$(cat backups/derniere-maj 2> /dev/null || echo /dev/null)" -delete
+}
+
+UNITS=/etc/systemd/system
+unit() { # nom, description, horaire, commande
+  cat > "$UNITS/$1.service" <<UNIT
+[Unit]
+Description=ITIL-AGENTIC-MANAGER, $2
+After=docker.service
+Requires=docker.service
+[Service]
+Type=oneshot
+WorkingDirectory=$PWD
+ExecStart=$PWD/itilctl $4
+TimeoutStartSec=2h
+UNIT
+  cat > "$UNITS/$1.timer" <<UNIT
+[Unit]
+Description=ITIL-AGENTIC-MANAGER, $2
+[Timer]
+$3
+[Install]
+WantedBy=timers.target
+UNIT
+}
+
+# Une seule opération à la fois : la surveillance ne doit pas relancer un service qu'une mise à jour a arrêté
+locked() { exec 9> .itilctl.lock; flock -w 3600 9 || die "Une autre opération est en cours"; }
+
+# Relance un service malade deux passages de suite, au plus une fois par heure. Ne touche ni à un arrêt voulu, ni au mode secours.
+heal() {
+  local id state mark=/run/itil-malade last=/run/itil-relance
+  flock -n 9 || return 0
+  id="$(dc ps -aq itil)"
+  [[ -n "$id" ]] || return 0
+  state="$(docker inspect -f '{{.State.Status}}/{{if .State.Health}}{{.State.Health.Status}}{{end}}' "$id")"
+  case "$state" in running/healthy|running/starting) rm -f "$mark"; return 0 ;; esac
+  ! docker exec "$id" test -f /var/www/itil/.itil/rescue 2> /dev/null || die "Mode secours : intervention nécessaire (itilctl logs, itilctl rollback)"
+  if [[ ! -f "$mark" ]]; then touch "$mark"; echo "État $state : nouvel examen au prochain passage"; return 0; fi
+  if [[ -f "$last" ]] && (( $(date +%s) - $(stat -c %Y "$last") < 3600 )); then die "Service en défaut ($state) malgré une relance"; fi
+  touch "$last"; rm -f "$mark"
+  echo "Service en défaut ($state) : relance"
+  dc restart itil; wait_healthy
+}
+
+check() { # contrôle complet ; code 1 si un point est en défaut
+  local bad=0 url host port id age days text
+  line() { # ok|avis|defaut, sujet, texte
+    local sign LC_ALL=C.UTF-8 pad="              " # printf compte les octets, pas les lettres accentuées
+    case "$1" in ok) sign='✓' ;; avis) sign='!' ;; *) sign='✗'; bad=1 ;; esac
+    if [[ "${JSON:-0}" == 1 ]]; then printf '%s\t%s\t%s\n' "$1" "$2" "$3"; else echo "  $sign $2${pad:${#2}} $3"; fi
+  }
+  url="$(get PUBLIC_URL)"; id="$(dc ps -q itil)"
+  if [[ -n "$id" && "$(docker inspect -f '{{.State.Health.Status}}' "$id")" == healthy ]]; then line ok Service "en service"; else line defaut Service "arrêté ou en défaut : itilctl logs"; fi
+  host="${url#*://}"; port="${host##*:}"; host="${host%%:*}"
+  [[ "$port" =~ ^[0-9]+$ ]] || { [[ "$url" == https:* ]] && port=443 || port=80; }
+  if [[ "$(get BEHIND_PROXY)" == 1 && -z "$(get TLS_HOST)" ]]; then
+    local inner; inner="$(get HTTP_PORT)"
+    [[ "$inner" == *:* ]] || inner="127.0.0.1:$inner"
+    if curl -fs -m 15 "http://$inner/webservices/status.php" 2> /dev/null | grep -q RUNNING; then line ok Adresse "répond derrière votre proxy ($inner)"; else line defaut Adresse "pas de réponse sur $inner"; fi
+  elif curl -fsk -m 15 --noproxy '*' --connect-to "$host:$port:127.0.0.1:$port" "$url/webservices/status.php" 2> /dev/null | grep -q RUNNING; then
+    line ok Adresse "$url répond"
+    if [[ "$url" == https:* ]]; then
+      text="$(openssl s_client -connect "127.0.0.1:$port" -servername "$host" < /dev/null 2> /dev/null | openssl x509 -noout -enddate -issuer -subject 2> /dev/null || true)"
+      days=$(( 0 - $(seconds "$(sed -n 's/^notAfter=//p' <<< "$text")") / 86400 ))
+      if (( days < 1 )); then line defaut Certificat "expiré ou illisible"
+      elif [[ "$(sed -n 's/^issuer=//p' <<< "$text")" == "$(sed -n 's/^subject=//p' <<< "$text")" ]]; then line avis Certificat "auto-signé, $days jours : itilctl tls letsencrypt <e-mail>, ou certs/"
+      elif (( days < 15 )); then line avis Certificat "expire dans $days jours"
+      else line ok Certificat "valable $days jours"; fi
+    fi
+  else line defaut Adresse "$url ne répond pas"; fi
+  while IFS=$'\t' read -r state topic text; do [[ -z "$text" ]] || line "$state" "$topic" "$text"; done \
+    < <(if [[ -n "$id" ]]; then docker exec "$id" itil-admin check 2> /dev/null || printf 'defaut\tApplication\tcontrôle interne impossible\n'; fi)
+  if [[ "$(get COMPOSE_PROFILES)" == *ai* ]]; then
+    if [[ -z "$(dc ps -q ollama)" ]]; then line defaut "IA locale" "moteur arrêté : itilctl ai on"
+    elif text="$(get AI_MODEL)"; dc exec -T ollama ollama list < /dev/null 2> /dev/null | awk '{print $1}' | grep -qE "^$text(:latest)?$"; then line ok "IA locale" "$text"
+    else line defaut "IA locale" "modèle $text absent : itilctl ai pull"; fi
+  fi
+  text="$(find backups -maxdepth 1 -name 'itil-*.tar.gz' -printf '%T@\n' 2> /dev/null | sort -n | tail -n 1 || true)"
+  if [[ -z "$text" ]]; then line avis Sauvegarde "aucune sur le serveur : itilctl backup, ou itilctl schedule on"
+  else
+    age=$(( ($(date +%s) - ${text%.*}) / 3600 ))
+    if (( age < 49 )); then line ok Sauvegarde "il y a $age h"; else line avis Sauvegarde "il y a $((age / 24)) jours"; fi
+  fi
+  if [[ -f "$UNITS/itil-backup.timer" ]]; then
+    local unit failed=""
+    for unit in itil-backup itil-watch itil-update; do ! systemctl -q is-failed "$unit.service" 2> /dev/null || failed+=" $unit"; done
+    if [[ -n "$failed" ]]; then line defaut Planification "dernier passage en échec :$failed (journalctl -u <nom>)"; else line ok Planification "sauvegarde et surveillance actives"; fi
+  elif [[ -f /etc/cron.d/itil ]]; then line ok Planification "par cron"
+  else line avis Planification "aucune : itilctl schedule on"; fi
+  text="$(df -P -BG . | awk 'NR==2 {sub("G","",$4); print $4}')"
+  if (( text >= 5 )); then line ok Disque "$text Go libres"; elif (( text >= 2 )); then line avis Disque "$text Go libres seulement"; else line defaut Disque "$text Go libres"; fi
+  [[ "$(get IMAGE)" != *:previous ]] || line avis Version "version précédente rétablie, mises à jour suspendues (IMAGE= dans .env)"
+  return $bad
+}
+
 get_image() { # image publiée si elle est accessible, sinon construction locale
   if [[ "${BUILD:-0}" != 1 ]] && dc pull -q itil; then
     echo "Image publiée récupérée."
+  elif [[ "${BUILD:-0}" != 1 && "${1:-}" != update && -n "$(get IMAGE)" ]] && docker image inspect "$(get IMAGE)" > /dev/null 2>&1; then
+    echo "Registre injoignable : image $(get IMAGE) déjà présente."
   else
     [[ "${BUILD:-0}" == 1 ]] || echo "Image publiée indisponible (cause ci-dessus)."
     [[ "${BUILD:-0}" == 1 || "${1:-}" != update || -d .git ]] || die "Mise à jour impossible : ni image publiée, ni dépôt Git pour actualiser les sources"
@@ -69,13 +199,129 @@ get_image() { # image publiée si elle est accessible, sinon construction locale
 }
 
 case "${1:-help}" in
-  up)      dc up -d --no-build; wait_healthy ;;
+  up)      locked; dc up -d --no-build; wait_healthy ;;
+  set)
+    [[ "${2:-}" =~ ^[A-Z][A-Z0-9_]*$ && -f .env ]] || die "Usage : ./itilctl set <RÉGLAGE> [valeur], puis ./itilctl restart"
+    if [[ $# -ge 3 ]]; then value="$3"; else read -r -s -p "Valeur de $2 : " value; echo; fi # un secret tapé ici ne reste pas dans l'historique
+    if [[ "$2" == SECRET_* ]]; then
+      (umask 077; touch secrets.env); FILE=secrets.env put "$2" "$value" # hors de .env : l'application n'en a pas besoin en permanence
+    else put "$2" "$value"; fi ;;
+  check)
+    if [[ "${2:-}" == --json ]]; then
+      rc=0; text="$(JSON=1 check)" || rc=1
+      awk -F'\t' 'BEGIN {printf "["} {for (i = 1; i <= 3; i++) {gsub(/\\/, "\\\\", $i); gsub(/"/, "\\\"", $i)} printf "%s{\"state\":\"%s\",\"topic\":\"%s\",\"text\":\"%s\"}", (NR > 1 ? "," : ""), $1, $2, $3} END {print "]"}' <<< "$text"
+      exit $rc
+    fi
+    check ;;
+  heal)    exec 9> .itilctl.lock; heal ;;
+  schedule)
+    case "${2:-}" in
+      on)
+        update=0; [[ "${3:-}" != --update ]] || update=1
+        # Un horaire décalé par machine évite que tout un parc sauvegarde ou télécharge à la même minute
+        shift_min=$(( $(hostname | cksum | cut -d' ' -f1) % 60 ))
+        if [[ -d /run/systemd/system ]]; then
+          unit itil-backup "sauvegarde" "OnCalendar=*-*-* 02:$(printf %02d "$shift_min"):00
+Persistent=true" "backup --daily"
+          unit itil-watch "surveillance" "OnBootSec=10min
+OnUnitActiveSec=5min" "heal"
+          rm -f "$UNITS"/itil-update.*
+          [[ $update == 0 ]] || unit itil-update "mise à jour" "OnCalendar=Sun *-*-* 04:$(printf %02d "$shift_min"):00
+Persistent=true" "update --auto"
+          systemctl daemon-reload
+          for unit in itil-backup itil-watch; do systemctl enable -q --now "$unit.timer"; done
+          if [[ $update == 1 ]]; then systemctl enable -q --now itil-update.timer; fi
+        else
+          [[ -d /etc/cron.d ]] || die "Ni systemd, ni cron sur ce serveur"
+          { echo "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+            echo "$shift_min 2 * * * root '$PWD/itilctl' backup --daily 2>&1 | logger -t itil"
+            echo "*/5 * * * * root '$PWD/itilctl' heal 2>&1 | logger -t itil"
+            [[ $update == 0 ]] || echo "$shift_min 4 * * 0 root '$PWD/itilctl' update --auto 2>&1 | logger -t itil"; } > /etc/cron.d/itil
+        fi
+        echo "Sauvegarde chaque nuit, surveillance toutes les cinq minutes$([[ $update == 0 ]] || echo ", mise à jour le dimanche")." ;;
+      off)
+        if [[ -d /run/systemd/system ]]; then systemctl disable -q --now itil-{backup,watch,update}.timer 2> /dev/null || true; rm -f "$UNITS"/itil-{backup,watch,update}.{service,timer}; systemctl daemon-reload; fi
+        rm -f /etc/cron.d/itil; echo "Planification retirée." ;;
+      status) if [[ -d /run/systemd/system ]]; then systemctl list-timers --all 'itil-*' --no-pager; else cat /etc/cron.d/itil; fi ;;
+      *) die "Usage : ./itilctl schedule on [--update] | off | status" ;;
+    esac ;;
+  tls)
+    [[ -f .env ]] || die ".env absent"
+    url="$(get PUBLIC_URL)"; host="${url#https://}"
+    case "${2:-}" in
+      letsencrypt)
+        issuer="${3:-}"
+        [[ "$issuer" == internal || "$issuer" =~ ^[^[:space:]@]+@[^[:space:]@]+$ ]] || die "Usage : ./itilctl tls letsencrypt <e-mail>"
+        [[ "$url" =~ ^https://[A-Za-z0-9.-]+$ ]] || die "PUBLIC_URL doit être https://<nom public>, sans port : $url"
+        [[ -n "$(get TLS_HOST)" ]] || { put TLS_OLD_HTTP_PORT "$(get HTTP_PORT)"; put TLS_OLD_HTTPS_PORT "$(get HTTPS_PORT)"; put TLS_OLD_TRUSTED_PROXY "$(get TRUSTED_PROXY)"; }
+        # L'application quitte le réseau public : seul le serveur de certificats y reste
+        for pair in "TLS_HOST=$host" "TLS_ISSUER=$issuer" HTTP_PORT=127.0.0.1:8180 HTTPS_PORT=127.0.0.1:8543 BEHIND_PROXY=1 TRUSTED_PROXY=reseau; do put "${pair%%=*}" "${pair#*=}"; done
+        profile add letsencrypt
+        [[ "$(get DISCOVERY_URL)" != *://127.0.0.1:* ]] || collector_url
+        [[ "${4:-}" != --no-start ]] || exit 0
+        dc up -d --no-build; wait_healthy
+        insecure=(--retry 0); [[ "$issuer" != internal ]] || insecure=(-k)
+        for _ in $(seq 40); do
+          if curl -fsS -m 8 --noproxy '*' "${insecure[@]}" --connect-to "$host:443:127.0.0.1:$(get TLS_HTTPS_PORT | grep . || echo 443)" "$url/webservices/status.php" 2> /dev/null | grep -q RUNNING; then echo "Certificat en service pour $host, renouvelé automatiquement."; exit 0; fi
+          sleep 3
+        done
+        dc logs --tail 20 https >&2
+        die "Pas encore de certificat : vérifiez que $host mène ici et que les ports 80 et 443 sont ouverts depuis Internet. Nouvel essai automatique." ;;
+      off)
+        [[ -n "$(get TLS_HOST)" ]] || die "Le certificat automatique n'est pas en service"
+        dc --profile letsencrypt rm -sf https
+        profile remove letsencrypt
+        put HTTP_PORT "$(get TLS_OLD_HTTP_PORT)"; put HTTPS_PORT "$(get TLS_OLD_HTTPS_PORT)"; put TRUSTED_PROXY "$(get TLS_OLD_TRUSTED_PROXY)"
+        put BEHIND_PROXY 0; put TLS_HOST ""; put TLS_ISSUER ""
+        [[ "$(get DISCOVERY_URL)" != *://127.0.0.1:* ]] || collector_url
+        dc up -d --no-build; wait_healthy ;;
+      *) die "Usage : ./itilctl tls letsencrypt <e-mail> | off" ;;
+    esac ;;
+  apply)
+    [[ -r "${2:-}" ]] || die "Usage : ./itilctl apply <réglages.json>"
+    # Les secrets cités par le fichier passent par l'environnement de cette seule commande, jamais par ses arguments
+    args=()
+    mapfile -t names < <(grep -oE '"env:SECRET_[A-Z0-9_]+"' "$2" | sed 's/"env:\(.*\)"/\1/' | sort -u)
+    for name in ${names[@]+"${names[@]}"}; do
+      if [[ -z "${!name:-}" ]]; then export "$name=$(sed -n "s/^$name=//p" secrets.env 2> /dev/null | head -n 1)"; fi
+      args+=(-e "$name")
+    done
+    docker exec -i ${args[@]+"${args[@]}"} "$(container)" itil-admin apply < "$2" ;;
+  bundle) # lot pour un serveur sans Internet : ce répertoire, sans ses secrets, et les images
+    shift; ai=0 out=itil-hors-ligne.tar
+    for arg in "$@"; do if [[ "$arg" == --ai ]]; then ai=1; else out="$arg"; fi; done
+    [[ ! -e "$out" ]] || die "$out existe déjà"
+    work="$(mktemp -d "$(dirname "$(readlink -f "$out")")/.lot.XXXXXX")"; trap 'rm -rf "$work"' EXIT
+    images=("$(dc config --images itil | head -n 1)" "$(dc --profile letsencrypt config --images https | head -n 1)")
+    [[ $ai == 0 ]] || images+=("$(dc --profile ai config --images ollama | head -n 1)")
+    for image in "${images[@]}"; do docker image inspect "$image" > /dev/null 2>&1 || docker pull -q "$image"; done
+    echo "Images : ${images[*]}"
+    docker save -o "$work/images.tar" "${images[@]}"
+    mkdir "$work/itil-agentic-manager"
+    tar -c --exclude=./.env --exclude=./secrets.env --exclude='./.env.??????' --exclude=./backups --exclude=./certs --exclude=./.git --exclude=./.itilctl.lock --exclude="./$(basename "$out")" --exclude='./.lot.*' . | tar -x -C "$work/itil-agentic-manager"
+    mkdir -p "$work/itil-agentic-manager/certs"
+    (cd "$work" && sha256sum images.tar > images.tar.sha256 && tar -cf lot.tar itil-agentic-manager images.tar images.tar.sha256)
+    mv "$work/lot.tar" "$out"
+    echo "Lot prêt : $out. Sur l'autre serveur, où Docker est installé :"
+    echo "  tar -xf $(basename "$out") -C /opt && sudo /opt/itil-agentic-manager/install.sh --offline --url https://…" ;;
+  load)
+    [[ -f "${2:-}" ]] || die "Usage : ./itilctl load <images.tar>"
+    (cd "$(dirname "$2")" && sha256sum -c --quiet "$(basename "$2").sha256") || die "Lot abîmé : $2"
+    docker load -q -i "$2" ;;
+  uninstall)
+    if [[ "${2:-}" == --purge ]]; then echo "Tout sera supprimé, données, modèles et certificats compris. Les archives de $PWD/backups restent."; else echo "Le service et sa planification seront retirés. Les données restent dans les volumes Docker."; fi
+    if [[ "${2:-}" != --yes && "${3:-}" != --yes ]]; then read -r -p "Taper OUI pour continuer : " answer; [[ "$answer" == OUI ]] || die "Annulé"; fi
+    "$0" schedule off
+    [[ ! -f /etc/itil-os.conf ]] || ./os/brand.sh uninstall
+    if [[ "${2:-}" == --purge ]]; then dc --profile '*' down -v; else dc --profile '*' down; fi
+    [[ "$(readlink -f /usr/local/bin/itilctl 2> /dev/null)" != "$(readlink -f "$0")" ]] || rm -f /usr/local/bin/itilctl
+    echo "Désinstallé. Le répertoire $PWD peut être supprimé ; .env contient les mots de passe nécessaires pour reprendre les données." ;;
   down)    dc down ;;
-  restart) dc up -d --no-build --force-recreate; wait_healthy ;;
+  restart) locked; dc up -d --no-build --force-recreate; wait_healthy ;;
   status)  dc ps; docker exec "$(container)" supervisorctl -c /etc/supervisor/itil.conf status ;;
   logs)    shift; dc logs -f --tail 200 "$@" itil ;;
   image)   get_image ;;
-  backup)  backup "${2:-}" ;;
+  backup)  locked; if [[ "${2:-}" == --daily ]]; then backup_daily; else backup "${2:-}"; fi ;;
   ai)
     [[ -f .env ]] || die ".env absent"
     case "${2:-}" in
@@ -110,13 +356,8 @@ case "${1:-help}" in
         if [[ -z "$(sed -n 's/^DISCOVERY_TOKEN=//p' .env)" ]]; then
           token="$(docker exec "$(container)" itil-admin collector "$(hostname | tr -cd 'A-Za-z0-9.-')" | tail -n 1)"
           [[ "$token" =~ ^[0-9a-f]{48}$ ]] || die "Création du collecteur impossible : $token"
-          # L'application est jointe par la boucle locale : le jeton ne quitte pas le serveur
-          key=HTTP_PORT scheme=http
-          if grep -q '^PUBLIC_URL=https:' .env && ! grep -q '^BEHIND_PROXY=1' .env; then key=HTTPS_PORT scheme=https; fi
-          port="$(sed -n "s/^$key=//p" .env)"
-          if [[ "$port" == *:* && ! "$port" =~ ^(127\.|0\.0\.0\.0) ]]; then die "$key n'écoute pas sur 127.0.0.1 : renseignez DISCOVERY_URL et DISCOVERY_TOKEN dans .env"; fi
+          collector_url
           put DISCOVERY_TOKEN "$token"
-          put DISCOVERY_URL "$scheme://127.0.0.1:${port##*:}/pages/exec.php?exec_module=itil-discovery&exec_page=collector.php&exec_env=production"
         fi
         profile add discovery
         docker exec "$(container)" itil-admin discovery on
@@ -141,6 +382,7 @@ case "${1:-help}" in
       read -r -p "Les données actuelles seront remplacées par $file. Taper OUI pour continuer : " answer
       [[ "$answer" == OUI ]] || die "Restauration annulée"
     fi
+    [[ -n "${ITILCTL_LOCKED:-}" ]] || locked
     id="$(container)"
     docker cp -q "$file" "$id:/var/www/itil/.itil/import.tar.gz"
     rc=0; docker exec "$id" itil-admin restore /var/www/itil/.itil/import.tar.gz || rc=$?
@@ -148,14 +390,37 @@ case "${1:-help}" in
     [[ $rc -eq 0 ]] || exit "$rc"
     wait_healthy ;;
   update)
+    auto=0; lot=""
+    case "${2:-}" in --auto) auto=1 ;; --offline) lot="$(readlink -f "${3:-}")"; [[ -f "$lot" ]] || die "Usage : ./itilctl update --offline <lot.tar>" ;; "") ;; *) die "Usage : ./itilctl update [--auto | --offline <lot.tar>]" ;; esac
+    locked; export ITILCTL_LOCKED=1
+    if [[ "$(get IMAGE)" == *:previous ]]; then
+      [[ $auto == 0 ]] || { echo "Version précédente rétablie : mises à jour automatiques suspendues (vider IMAGE= dans .env pour reprendre)."; exit 0; }
+      die "Version précédente rétablie : vider IMAGE= dans .env avant de mettre à jour"
+    fi
+    if [[ $auto == 1 && -z "$lot" ]]; then # rien de neuf : ni sauvegarde, ni interruption
+      dc pull -q itil || die "Registre injoignable"
+      [[ "$(docker image inspect -f '{{.Id}}' "$(dc config --images itil | head -n 1)")" != "$(docker inspect -f '{{.Image}}' "$(container)")" ]] || { echo "Déjà à jour."; exit 0; }
+    fi
     file="backups/itil-avant-maj-$(date +%Y%m%d-%H%M%S).tar.gz"
     backup "$file"
     old="$(docker inspect -f '{{.Image}}' "$(container)")"
     docker tag "$old" itil-agentic-manager:previous
     echo "$file" > backups/derniere-maj
-    if [[ -d .git ]]; then git pull --ff-only; fi
-    get_image update
-    dc up -d --no-build; wait_healthy
+    if [[ -n "$lot" ]]; then
+      work="$(mktemp -d "$PWD/.lot.XXXXXX")"; trap 'rm -rf "$work"' EXIT
+      tar -xf "$lot" -C "$work"
+      "$0" load "$work/images.tar"
+      cp -a "$work/itil-agentic-manager/." .
+    else
+      if [[ -d .git ]]; then git pull --ff-only; fi
+      get_image update
+    fi
+    if ! (dc up -d --no-build && wait_healthy); then
+      [[ $auto == 1 ]] || die "La nouvelle version ne démarre pas. Retour en arrière : ./itilctl rollback"
+      echo "La nouvelle version ne démarre pas : retour à la précédente." >&2
+      "$0" rollback --yes || die "Retour en arrière impossible : itilctl logs"
+      die "Mise à jour annulée, version et données précédentes rétablies"
+    fi
     new="$(docker inspect -f '{{.Image}}' "$(container)")"
     [[ "$new" != "$old" ]] && echo "Nouvelle version en service." || echo "Déjà à jour : aucune nouvelle version." ;;
   rollback)
@@ -165,7 +430,8 @@ case "${1:-help}" in
       read -r -p "Retour à la version précédente et aux données de $file. Taper OUI : " answer
       [[ "$answer" == OUI ]] || die "Annulé"
     fi
-    sed -i 's|^IMAGE=.*|IMAGE=itil-agentic-manager:previous|' .env
+    [[ -n "${ITILCTL_LOCKED:-}" ]] || { locked; export ITILCTL_LOCKED=1; }
+    put IMAGE itil-agentic-manager:previous
     dc up -d --no-build
     for _ in $(seq 120); do # application ou mode secours : la restauration fonctionne dans les deux cas
       docker exec "$(container)" supervisorctl -c /etc/supervisor/itil.conf pid > /dev/null 2>&1 && break; sleep 5
@@ -187,17 +453,29 @@ case "${1:-help}" in
     cat <<'HELP'
 Commandes :
   up, down, restart       démarrer, arrêter, recréer (restart applique les changements de .env)
+  check [--json]          contrôle complet : service, certificat, sauvegardes, e-mails, IA, disque
   status, logs            état des services, journal en continu
+  set <RÉGLAGE> [valeur]  modifier .env, puis : restart ; SECRET_… va dans secrets.env
+  apply <réglages.json>   appliquer des réglages métier (annuaire, messagerie, équipes…)
+
   backup [fichier]        sauvegarde complète (base, configuration, extensions) dans backups/
   restore <archive>       restauration ; accepte aussi une sauvegarde native .tar.gz d'iTop
+  schedule on [--update]  sauvegarde chaque nuit, surveillance ; --update : mise à jour le dimanche
+  schedule off | status
   update                  sauvegarde, récupération de la nouvelle version et mise à niveau
+  update --offline <lot>  mise à jour sans Internet
   rollback                annuler la dernière mise à jour (version et données)
-  extension <répertoire>  installer une extension
+
+  tls letsencrypt <mail>  certificat reconnu, renouvelé automatiquement ; tls off pour revenir
   ai on [modèle] | off    installer ou arrêter l'IA locale
   discovery on | off      découvrir les sous-réseaux, VLAN et actifs depuis ce serveur
   os on | off | status    habiller le serveur (démarrage, console, SSH, shell) ou le rétablir
+  extension <répertoire>  installer une extension
   rebuild                 recompiler le modèle de données
   reset-password [login]  changer le mot de passe d'un compte local
+
+  bundle [fichier] [--ai] lot d'installation pour un serveur sans Internet
+  uninstall [--purge]     retirer le service ; --purge supprime aussi les données
 HELP
     [[ "${1:-help}" == help ]] || exit 2 ;;
 esac

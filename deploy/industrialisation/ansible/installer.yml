@@ -1,0 +1,94 @@
+# Installation et mise à niveau d'un parc de serveurs. Rejouable.
+#   ansible-playbook -i inventaire.ini installer.yml
+#   ansible-playbook -i inventaire.ini installer.yml -e itil_mise_a_jour=true
+- name: ITIL-AGENTIC-MANAGER
+  hosts: itil
+  become: true
+  serial: "{{ itil_par_lot | default(1) }}" # un serveur après l'autre : un échec n'atteint pas les suivants
+  vars:
+    itil_source: https://raw.githubusercontent.com/optimiumnexusllc/itil-agentic-manager/main/install.sh
+    itil_repertoire: /opt/itil-agentic-manager
+    itil_reponses: {} # INSTALL_ALL, LETSENCRYPT_EMAIL, SMTP_HOST… voir reponses.exemple.conf
+    itil_secrets: {} # SECRET_… , à chiffrer avec ansible-vault
+    itil_reglages: "" # fichier JSON local, voir reglages.exemple.json
+    itil_mise_a_jour: false
+  tasks:
+    - name: Outils déjà présents
+      ansible.builtin.shell: command -v curl && command -v git
+      register: outils
+      changed_when: false
+      failed_when: false
+
+    - name: Outils nécessaires
+      ansible.builtin.package:
+        name: [curl, git]
+        state: present
+      when: outils.rc != 0
+
+    - name: Répertoire des réponses
+      ansible.builtin.file:
+        path: /etc/itil-install
+        state: directory
+        mode: "0700"
+
+    - name: Fichier de réponses
+      ansible.builtin.copy:
+        dest: /etc/itil-install/reponses.conf
+        mode: "0600"
+        content: |
+          PUBLIC_URL={{ itil_url }}
+          INSTALL_DIR={{ itil_repertoire }}
+          {% for cle, valeur in ({'INSTALL_ALL': 'oui'} | combine(itil_reponses, itil_secrets)).items() %}
+          {{ cle }}={{ valeur }}
+          {% endfor %}
+          {% if itil_reglages %}
+          INSTALL_SETTINGS=reglages.json
+          {% endif %}
+      no_log: true
+      register: reponses
+
+    - name: Réglages métier
+      ansible.builtin.copy:
+        src: "{{ itil_reglages }}"
+        dest: /etc/itil-install/reglages.json
+        mode: "0600"
+      when: itil_reglages | length > 0
+      register: reglages
+
+    - name: Programme d'installation
+      ansible.builtin.get_url:
+        url: "{{ itil_source }}"
+        dest: /etc/itil-install/install.sh
+        mode: "0700"
+        force: true
+
+    - name: État actuel
+      ansible.builtin.command: "{{ itil_repertoire }}/itilctl check --json"
+      register: avant
+      changed_when: false
+      failed_when: false
+
+    - name: Installation
+      ansible.builtin.command: /etc/itil-install/install.sh --config /etc/itil-install/reponses.conf
+      when: avant.rc | default(1) != 0 or reponses is changed or reglages is changed
+      register: installation
+      changed_when: true
+      failed_when: installation.rc not in [0, 3] # 3 : en service, un composant facultatif à reprendre
+
+    - name: Mise à jour, annulée d'elle-même en cas d'échec
+      ansible.builtin.command: "{{ itil_repertoire }}/itilctl update --auto"
+      when: itil_mise_a_jour | bool and installation is skipped
+      register: maj
+      changed_when: "'Nouvelle version' in maj.stdout"
+
+    - name: Contrôle
+      ansible.builtin.command: "{{ itil_repertoire }}/itilctl check --json"
+      register: controle
+      changed_when: false
+      retries: 5
+      delay: 20
+      until: controle.rc == 0
+
+    - name: Points à regarder
+      ansible.builtin.debug:
+        msg: "{{ controle.stdout | from_json | rejectattr('state', 'equalto', 'ok') | map(attribute='text') | list }}"

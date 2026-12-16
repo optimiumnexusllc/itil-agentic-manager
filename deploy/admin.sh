@@ -66,7 +66,13 @@ case "${1:-}" in
   discovery)
     as_web php "$PHP_TOOLS/discovery.php" "${2:-}"
     ;;
+  check)
+    as_web php "$PHP_TOOLS/check.php"
+    ;;
+  apply) # réglages métier, JSON lu sur l'entrée standard ; les secrets « env:SECRET_… » viennent de l'environnement de la commande
+    runuser -u www-data -- php "$PHP_TOOLS/apply.php"
+    ;;
   *)
-    die "Commandes : backup, restore, extension, rebuild, reset-password"
+    die "Commandes : backup, restore, extension, rebuild, reset-password, check, apply"
     ;;
 esac

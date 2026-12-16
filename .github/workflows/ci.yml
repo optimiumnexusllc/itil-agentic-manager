@@ -18,6 +18,11 @@ jobs:
       - uses: actions/checkout@v5
       - name: Scripts shell
         run: shellcheck -x -e SC1091,SC2034,SC2015 install.sh itilctl deploy/*.sh tests/*.sh tools/rebrand/*.sh os/*.sh os/bin/itil os/console/*.sh os/image/*.sh suite/modules/itil-inventory/agents/agent.sh
+      - name: Déploiement en nombre
+        run: |
+          pipx install ansible-core
+          ansible-playbook --syntax-check -i deploy/industrialisation/ansible/inventaire.exemple.ini deploy/industrialisation/ansible/installer.yml
+          python3 -c "import json, yaml; yaml.safe_load(open('deploy/industrialisation/cloud-init.yaml')); json.load(open('deploy/industrialisation/reglages.exemple.json'))"
       - name: Syntaxe PHP
         run: find deploy/php tools tests app/application app/core app/setup app/sources app/pages app/dictionaries suite/modules -name '*.php' -print0 | xargs -0 -n 50 -P 4 sh -c 'for f; do php -l "$f" > /dev/null || exit 255; done' _
       - name: Syntaxe JavaScript et Python
@@ -44,6 +49,32 @@ jobs:
           sudo ln -sf /etc/apparmor.d/usr.sbin.slapd /etc/apparmor.d/disable/
           sudo apparmor_parser -R /etc/apparmor.d/usr.sbin.slapd || true
       - run: sudo E2E_INSTALL_ARGS=--build REAL_SOURCES=1 tests/e2e.sh
+
+  installation:
+    name: Serveur nu, tout en une commande
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - run: pipx install ansible-core
+      - run: sudo env "PATH=$PATH" CI=true tests/install_test.sh
+
+  docker:
+    name: Docker sur ${{ matrix.systeme }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        systeme: ["rockylinux:9", "almalinux:9", "debian:12"]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Docker installé par install.sh
+        run: |
+          for i in 1 2 3 4 5; do docker pull -q ${{ matrix.systeme }} && break; sleep $((i * 30)); done
+          docker run --rm -v "$PWD:/src:ro" ${{ matrix.systeme }} bash -c '
+            command -v curl > /dev/null || { apt-get update -q && apt-get install -y -q curl ca-certificates; } > /dev/null
+            sed "/^main \"\$@\"$/d" /src/install.sh > /tmp/install.sh && . /tmp/install.sh && install_docker && docker --version && docker compose version'
 
   agents:
     name: Agent d'inventaire (${{ matrix.systeme }})
@@ -101,7 +132,7 @@ jobs:
 
   publication:
     name: Image ghcr.io
-    needs: [controle, e2e, agents]
+    needs: [controle, e2e, agents, installation, docker]
     if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-24.04
     timeout-minutes: 60

@@ -94,19 +94,27 @@ Détails, garanties et limites : [docs/SYSTEME.md](docs/SYSTEME.md).
 
 ## Installer
 
-Sur un serveur Linux avec Docker et 2 Go de mémoire :
+Sur un serveur Linux, même sans Docker :
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/optimiumnexusllc/itil-agentic-manager/main/install.sh \
-  | sudo bash -s -- --url https://itil.mondomaine.fr
+  | sudo bash -s -- --all --url https://itil.mondomaine.fr --letsencrypt vous@mondomaine.fr
 ```
 
-Ajouter `--ai` pour l'IA locale (8 Go de mémoire), `--os` pour habiller aussi le serveur, `--install-docker` si Docker est absent, `--demo` pour des données d'exemple. `install.sh --help` liste les options.
+Cette commande contrôle le serveur, installe Docker, l'application et le certificat, met en service la découverte du réseau et, à partir de 8 Go de mémoire, l'IA locale. Elle planifie ensuite les sauvegardes et la surveillance, puis vérifie l'ensemble.
 
-La commande crée les secrets, installe la base et l'application, active HTTPS et les tâches planifiées, puis attend que le service réponde.
+Sans nom public, retirer `--letsencrypt` : le certificat sera auto-signé. Pour répondre à quelques questions à la place, télécharger `install.sh` et le lancer sans option.
 Le mot de passe du compte `admin` est dans `/opt/itil-agentic-manager/.env` ; changez-le après la première connexion.
 
-Le certificat est auto-signé au départ. Pour le remplacer, déposez `server.crt` et `server.key` dans `certs/`, puis `./itilctl restart`.
+| Besoin | Moyen |
+|---|---|
+| Installer sans question | `--config reponses.conf` |
+| Arriver avec l'annuaire, la messagerie, les équipes et la marque déjà réglés | `--settings reglages.json` |
+| Plusieurs serveurs | Ansible |
+| Machine créée chez un hébergeur | cloud-init |
+| Serveur sans Internet | `itilctl bundle`, puis `install.sh --offline` |
+
+Détail : [docs/INSTALLATION.md](docs/INSTALLATION.md).
 
 ## Exploiter
 
@@ -115,9 +123,13 @@ Depuis `/opt/itil-agentic-manager`, en root :
 | Commande | Effet |
 |---|---|
 | `./itilctl status` / `logs` | état des services, journal |
+| `./itilctl check` | contrôle complet : service, certificat, e-mails, sauvegardes, IA, disque |
+| `./itilctl schedule on` | sauvegarde chaque nuit et relance d'un service en panne ; `--update` ajoute la mise à jour du dimanche |
+| `./itilctl tls letsencrypt <e-mail>` | certificat reconnu, renouvelé seul |
+| `./itilctl apply <réglages.json>` | applique des réglages métier depuis un fichier |
 | `./itilctl backup` | sauvegarde complète dans `backups/` |
 | `./itilctl restore <archive>` | restauration, y compris d'une sauvegarde native d'iTop |
-| `./itilctl update` | sauvegarde, nouvelle version, mise à niveau |
+| `./itilctl update` | sauvegarde, nouvelle version, mise à niveau ; `--auto` annule seul une mise à jour en échec |
 | `./itilctl rollback` | annule la dernière mise à jour |
 | `./itilctl extension <répertoire>` | installation d'une extension iTop |
 | `./itilctl reset-password [login]` | nouveau mot de passe |

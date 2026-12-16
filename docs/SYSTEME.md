@@ -66,7 +66,7 @@ Au premier démarrage, chaque machine :
 
 1. étend son disque, crée ses clés SSH et son identifiant ;
 2. tire au sort le mot de passe du compte `itil` et l'affiche **sur sa console**, jusqu'à ce qu'il soit changé. Aucun mot de passe n'est commun à deux machines ;
-3. télécharge et installe l'application, à l'adresse `https://<son adresse IP>`. Suivi : `journalctl -fu itil-firstboot`.
+3. télécharge et installe l'application, à l'adresse `https://<son adresse IP>`. Suivi : `journalctl -fu itil-firstboot`. Si `/etc/itil-install.conf` est présent (déposé par cloud-init par exemple), ses réponses sont suivies : voir [INSTALLATION.md](INSTALLATION.md).
 
 Le mot de passe du compte `admin` de l'application est dans `/opt/itil-agentic-manager/.env`. Pour un vrai nom de domaine, modifier `PUBLIC_URL` dans ce fichier, puis `itil restart`.
 

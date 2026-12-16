@@ -58,7 +58,28 @@ services:
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "3" }
+  # Certificat public (Let's Encrypt), démarré par « ./itilctl tls letsencrypt <e-mail> ». Seul exposé dans ce cas.
+  https:
+    image: ${CADDY_IMAGE:-caddy:2-alpine}
+    profiles: [letsencrypt]
+    restart: unless-stopped
+    environment:
+      TLS_HOST: ${TLS_HOST:-}
+      TLS_ISSUER: ${TLS_ISSUER:-}
+    ports:
+      - "${TLS_HTTP_PORT:-80}:80"
+      - "${TLS_HTTPS_PORT:-443}:443"
+    volumes:
+      - ./deploy/host/Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificats:/data
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
 volumes:
   app:
   db:
   models:
+  certificats:

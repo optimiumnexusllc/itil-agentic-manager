@@ -5,3 +5,7 @@
 /certs/*
 !/certs/.gitkeep
 __pycache__/
+/.itilctl.lock
+/.lot.*
+/*.tar
+/secrets.env

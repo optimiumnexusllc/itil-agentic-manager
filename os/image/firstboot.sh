@@ -33,4 +33,12 @@ fi
 for _ in $(seq 60); do ip -4 route show default | grep -q . && break; sleep 2; done
 ip="$(ip -4 -o route get 1.1.1.1 2> /dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p')"
 [[ -n "$ip" ]] || { echo "Pas de réseau : nouvel essai au prochain démarrage, ou « systemctl restart itil-firstboot »."; exit 1; }
-cd "$DIR" && ./install.sh --url "https://$ip" && touch "$DONE"
+cd "$DIR" || exit 1
+if [[ -r /etc/itil-install.conf ]]; then # déposé par cloud-init ou à la construction de l'image
+  grep -q '^PUBLIC_URL=.' /etc/itil-install.conf || set -- --url "https://$ip"
+  ./install.sh --config /etc/itil-install.conf "$@"; rc=$?
+else
+  ./install.sh --url "https://$ip" --schedule; rc=$?
+fi
+# 3 : application en service, un composant facultatif à reprendre
+case $rc in 0|3) touch "$DONE" ;; *) exit $rc ;; esac

@@ -1,0 +1,45 @@
+{
+  "_lisez-moi": "Gardez les rubriques utiles, supprimez les autres. « env:SECRET_… » lit un secret dans secrets.env (itilctl set SECRET_SMTP). Application : sudo itilctl apply reglages.json, autant de fois que nécessaire.",
+  "organisation": { "nom": "Exemple SA", "code": "EXEMPLE" },
+  "equipes": [
+    { "nom": "Support", "email": "support@exemple.fr" },
+    { "nom": "Réseau et serveurs" }
+  ],
+  "marque": { "name": "Assistance Exemple", "primary": "#1F6F78" },
+  "messagerie": {
+    "host": "smtp.exemple.fr", "port": 587, "security": "tls",
+    "username": "itil@exemple.fr", "password": "env:SECRET_SMTP",
+    "from": "itil@exemple.fr", "from_label": "Assistance informatique"
+  },
+  "annuaires": [
+    {
+      "label": "Annuaire Exemple", "type": "ad", "host": "dc1.exemple.fr", "port": 636, "security": "ldaps",
+      "bind_dn": "svc-itil@exemple.fr", "bind_pwd": "env:SECRET_ANNUAIRE", "base_dn": "DC=exemple,DC=fr",
+      "default_profiles": ["Portal user"],
+      "groups": [{ "dn": "CN=Informatique,OU=Groupes,DC=exemple,DC=fr", "profiles": ["Support Agent"] }],
+      "jit": true, "sync": true
+    }
+  ],
+  "connexion_unique": [
+    {
+      "label": "Microsoft", "preset": "entra", "enabled": true,
+      "issuer": "https://login.microsoftonline.com/IDENTIFIANT-ANNUAIRE/v2.0",
+      "client_id": "IDENTIFIANT-APPLICATION", "client_secret": "env:SECRET_ENTRA",
+      "domains": ["exemple.fr"], "create": true, "profiles": ["Portal user"]
+    }
+  ],
+  "boites_mail": [
+    {
+      "label": "Support", "enabled": true, "host": "imap.exemple.fr", "port": 993, "security": "ssl",
+      "username": "support@exemple.fr", "password": "env:SECRET_BOITE",
+      "unknown": "domains", "domains": ["exemple.fr"], "equipe": "Support"
+    }
+  ],
+  "supervision": [{ "label": "Zabbix", "tool": "zabbix", "threshold": "major", "equipe": "Réseau et serveurs" }],
+  "agents": ["Postes du siège"],
+  "failles": { "threshold": "high", "tickets": true, "equipe": "Support" },
+  "decouverte": { "seeds": ["10.0.0.1"], "exclude": ["10.0.99.0/24"], "scan_hours": 24 },
+  "etat_des_services": { "services": ["Messagerie", "Réseau", "Téléphonie"], "public": false },
+  "satisfaction": { "ask": true, "rest_days": 7 },
+  "rapports": [{ "label": "Rapport mensuel", "day": 2, "emails": "direction@exemple.fr" }]
+}

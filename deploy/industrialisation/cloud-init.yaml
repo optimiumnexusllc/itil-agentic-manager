@@ -1,0 +1,15 @@
+#cloud-config
+# Serveur prêt sans y ouvrir une session : coller ce fichier dans les données utilisateur de la machine
+# (AWS, Azure, OVH, Scaleway, Proxmox, OpenStack…). Suivi : sudo tail -f /var/log/itil-install.log
+package_update: true
+packages: [curl, git]
+write_files:
+  - path: /etc/itil-install.conf
+    permissions: "0600"
+    content: |
+      PUBLIC_URL=https://itil.exemple.fr
+      LETSENCRYPT_EMAIL=
+      INSTALL_ALL=oui
+runcmd:
+  - [sh, -c, "curl -fsSL --retry 5 https://raw.githubusercontent.com/optimiumnexusllc/itil-agentic-manager/main/install.sh -o /root/itil-install.sh"]
+  - [sh, -c, "bash /root/itil-install.sh --config /etc/itil-install.conf > /var/log/itil-install.log 2>&1"]

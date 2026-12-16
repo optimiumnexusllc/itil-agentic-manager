@@ -1,0 +1,12 @@
+# Certificat public obtenu et renouvelé seul. Géré par « itilctl tls » : TLS_HOST, TLS_ISSUER (adresse e-mail, ou « internal »).
+{
+	admin off
+	servers {
+		protocols h1 h2
+	}
+}
+{$TLS_HOST} {
+	tls {$TLS_ISSUER}
+	encode gzip
+	reverse_proxy itil:80
+}
