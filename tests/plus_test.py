@@ -3,12 +3,12 @@
 
 Services réels : Dovecot (paquet dovecot-imapd). Fournisseur d'identité : tests/oidc.py.
 """
-import email.message, email.utils, pathlib, shutil, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, json, os, re
+import base64, email.message, email.utils, hmac, html, pathlib, shutil, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, json, os, re
 
 import suite_test as t
 from suite_test import BOX, HERE, HOST, PWD, URL, Session, check, php
 
-IMAPS, OIDC = 2993, 21500
+IMAPS, OIDC, SSH = 2993, 21500, 20022
 
 
 def endpoint(module, page, token, data, headers=None):
@@ -213,6 +213,79 @@ def assets(s, ids):
     a = urllib.request.urlopen(f"{URL}/pages/exec.php?exec_module=itil-suite-base&exec_page=app.php&exec_env=production&f=manifest", context=t.NOVERIFY); check(json.loads(a.read())["display"] == "standalone", "application installable sur téléphone")
 
 
+def sshd(d):
+    """Vrai serveur SSH, un compte, une clé."""
+    d = d / "ssh"; d.mkdir(); os.chmod(d, 0o755); run = lambda *a: subprocess.run(a, check=True, capture_output=True)
+    run("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", d / "host"); run("ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", d / "robot"); os.makedirs("/run/sshd", exist_ok=True)
+    (d / "conf").write_text(f"Port {SSH}\nHostKey {d}/host\nAuthorizedKeysFile {d}/robot.pub\nStrictModes no\nPasswordAuthentication no\nPermitRootLogin yes\nUsePAM no\nPidFile {d}/pid\n")
+    return d, subprocess.Popen(["/usr/sbin/sshd", "-D", "-f", d / "conf", "-E", d / "log"])
+
+
+def automation(s, ids, d):
+    print("Automatisation"); M = "itil-automation"; RUN = "ItilSuite\\Automation\\Runner"; key, srv = sshd(d); ana = php("find", "SELECT Person WHERE email = 'ana@suite.test'")["id"]; team = php("find", "SELECT Team WHERE name = 'Messagerie'")["id"]; tomid = php("find", "SELECT Person WHERE email = 'tom@suite.test'")["id"]
+    (d / "ldap").mkdir(); slapd = t.slapd(d / "ldap")
+    try:
+        time.sleep(1); tom = Session("tom", "Tom-Pass-2026!"); php("portaluser", "ana", "Ana-Pass-2026!", ana); px = Session("ana", "Ana-Pass-2026!")
+        conf = {"label": "Redémarrer un service", "kind": "ssh", "who": "agents", "approval": "team", "team_id": team, "host": HOST, "port": SSH, "username": "root", "key": (key / "robot").read_text(), "command": "echo redemarrage de {service} par {note}", "params": [{"key": "service", "label": "Service", "type": "choice", "choices": ["nginx", "apache2"]}, {"key": "note", "label": "Motif", "type": "text"}]}
+        hk = s.ok(M, "hostkey", host=HOST, port=SSH); check(hk == subprocess.run(["ssh-keygen", "-lf", key / "host.pub"], capture_output=True, text=True).stdout.split()[1], "empreinte de la machine lue avant toute connexion")
+        check(not s.call(M, "save", action_def=conf)["ok"], "clé de machine non acceptée : refus"); conf["hostkey"] = hk
+        for bad in ("echo '{service}'", 'echo "a {note} b"', "echo \\{note}", "echo {inconnu}"): check(not s.call(M, "save", action_def={**conf, "command": bad})["ok"], f"commande refusée : {bad}")
+        check(not s.call(M, "save", action_def={**conf, "who": "everyone", "approval": "none"})["ok"], "ouverte à tous sans approbation : refus")
+        a = s.ok(M, "save", action_def=conf)[0]; check("PRIVATE KEY" not in json.dumps(a) + s.page(M) + tom.page(M) and hk not in tom.page(M), "clé privée jamais renvoyée, machine cachée au support")
+        check(not s.call(M, "save", action_def={**a, "host": "pirate.test", "key": ""})["ok"], "clé enregistrée non transmise à une autre machine")
+        ask = lambda who, act, **v: who.call(M, "request", id=act["id"], **v); check(not ask(px, a, values={"service": "nginx", "note": "x"})["ok"], "action du support fermée au portail")
+        check(not ask(tom, a, values={"service": "sshd", "note": "x"})["ok"] and not ask(tom, a, values={"service": "nginx", "note": "-rf"})["ok"], "choix hors liste et option déguisée refusés")
+        evil = "x'; touch /tmp/pirate-itil; echo '$(id)`id`"; r = ask(s, a, values={"service": "nginx", "note": evil})["data"]; check(r["state"] == "waiting", "demande en attente"); php("process", RUN); check(php("get", "AutomationRun", r["id"], "state")["state"] == "waiting", "rien ne s'exécute sans accord")
+        check(not s.call(M, "decide", id=r["id"], yes=True)["ok"] and not px.call(M, "decide", id=r["id"], yes=True)["ok"], "le demandeur et un tiers ne peuvent pas approuver"); tom.ok(M, "decide", id=r["id"], yes=True); check(not tom.call(M, "decide", id=r["id"], yes=True)["ok"], "une seule décision")
+        php("process", RUN); g = php("get", "AutomationRun", r["id"], "state", "output"); check(g["state"] == "done" and g["output"] == "redemarrage de nginx par " + evil and not os.path.exists("/tmp/pirate-itil"), "commande exécutée, injection inoffensive", str(g)); php("process", RUN)
+        r = ask(s, a, values={"service": "nginx", "note": "y"})["data"]; check(not tom.call(M, "decide", id=r["id"], yes=False, why="")["ok"] and tom.ok(M, "decide", id=r["id"], yes=False, why="Pas maintenant") is not None, "refus motivé"); r = ask(tom, a, values={"service": "nginx", "note": "y"})["data"]; check(not tom.call(M, "decide", id=r["id"], yes=True)["ok"], "membre de l'équipe : pas sa propre demande")
+        b = next(x for x in s.ok(M, "save", action_def={**a, "id": "", "label": "Échec", "approval": "none", "key": conf["key"], "command": "echo raté; exit 3", "params": []}) if x["label"] == "Échec"); tk = php("ticket", "Ticket automatisé", "x"); r = ask(s, b, ticket=tk)["data"]; php("process", RUN); g = php("get", "AutomationRun", r["id"], "state", "output"); check(g["state"] == "failed" and "3" in g["output"] and "raté" in g["output"], "code de retour signalé", str(g)); check("raté" in php("get", "UserRequest", tk, "private_log")["private_log"], "résultat noté dans le ticket")
+        srv.terminate(); srv.wait(); (key / "host").unlink(); (key / "host.pub").unlink(); subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", key / "host"], check=True); srv = subprocess.Popen(["/usr/sbin/sshd", "-D", "-f", key / "conf", "-E", key / "log"]); time.sleep(1); r = ask(s, b)["data"]; php("process", RUN); check(php("get", "AutomationRun", r["id"], "state")["state"] == "failed", "machine remplacée : aucune connexion")
+        w = next(x for x in s.ok(M, "save", action_def={"label": "Flux", "kind": "webhook", "who": "everyone", "approval": "manager", "url": f"http://{HOST}:{t.LLM}/hook", "secret": "Secret-Hook-1", "params": []}) if x["label"] == "Flux"); check(not ask(px, w)["ok"], "responsable inconnu : demande impossible"); php("set", "Person", ana, "manager_id", tomid); n = len(mails()); r = ask(px, w, person=tomid)["data"]; check(php("get", "AutomationRun", r["id"], "person_id")["person_id"] in (ana, str(ana)), "un utilisateur du portail n'agit que pour lui"); time.sleep(1); check(any("tom@suite.test" in m["to"] for m in mails()[n:]), "responsable prévenu")
+        tom.ok(M, "decide", id=r["id"], yes=True); php("process", RUN); x = t.stub("/signed")[-1]; check(x["signature"] == "sha256=" + hmac.new(b"Secret-Hook-1", x["body"].encode(), "sha256").hexdigest() and json.loads(x["body"])["person"]["email"] == "ana@suite.test", "webhook signé")
+        ld = dict(label="Annuaire", type="openldap", host=HOST, port=t.LDAPS, security="ldaps", verify=True, ca_pem=(d / "ldap/ca.pem").read_text(), bind_dn="cn=lecture,dc=suite,dc=test", bind_pwd="Lire-123", base_dn="dc=suite,dc=test", login_attr="uid", user_filter="(objectClass=inetOrgPerson)", default_profiles=["Portal user"], groups=[], org_id=ids["org"], language="FR FR"); did = s.ok("itil-directory", "save", server=ld)["id"]
+        z = {"label": "Réinitialiser le mot de passe", "kind": "directory_reset", "who": "everyone", "approval": "manager", "directory": did, "username": "cn=admin,dc=suite,dc=test", "password": "admin"}; check(not s.call(M, "save", action_def={**z, "who": "everyone", "kind": "directory_disable"})["ok"], "fermer un compte : jamais ouvert à tous"); z = next(x for x in s.ok(M, "save", action_def=z) if x["kind"] == "directory_reset")
+        subprocess.run(["ldapmodify", "-x", "-H", f"ldap://127.0.0.1:{t.LDAP}", "-D", "cn=admin,dc=suite,dc=test", "-w", "admin"], input="dn: uid=u5,ou=gens,dc=suite,dc=test\nchangetype: modify\nreplace: mail\nmail: ana@suite.test\n", text=True, check=True, capture_output=True)
+        bind = lambda p: subprocess.run(["ldapwhoami", "-x", "-H", f"ldap://127.0.0.1:{t.LDAP}", "-D", "uid=u5,ou=gens,dc=suite,dc=test", "-w", p], capture_output=True).returncode == 0
+        r = ask(px, z)["data"]; tom.ok(M, "decide", id=r["id"], yes=True); php("process", RUN); g = php("get", "AutomationRun", r["id"], "state", "output"); check(g["state"] == "done", "mot de passe réinitialisé dans l'annuaire", str(g)); check(not tom.call(M, "secret", id=r["id"])["ok"] and not s.call(M, "secret", id=r["id"])["ok"], "mot de passe invisible pour l'approbateur et l'administrateur"); pw = px.ok(M, "secret", id=r["id"]); check(bind(pw) and not bind("Secret-5-Ab!") and not px.call(M, "secret", id=r["id"])["ok"] and pw not in json.dumps(s.ok(M, "runs")), "nouveau mot de passe valable, lu une seule fois")
+        check(len(px.ok(M, "runs")) == 2 and not px.call(M, "save", action_def=conf)["ok"] and not tom.call(M, "delete", id=a["id"])["ok"] and not px.call(M, "find", what="person", text="a")["ok"], "chacun ne voit que ses demandes, réglages fermés")
+    finally:
+        srv.terminate(); slapd.terminate()
+
+
+def journeys(s, ids):
+    print("Arrivées et départs"); M = "itil-journeys"; P = "ItilSuite\\Journeys\\JourneyProcess"; day = lambda n: time.strftime("%Y-%m-%d", time.localtime(time.time() + 86400 * n)); tom = Session("tom", "Tom-Pass-2026!"); team = php("find", "SELECT Team WHERE name = 'Messagerie'")["id"]
+    check("Page réservée" in tom.page(M), "page fermée hors de l'équipe choisie"); st = json.loads(re.search(r"window\.ITS=(\{.*?\});", s.page(M), re.S).group(1))["settings"]; check(not s.call(M, "start", journey={"kind": "arrival"})["ok"], "étapes à enregistrer d'abord")
+    hr = php("new", "Team", json.dumps({"name": "RH", "org_id": ids["org"]})); st.update(team_id=hr, default_team=team); st["arrival"][0]["team_id"] = hr; s.ok(M, "save_settings", settings=st); rh = php("new", "Person", json.dumps({"name": "Humain", "first_name": "Rita", "email": "rita@suite.test", "org_id": ids["org"]})); php("new", "lnkPersonToTeam", json.dumps({"team_id": hr, "person_id": rh})); php("portaluser", "rita", "Rita-Pass-2026!", rh); r = Session("rita", "Rita-Pass-2026!"); check("Préparer" in r.get("/pages/exec.php?exec_module=itil-services&exec_page=status.php&exec_env=production") or r.ok(M, "all") == [], "équipe des ressources humaines admise, même au portail")
+    new = {"kind": "arrival", "first_name": "Nora", "name": "Blanc", "email": "nora@suite.test", "org_id": ids["org"], "day": day(10), "needs": ["Ordinateur", "Pirate"], "note": "<script>x</script>", "manager": php("find", "SELECT Person WHERE email = 'tom@suite.test'")["id"]}; check(not r.call(M, "start", journey={**new, "day": "demain"})["ok"] and not r.call(M, "start", journey={**new, "email": "ana@suite.test"})["ok"], "date illisible et adresse déjà prise refusées")
+    j = r.ok(M, "start", journey=new)[0]; labels = {x["label"] for x in j["tasks"]}; check("Préparer l'ordinateur" in labels and "Préparer le badge" not in labels and len(j["tasks"]) == 3, "une étape par besoin coché", str(j["tasks"])); x = next(x for x in j["tasks"] if x["label"] == "Préparer l'ordinateur"); check(x["due"] == day(7) and x["team"] == "Messagerie", "échéance et équipe de l'étape", str(x)); jid = j["id"]; tk = php("find", f"SELECT UserRequest WHERE ref = '{j['ref']}'")["id"]; check("<script" not in php("get", "UserRequest", tk, "description")["description"], "texte inoffensif")
+    php("process", P); check(php("get", "Journey", jid, "state")["state"] == "open", "parcours ouvert tant qu'il reste une étape"); [php("set", "WorkOrder", w, "status", "closed") for w in php("ids_of", f"SELECT WorkOrder WHERE ticket_id = {tk}")]; php("process", P); check(php("get", "Journey", jid, "state")["state"] == "done" and php("get", "UserRequest", tk, "status")["status"] == "resolved", "tout est fait : ticket résolu")
+    nora = php("find", "SELECT Person WHERE email = 'nora@suite.test'")["id"]; php("portaluser", "nora", "Nora-Pass-2026!", nora); pc = php("new", "PC", json.dumps({"name": "PC-NORA", "serialnumber": "NORA1", "org_id": ids["org"], "status": "production"})); php("new", "lnkContactToFunctionalCI", json.dumps({"contact_id": nora, "functionalci_id": pc}))
+    j = next(x for x in r.ok(M, "start", journey={"kind": "departure", "person": nora, "day": day(1)}) if x["kind"] == "departure"); check(any("PC-NORA (NORA1)" in x["label"] for x in j["tasks"]), "matériel à récupérer ajouté d'office", str(j["tasks"])); check(not r.call(M, "start", journey={"kind": "departure", "person": nora, "day": day(1)})["ok"], "un seul départ à la fois"); php("process", P); check(php("user", "nora")["status"] == "enabled", "accès ouvert jusqu'au dernier jour"); php("set", "Journey", j["id"], "day", "@-1 day"); php("process", P); check(php("user", "nora")["status"] == "disabled" and php("get", "Person", nora, "status")["status"] == "inactive", "accès fermé le lendemain"); r.ok(M, "cancel", id=j["id"]); check(php("count", f"SELECT WorkOrder WHERE ticket_id = {php('get', 'Journey', j['id'], 'ticket_id')['ticket_id']} AND status = 'open'") == 0, "annulation : étapes fermées")
+    check(not r.call(M, "save_settings", settings=st)["ok"], "réglages réservés aux administrateurs")
+
+
+def services(s, ids):
+    print("Services aux utilisateurs"); M = "itil-services"; tom = Session("tom", "Tom-Pass-2026!"); U = f"{URL}/pages/exec.php?exec_module={M}&exec_env=production&exec_page="; anon = lambda u, d=None: t.public(u.replace(URL, "")) if d is None else (lambda r: (r.status, r.read().decode()))(urllib.request.urlopen(urllib.request.Request(u, urllib.parse.urlencode(d).encode()), context=t.NOVERIFY))
+    ana = php("find", "SELECT Person WHERE email = 'ana@suite.test'")["id"]; php("user", "ana") or php("portaluser", "ana", "Ana-Pass-2026!", ana); px = Session("ana", "Ana-Pass-2026!")
+    s.ok(M, "save_settings", settings={"public": False, "components": ["Messagerie", "Réseau", "Messagerie", ""]}); check(not tom.call(M, "save_settings", settings={})["ok"], "réglages fermés au support"); check('"components"' not in anon(U + "status.php&format=json")[1], "page d'état fermée sans compte")
+    n = tom.ok(M, "publish", notice={"kind": "outage", "title": "Messagerie <b>coupée</b>", "message": "Retour prévu à midi", "services": ["Messagerie", "Pirate"], "org_id": 0})[0]; check(n["services"] == ["Messagerie"] and not px.call(M, "publish", notice={"title": "x"})["ok"], "annonce publiée par le support, pas par un utilisateur"); check("coupée" in px.get("/pages/exec.php?exec_module=itil-request&exec_page=index.php&exec_env=production"), "bandeau sur la page de demande")
+    tom.ok(M, "publish", notice={"kind": "degraded", "title": "Annonce privée", "message": "Suite SA seulement", "services": ["Réseau"], "org_id": ids["org"]}); j = json.loads(px.get("/pages/exec.php?exec_module=itil-services&exec_page=status.php&exec_env=production&format=json")); check([c["state"] for c in j["components"]] == ["outage", "degraded"], "état de chaque service", str(j)[:400]); s.ok(M, "save_settings", settings={"public": True, "components": ["Messagerie", "Réseau"]}); j = json.loads(anon(U + "status.php&format=json")[1]); check([c["state"] for c in j["components"]] == ["outage", "ok"] and "privée" not in json.dumps(j, ensure_ascii=False) and "coupée" in anon(U + "status.php")[1], "page publique sans les annonces internes", str(j)[:300])
+    check(not tom.call(M, "publish", notice={"kind": "maintenance", "title": "x"})["ok"], "maintenance sans dates refusée"); tom.ok(M, "update", id=n["id"], message="Tout est revenu", end=True); check(json.loads(anon(U + "status.php&format=json")[1])["components"][0]["state"] == "ok", "fin annoncée")
+    s.ok(M, "save_settings", page="satisfaction.php", settings={"ask": True, "rest_days": 7, "alert": 2}); P = "ItilSuite\\Services\\SatisfactionProcess"
+    def solved(title):
+        i = php("ticket", title, "x"); tid = php("find", "SELECT Person WHERE email = 'tom@suite.test'")["id"]; team = php("find", "SELECT Team WHERE name = 'Messagerie'")["id"]; php("set", "UserRequest", i, "team_id", team); php("set", "UserRequest", i, "agent_id", tid); php("stimulus", "UserRequest", i, "ev_autoresolve"); php("resolved_at", i, "-2 hours"); return i
+    php("config", M, "since", "@-3 hours"); a, b = solved("Écran noir"), solved("Souris cassée"); m = len(mails()); check(php("process", P) == "1 question(s)" and php("process", P) == "0 question(s)", "une question, pas deux la même semaine"); time.sleep(1); mail = next(x for x in mails()[m:] if "ana@suite.test" in x["to"]); link = html.unescape(re.search(r'href="([^"]+answer\.php[^"]+s=1)"', mail["body"]).group(1))
+    page = anon(link)[1]; aid = php("find", "SELECT SatisfactionAnswer")["id"]; check("checked" in page and php("get", "SatisfactionAnswer", aid, "score")["score"] in (0, "0"), "ouvrir le lien ne répond pas à la place de la personne"); check(anon(re.sub(r"k=\w{4}", "k=0000", link))[0] == 400 and anon(re.sub(r"a=\d+", "a=999", link))[0] == 400, "lien modifié refusé")
+    m = len(mails()); r = anon(link, {"s": 1, "comment": "Trop <i>long</i>"})[1]; check("Merci" in r or "Thank you" in r, "réponse enregistrée sans mot de passe"); time.sleep(1); check(php("get", "SatisfactionAnswer", aid, "score")["score"] in (1, "1") and any("tom@suite.test" in x["to"] for x in mails()[m:]), "mauvaise note : agent prévenu"); rep = tom.ok(M, "report", page="satisfaction.php", days=30); check(rep["average"] == 1 and rep["teams"][0]["name"] == "Messagerie" and rep["comments"][0]["comment"] == "Trop <i>long</i>", "tableau de satisfaction", str(rep)[:400])
+    key = base64.b64encode(b"k" * 32).decode(); check(not s.call(M, "teams", secret="court")["ok"], "jeton Teams mal copié refusé"); s.ok(M, "teams", secret=key)
+    def ask(text, k=b"k" * 32):
+        d = json.dumps({"type": "message", "text": text}).encode(); r = urllib.request.Request(U + "teams.php", d, {"Content-Type": "application/json", "Authorization": "HMAC " + base64.b64encode(hmac.new(k, d, "sha256").digest()).decode()})
+        try: return json.loads(urllib.request.urlopen(r, context=t.NOVERIFY).read())["text"]
+        except urllib.error.HTTPError as e: return e.code
+    x = ask("<at>Support</at> ma boîte de messagerie est pleine"); check("archiver la messagerie" in x and "text=ma%20bo" in x and "privée" not in x, "Teams : réponse de la FAQ et demande préremplie", str(x)); check(ask("x", b"z" * 32) == 401, "Teams : mauvaise signature refusée"); check("ma boîte" in px.get("/pages/exec.php?exec_module=itil-request&exec_page=index.php&exec_env=production&text=ma%20bo%C3%AEte"), "demande préremplie")
+
+
 def mails():
     return json.loads(urllib.request.urlopen(f"http://127.0.0.1:{t.LLM}/mails").read())
 
@@ -223,7 +296,7 @@ def main():
     try:
         box, p = dovecot(d); procs = [p, subprocess.Popen([sys.executable, HERE / "stubs.py", str(t.LLM), str(t.SMTP)]), subprocess.Popen([sys.executable, HERE / "oidc.py", str(OIDC), f"http://{HOST}:{OIDC}"])]; time.sleep(2)
         s = Session("admin", PWD); check("ibo-navigation-menu" in s.home, "connexion administrateur"); ids = php("ids") or php("setup")
-        for name, run in (("inbox", lambda: inbox(s, ids, box)), ("monitoring", lambda: monitoring(s, ids)), ("sso", lambda: sso(s, ids)), ("inventory", lambda: inventory(s, ids)), ("assets", lambda: assets(s, ids))):
+        for name, run in (("inbox", lambda: inbox(s, ids, box)), ("monitoring", lambda: monitoring(s, ids)), ("sso", lambda: sso(s, ids)), ("inventory", lambda: inventory(s, ids)), ("assets", lambda: assets(s, ids)), ("automation", lambda: automation(s, ids, d)), ("journeys", lambda: journeys(s, ids)), ("services", lambda: services(s, ids))):
             if not only or name in only: run()
         print(f"{t.count} contrôles passés.")
     finally:

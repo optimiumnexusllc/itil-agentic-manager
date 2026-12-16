@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<itop_design xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="3.3">
+  <classes>
+    <class id="AutomationRun" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_automation_run</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="action_label"/>
+            <attribute id="requested_at"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-server.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="action_label"/>
+            <attribute id="requested_at"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="action_id" xsi:type="AttributeString">
+          <sql>action_id</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="action_label" xsi:type="AttributeString">
+          <sql>action_label</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="params" xsi:type="AttributeText">
+          <sql>params</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="summary" xsi:type="AttributeString">
+          <sql>summary</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="state" xsi:type="AttributeEnum">
+          <values>
+            <value id="waiting"><code>waiting</code></value>
+            <value id="approved"><code>approved</code></value>
+            <value id="running"><code>running</code></value>
+            <value id="done"><code>done</code></value>
+            <value id="failed"><code>failed</code></value>
+            <value id="refused"><code>refused</code></value>
+            <value id="expired"><code>expired</code></value>
+          </values>
+          <sql>state</sql>
+          <default_value>waiting</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <display_style>list</display_style>
+        </field>
+        <field id="requester" xsi:type="AttributeString">
+          <sql>requester</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="requester_user" xsi:type="AttributeInteger">
+          <sql>requester_user</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="person_id" xsi:type="AttributeExternalKey">
+          <sql>person_id</sql>
+          <target_class>Person</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="approval" xsi:type="AttributeString">
+          <sql>approval</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="approver_id" xsi:type="AttributeExternalKey">
+          <sql>approver_id</sql>
+          <target_class>Person</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="approved_by" xsi:type="AttributeString">
+          <sql>approved_by</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="ticket_id" xsi:type="AttributeExternalKey">
+          <sql>ticket_id</sql>
+          <target_class>Ticket</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="requested_at" xsi:type="AttributeDateTime">
+          <sql>requested_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="decided_at" xsi:type="AttributeDateTime">
+          <sql>decided_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="ended_at" xsi:type="AttributeDateTime">
+          <sql>ended_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="output" xsi:type="AttributeLongText">
+          <sql>output</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="secret" xsi:type="AttributeEncryptedString">
+          <sql>secret</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:AutomationRun:main">
+                  <rank>10</rank>
+                  <items>
+                    <item id="action_id"><rank>10</rank></item>
+                    <item id="action_label"><rank>20</rank></item>
+                    <item id="params"><rank>30</rank></item>
+                    <item id="summary"><rank>40</rank></item>
+                    <item id="state"><rank>50</rank></item>
+                    <item id="requester"><rank>60</rank></item>
+                    <item id="requester_user"><rank>70</rank></item>
+                    <item id="person_id"><rank>80</rank></item>
+                    <item id="approval"><rank>90</rank></item>
+                    <item id="approver_id"><rank>100</rank></item>
+                    <item id="approved_by"><rank>110</rank></item>
+                    <item id="ticket_id"><rank>120</rank></item>
+                    <item id="requested_at"><rank>130</rank></item>
+                    <item id="decided_at"><rank>140</rank></item>
+                    <item id="ended_at"><rank>150</rank></item>
+                    <item id="output"><rank>160</rank></item>
+                    <item id="secret"><rank>170</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="requested_at"><rank>10</rank></item>
+            <item id="action_label"><rank>20</rank></item>
+            <item id="summary"><rank>30</rank></item>
+            <item id="state"><rank>40</rank></item>
+            <item id="requester"><rank>50</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="requested_at"><rank>10</rank></item>
+            <item id="action_label"><rank>20</rank></item>
+            <item id="summary"><rank>30</rank></item>
+            <item id="state"><rank>40</rank></item>
+            <item id="requester"><rank>50</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+  </classes>
+  <menus>
+    <menu id="ItilAutomation" xsi:type="WebPageMenuNode" _delta="define">
+      <rank>4</rank>
+      <parent>RequestManagement</parent>
+      <url>index.php</url>
+    </menu>
+  </menus>
+</itop_design>

@@ -120,7 +120,20 @@ class Catalog
 		return ['categories' => array_slice(array_keys($aScores), 0, 3), 'faq' => $aFaq, 'open' => array_slice($aOpen, 0, 3)];
 	}
 
+	/** Réponses de la FAQ pour l'assistant de messagerie, en texte seul */
+	public static function PublicAnswers(string $sText): array
+	{
+		return array_map(static fn ($o) => ['title' => (string) $o->Get('title'), 'text' => trim(html_entity_decode(strip_tags(str_replace(['</p>', '<br>', '</li>'], "\n", (string) $o->Get('description'))), ENT_QUOTES, 'UTF-8'))], array_slice(self::FaqObjects($sText, self::Stems($sText)), 0, 2));
+	}
+
 	private static function Faq(string $sText, array $aStems): array
+	{
+		$aOut = self::FaqObjects($sText, $aStems);
+
+		return array_map(static fn ($o) => ['id' => (int) $o->GetKey(), 'title' => $o->Get('title'), 'summary' => (string) $o->Get('summary'), 'html' => (string) $o->Get('description')], $aOut);
+	}
+
+	private static function FaqObjects(string $sText, array $aStems): array
 	{
 		if (!MetaModel::IsValidClass('FAQ')) {
 			return [];
@@ -149,7 +162,7 @@ class Catalog
 			$aOut = array_column(array_slice($aRated, 0, 3), 1);
 		}
 
-		return array_map(static fn ($o) => ['id' => (int) $o->GetKey(), 'title' => $o->Get('title'), 'summary' => (string) $o->Get('summary'), 'html' => (string) $o->Get('description')], $aOut);
+		return $aOut;
 	}
 
 	public static function Ticket(DBObject $o): array

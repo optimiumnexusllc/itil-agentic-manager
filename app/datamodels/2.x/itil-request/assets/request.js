@@ -13,7 +13,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	const segment = (name, options, value, set) => el('div', { class: 'its-segment', role: 'radiogroup', 'aria-label': name }, Object.entries(options).map(([k, l]) => el('label', {}, el('input', { type: 'radio', name: 'seg-' + name, value: k, checked: value === k, onchange: () => set(k) }), el('span', {}, l))));
 
 	function start(state) {
-		const draft = store.get();
+		const draft = B.text ? { description: B.text } : store.get();
 		const v = { description: draft.description || '', category: 0, who: 'me', blocked: 'no', answers: {}, equipment: [], files: [], caller: state.caller.id };
 		const byId = Object.fromEntries(state.catalog.map((c) => [c.id, c]));
 		if (byId[draft.category]) v.category = draft.category;
@@ -107,6 +107,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 		app.replaceChildren(el('div', { class: 'req-grid' },
 			el('form', { class: 'req-form', novalidate: true, onsubmit: (e) => e.preventDefault() },
+				(B.notices || []).length ? el('div', { class: 'svc-banner', role: 'status' }, B.notices.map((n) => el('p', {}, icon(n.kind === 'maintenance' ? 'fas fa-tools' : 'fas fa-exclamation-triangle'), el('span', {}, el('strong', {}, n.title), n.message ? ` ${n.message}` : '')))) : '',
 				B.portal ? el('h1', {}, T(`Bonjour ${state.caller.name.split(' ')[0]}, de quoi avez-vous besoin ?`, `Hello ${state.caller.name.split(' ')[0]}, what do you need?`)) : other(),
 				B.admin && B.empty ? el('div', { class: 'ntf-essential' }, el('div', {}, el('strong', {}, T('Le catalogue de services est vide', 'The service catalog is empty')), el('p', {}, T('Un catalogue de départ crée douze catégories courantes, ouvertes à toutes vos organisations. Vous le modifierez ensuite.', 'A starter catalog creates twelve common categories, open to all your organizations. You can change it later.'))), button(T('Créer le catalogue', 'Create the catalog'), 'primary', async () => { await api('starter'); location.reload(); })) : '',
 				B.closed && Object.keys(B.closed).length ? el('details', { class: 'its-note its-warning req-closed' }, el('summary', {}, T(`${Object.keys(B.closed).length} organisation(s) sans service ouvert : leurs membres ne voient aucune catégorie`, `${Object.keys(B.closed).length} organization(s) without open service: their members see no category`)), el('div', { class: 'ntf-choices' }, Object.entries(B.closed).map(([id, name]) => el('label', { class: 'ntf-choice' }, el('input', { type: 'checkbox', value: id, checked: true }), el('span', {}, name)))), button(T('Leur ouvrir le catalogue', 'Open the catalog to them'), 'soft', async () => { await api('open', { orgs: [...app.querySelectorAll('.req-closed input:checked')].map((i) => Number(i.value)) }); location.reload(); })) : '',

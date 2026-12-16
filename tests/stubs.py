@@ -8,7 +8,7 @@ import base64, email, hashlib, html, json, math, re, socketserver, ssl, sys, thr
 from email import policy
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-MAILS, HOOKS, STATE = [], [], {"down": False}
+MAILS, HOOKS, SIGNED, STATE = [], [], [], {"down": False}
 ACCOUNT = ("itil@suite.test", "Smtp-Secret-1")
 
 
@@ -68,6 +68,8 @@ class Http(BaseHTTPRequestHandler):
             return self.reply({"totalResults": int(hit), "vulnerabilities": [{"cve": {"id": "CVE-2026-3333", "published": "2026-11-03T00:00:00", "descriptions": [{"lang": "en", "value": "Use after free"}], "metrics": {"cvssMetricV31": [{"cvssData": {"baseScore": 6.5}}]}, "configurations": [{"nodes": [{"cpeMatch": [{"criteria": "cpe:2.3:a:mozilla:firefox:*:*", "versionEndExcluding": "129.0"}]}]}]}}] if hit else []})
         if self.path == "/kev":
             return self.reply({"vulnerabilities": [{"cveID": "CVE-2026-3333"}]})
+        if self.path == "/signed":
+            return self.reply(SIGNED)
         if self.path == "/hooks":
             return self.reply(HOOKS)
         if STATE["down"]:
@@ -75,13 +77,13 @@ class Http(BaseHTTPRequestHandler):
         self.reply({"models": [{"name": "factice:latest"}, {"name": "factice-embed:latest"}]})
 
     def do_POST(self):
-        data = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        raw = self.rfile.read(int(self.headers["Content-Length"])); data = json.loads(raw)
         if self.path == "/mode":
             STATE.update(data); return self.reply(STATE)
         if self.path == "/v1/querybatch":  # base OSV : openssl 3.0.13-0ubuntu3.1 est vulnérable, 3.0.13-0ubuntu3.5 ne l'est plus
             return self.reply({"results": [{"vulns": [{"id": i} for i in ("UBUNTU-CVE-2026-1111", "USN-1-1", "UBUNTU-CVE-2026-2222")]} if q["package"]["name"] == "openssl" and q["version"].endswith("3.1") else {} for q in data["queries"]]})
         if self.path == "/hook":
-            HOOKS.append(data); return self.reply({})
+            HOOKS.append(data); SIGNED.append({"body": raw.decode(), "signature": self.headers.get("X-Signature")}); return self.reply({})
         if STATE["down"]:
             return self.reply({"error": "panne simulee"}, 503)
         if self.path == "/api/embed":

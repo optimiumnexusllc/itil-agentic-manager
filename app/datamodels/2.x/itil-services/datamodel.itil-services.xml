@@ -1,0 +1,332 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<itop_design xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="3.3">
+  <classes>
+    <class id="ServiceNotice" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_service_notice</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="title"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-server.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="title"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="title" xsi:type="AttributeString">
+          <sql>title</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="kind" xsi:type="AttributeEnum">
+          <values>
+            <value id="outage"><code>outage</code></value>
+            <value id="degraded"><code>degraded</code></value>
+            <value id="maintenance"><code>maintenance</code></value>
+          </values>
+          <sql>kind</sql>
+          <default_value>outage</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <display_style>list</display_style>
+        </field>
+        <field id="services" xsi:type="AttributeString">
+          <sql>services</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="state" xsi:type="AttributeEnum">
+          <values>
+            <value id="open"><code>open</code></value>
+            <value id="resolved"><code>resolved</code></value>
+          </values>
+          <sql>state</sql>
+          <default_value>open</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <display_style>list</display_style>
+        </field>
+        <field id="org_id" xsi:type="AttributeExternalKey">
+          <sql>org_id</sql>
+          <target_class>Organization</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="start_at" xsi:type="AttributeDateTime">
+          <sql>start_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="end_at" xsi:type="AttributeDateTime">
+          <sql>end_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="ticket_id" xsi:type="AttributeExternalKey">
+          <sql>ticket_id</sql>
+          <target_class>Ticket</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:ServiceNotice:main">
+                  <rank>10</rank>
+                  <items>
+                    <item id="title"><rank>10</rank></item>
+                    <item id="kind"><rank>20</rank></item>
+                    <item id="services"><rank>30</rank></item>
+                    <item id="state"><rank>40</rank></item>
+                    <item id="org_id"><rank>50</rank></item>
+                    <item id="start_at"><rank>60</rank></item>
+                    <item id="end_at"><rank>70</rank></item>
+                    <item id="ticket_id"><rank>80</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="title"><rank>10</rank></item>
+            <item id="kind"><rank>20</rank></item>
+            <item id="state"><rank>30</rank></item>
+            <item id="start_at"><rank>40</rank></item>
+            <item id="end_at"><rank>50</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="title"><rank>10</rank></item>
+            <item id="kind"><rank>20</rank></item>
+            <item id="state"><rank>30</rank></item>
+            <item id="start_at"><rank>40</rank></item>
+            <item id="end_at"><rank>50</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+    <class id="NoticeUpdate" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_notice_update</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="notice_id"/>
+            <attribute id="posted_at"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-server.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="notice_id"/>
+            <attribute id="posted_at"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="notice_id" xsi:type="AttributeExternalKey">
+          <sql>notice_id</sql>
+          <target_class>ServiceNotice</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="posted_at" xsi:type="AttributeDateTime">
+          <sql>posted_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="message" xsi:type="AttributeText">
+          <sql>message</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="who" xsi:type="AttributeString">
+          <sql>who</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:NoticeUpdate:main">
+                  <rank>10</rank>
+                  <items>
+                    <item id="notice_id"><rank>10</rank></item>
+                    <item id="posted_at"><rank>20</rank></item>
+                    <item id="message"><rank>30</rank></item>
+                    <item id="who"><rank>40</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="notice_id"><rank>10</rank></item>
+            <item id="posted_at"><rank>20</rank></item>
+            <item id="message"><rank>30</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="notice_id"><rank>10</rank></item>
+            <item id="posted_at"><rank>20</rank></item>
+            <item id="message"><rank>30</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+    <class id="SatisfactionAnswer" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_satisfaction</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="ticket_id"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-server.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="ticket_id"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="ticket_id" xsi:type="AttributeExternalKey">
+          <sql>ticket_id</sql>
+          <target_class>Ticket</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="person_id" xsi:type="AttributeExternalKey">
+          <sql>person_id</sql>
+          <target_class>Person</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="team_id" xsi:type="AttributeExternalKey">
+          <sql>team_id</sql>
+          <target_class>Team</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="agent_id" xsi:type="AttributeExternalKey">
+          <sql>agent_id</sql>
+          <target_class>Person</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="asked_at" xsi:type="AttributeDateTime">
+          <sql>asked_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="answered_at" xsi:type="AttributeDateTime">
+          <sql>answered_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="score" xsi:type="AttributeInteger">
+          <sql>score</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="comment" xsi:type="AttributeText">
+          <sql>comment</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:SatisfactionAnswer:main">
+                  <rank>10</rank>
+                  <items>
+                    <item id="ticket_id"><rank>10</rank></item>
+                    <item id="person_id"><rank>20</rank></item>
+                    <item id="team_id"><rank>30</rank></item>
+                    <item id="agent_id"><rank>40</rank></item>
+                    <item id="asked_at"><rank>50</rank></item>
+                    <item id="answered_at"><rank>60</rank></item>
+                    <item id="score"><rank>70</rank></item>
+                    <item id="comment"><rank>80</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="ticket_id"><rank>10</rank></item>
+            <item id="score"><rank>20</rank></item>
+            <item id="team_id"><rank>30</rank></item>
+            <item id="answered_at"><rank>40</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="ticket_id"><rank>10</rank></item>
+            <item id="score"><rank>20</rank></item>
+            <item id="team_id"><rank>30</rank></item>
+            <item id="answered_at"><rank>40</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+  </classes>
+  <menus>
+    <menu id="ItilServices" xsi:type="WebPageMenuNode" _delta="define">
+      <rank>6</rank>
+      <parent>RequestManagement</parent>
+      <url>index.php</url>
+    </menu>
+    <menu id="ItilSatisfaction" xsi:type="WebPageMenuNode" _delta="define">
+      <rank>7</rank>
+      <parent>RequestManagement</parent>
+      <url>satisfaction.php</url>
+    </menu>
+  </menus>
+</itop_design>

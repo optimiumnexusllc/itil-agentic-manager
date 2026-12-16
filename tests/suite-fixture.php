@@ -93,6 +93,10 @@ switch ($sAction) {
 		}
 		break;
 	case 'portaluser':
+		if (($o = $fnOne('SELECT User WHERE login = :l', ['l' => $a[0]])) !== null) {
+			$out = (int) $o->GetKey();
+			break;
+		}
 		$oUser = MetaModel::NewObject('UserLocal', ['login' => $a[0], 'password' => $a[1], 'language' => 'FR FR', 'contactid' => (int) $a[2]]);
 		$oLinks = new ormLinkSet('UserLocal', 'profile_list', DBObjectSet::FromScratch('URP_UserProfile'));
 		$oLinks->AddItem(MetaModel::NewObject('URP_UserProfile', ['profileid' => $fnOne("SELECT URP_Profiles WHERE name = 'Portal user'")->GetKey(), 'reason' => 'test']));
@@ -102,6 +106,15 @@ switch ($sAction) {
 	case 'find':
 		$o = $fnOne($a[0]);
 		$out = $o === null ? null : ['id' => (int) $o->GetKey(), 'class' => get_class($o)];
+		break;
+	case 'ids_of':
+		$out = (new DBObjectSet(DBObjectSearch::FromOQL($a[0])))->GetColumnAsArray('id', false);
+		break;
+	case 'resolved_at':
+		CMDBSource::Query("UPDATE `ticket_request` SET `resolution_date` = '".date('Y-m-d H:i:s', strtotime($a[1]))."' WHERE id = ".(int) $a[0]);
+		break;
+	case 'config':
+		ItilSuite\Config::Save([$a[0] => [$a[1] => str_starts_with($a[2], '@') ? date('Y-m-d H:i:s', strtotime(substr($a[2], 1))) : $a[2]]]);
 		break;
 	case 'count':
 		$out = (new DBObjectSet(DBObjectSearch::FromOQL($a[0])))->Count();

@@ -174,6 +174,24 @@ class LdapClient
 		return $aOut;
 	}
 
+	/** @param array<string, string[]> $aValues attribut => nouvelles valeurs */
+	public function Replace(string $sDn, array $aValues): void
+	{
+		@ldap_mod_replace($this->oLink, $sDn, $aValues) || throw new UserError(Ui::T('Modification refusée par l\'annuaire : ', 'Change rejected by the directory: ').$this->Error());
+	}
+
+	/** Nouveau mot de passe, à changer à la première ouverture de session */
+	public function SetPassword(string $sDn, string $sPassword): void
+	{
+		$this->aServer['security'] !== 'none' || throw new UserError(Ui::T('Un mot de passe ne se change que sur une connexion chiffrée.', 'A password can only be changed over an encrypted connection.'));
+		if ($this->aServer['type'] === 'ad') {
+			// Active Directory attend le mot de passe entre guillemets, en UTF-16
+			$this->Replace($sDn, ['unicodePwd' => [iconv('UTF-8', 'UTF-16LE', '"'.$sPassword.'"')], 'pwdLastSet' => ['0'], 'lockoutTime' => ['0']]);
+		} else {
+			@ldap_exop_passwd($this->oLink, $sDn, '', $sPassword) !== false || throw new UserError(Ui::T('Mot de passe refusé par l\'annuaire : ', 'Password rejected by the directory: ').$this->Error());
+		}
+	}
+
 	/**
 	 * Membres d'un groupe : DN et identifiants en minuscules. Groupes imbriqués compris avec Active Directory.
 	 *
