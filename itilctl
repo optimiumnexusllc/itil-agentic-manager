@@ -292,6 +292,7 @@ Persistent=true" "update --auto"
     shift; ai=0 out=itil-hors-ligne.tar
     for arg in "$@"; do if [[ "$arg" == --ai ]]; then ai=1; else out="$arg"; fi; done
     [[ ! -e "$out" ]] || die "$out existe déjà"
+    [[ "$(get IMAGE)" != *:previous ]] || die "Version précédente rétablie : vider IMAGE= dans .env et mettre à jour avant de faire un lot"
     work="$(mktemp -d "$(dirname "$(readlink -f "$out")")/.lot.XXXXXX")"; trap 'rm -rf "$work"' EXIT
     images=("$(dc config --images itil | head -n 1)" "$(dc --profile letsencrypt config --images https | head -n 1)")
     [[ $ai == 0 ]] || images+=("$(dc --profile ai config --images ollama | head -n 1)")
@@ -301,6 +302,7 @@ Persistent=true" "update --auto"
     mkdir "$work/itil-agentic-manager"
     tar -c --exclude=./.env --exclude=./secrets.env --exclude='./.env.??????' --exclude=./backups --exclude=./certs --exclude=./.git --exclude=./.itilctl.lock --exclude="./$(basename "$out")" --exclude='./.lot.*' . | tar -x -C "$work/itil-agentic-manager"
     mkdir -p "$work/itil-agentic-manager/certs"
+    FILE="$work/itil-agentic-manager/.env.example" put IMAGE "$(get IMAGE)" # une image d'un autre nom doit être retrouvée à l'arrivée
     (cd "$work" && sha256sum images.tar > images.tar.sha256 && tar -cf lot.tar itil-agentic-manager images.tar images.tar.sha256)
     mv "$work/lot.tar" "$out"
     echo "Lot prêt : $out. Sur l'autre serveur, où Docker est installé :"
@@ -412,6 +414,7 @@ Persistent=true" "update --auto"
       tar -xf "$lot" -C "$work"
       "$0" load "$work/images.tar"
       cp -a "$work/itil-agentic-manager/." .
+      put IMAGE "$(sed -n 's/^IMAGE=//p' .env.example)"
     else
       if [[ -d .git ]]; then git pull --ff-only; fi
       get_image update

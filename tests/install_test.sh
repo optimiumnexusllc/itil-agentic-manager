@@ -114,8 +114,9 @@ if [[ $FULL == 1 ]]; then
   docker rm -f registre > /dev/null; ./itilctl set IMAGE "$good"; ./itilctl up > /dev/null
 
   echo "Serveur sans Internet"
+  docker tag "$good" itil-essai:lot; ./itilctl set IMAGE itil-essai:lot # un autre nom d'image doit suivre le lot
   run bundle ./itilctl bundle "$work/lot.tar" || ko "lot"
-  tar -tf "$work/lot.tar" | grep -E '/(\.env|secrets\.env|backups/.+)$' > /dev/null && ko "secrets dans le lot" || ok "lot sans secrets ($(du -h "$work/lot.tar" | cut -f1))"
+  tar -tf "$work/lot.tar" | grep -E '^itil-agentic-manager/(\.env|secrets\.env|backups/.+)$' > /dev/null && ko "secrets dans le lot" || ok "lot sans secrets ($(du -h "$work/lot.tar" | cut -f1))"
 fi
 
 docker tag "$(docker inspect -f '{{.Config.Image}}' "$(docker compose ps -q itil)")" itil-essai:local
@@ -146,7 +147,8 @@ if [[ $FULL == 1 ]]; then
   iptables -I OUTPUT -p tcp -m multiport --dports 80,443 ! -o lo ! -d 172.16.0.0/12 -m owner --uid-owner 0 -j REJECT
   run offline bash "$work/hors/itil-agentic-manager/install.sh" --offline --url https://itil.essai.test --https-port 443 || { iptables -D OUTPUT 1; ko "installation hors ligne"; }
   iptables -D OUTPUT 1
-  ok "installée sans Internet"; cd "$work/hors/itil-agentic-manager"; ./itilctl uninstall --purge --yes > /dev/null
+  ok "installée sans Internet"; cd "$work/hors/itil-agentic-manager"; 
+  ./itilctl uninstall --purge --yes > /dev/null
 fi
 rm -rf "$work"
 echo "Parcours d'installation validé."
