@@ -133,7 +133,11 @@ jobs:
   publication:
     name: Image ghcr.io
     needs: [controle, e2e, agents, installation, docker]
-    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+    # Un agent en échec bloque la publication ; une machine macOS que GitHub n'a pas fournie (travail annulé), non
+    if: >-
+      !cancelled() && needs.controle.result == 'success' && needs.e2e.result == 'success' && needs.installation.result == 'success'
+      && needs.docker.result == 'success' && needs.agents.result != 'failure'
+      && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -169,7 +173,7 @@ jobs:
   publiee:
     name: La commande du README, avec l'image publiée
     needs: publication
-    if: github.ref == 'refs/heads/main'
+    if: ${{ !cancelled() && needs.publication.result == 'success' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     steps:
