@@ -199,8 +199,8 @@ def sources(s, ids):
     s.ok(M, "save_settings", settings={**s.ok(M, "state")["settings"], **D, "flaws": True, "threshold": "critical", "tickets": False, "org_id": ids["org"]})
     for mid, pf, os_, soft in (("reel-linux", "linux", {"id": "debian", "name": "Debian GNU/Linux", "version": "12"}, [["openssl", "3.0.9-1", ""]]), ("reel-windows", "windows", {"id": "windows", "name": "Microsoft Windows 11", "version": "22631"}, [["Mozilla Firefox 115.0 (x64 fr)", "115.0", "Mozilla"]])):
         k = post(tok, {"action": "enroll", "machine_id": mid, "name": mid, "platform": pf})["data"]["token"]; post(k, {"action": "report", "agent": "1.0", "platform": pf, "machine_id": mid, "ip": "10.7.7.7", "user": "", "os": os_, "hardware": {"name": mid, "serial": mid, "vendor": "x", "model": "x", "chassis": 3, "virt": "none", "cpu": "x", "cpu_count": 1, "ram_mb": 2000, "interfaces": []}, "software": soft})
-    r = s.ok(M, "check_now"); f = s.ok(M, "flaws", state="open"); deb = [x for x in f if x["software"].startswith("openssl") and x["fixed_in"]]; fox = [x for x in f if "Firefox" in x["software"] and x["fixed_in"]]
-    for label, found in (("OSV : failles d'openssl sous Debian 12", deb), ("NVD : failles de Firefox 115", fox)): print(f"  {'ok ' if found else 'AVERTISSEMENT '} {label} : {len(found)}"); t.count += bool(found)
+    r = [s.ok(M, "check_now") for _ in range(2)][-1]; f = s.ok(M, "flaws", state="open"); deb = [x for x in f if x["software"].startswith("openssl") and x["fixed_in"]]; fox = [x for x in f if "Firefox" in x["software"] and x["fixed_in"]]
+    for label, found in (("OSV : failles d'openssl sous Debian 12", deb), ("NVD : failles de Firefox 115", fox), ("liste CISA : faille exploitée", [x for x in fox if x["exploited"]])): print(f"  {'ok ' if found else 'AVERTISSEMENT '} {label} : {len(found)}"); t.count += bool(found)
     print("  erreurs :", r["last"]["errors"])
 
 

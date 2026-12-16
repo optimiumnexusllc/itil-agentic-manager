@@ -3,6 +3,7 @@
 import json, pathlib, platform, subprocess, sys, threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
+sys.stdout.reconfigure(encoding="utf-8"); sys.stderr.reconfigure(encoding="utf-8")
 GOT, HOME = [], pathlib.Path(__file__).resolve().parent.parent / "suite/modules/itil-inventory/agents"
 
 
@@ -31,5 +32,6 @@ assert all(t == "b" * 48 for t, _ in GOT[1:]) and len(GOT) > count, "relevés en
 d = GOT[-1][1]; h, soft = d["hardware"], d["software"]
 print(d["platform"], d["os"], "|", h["name"], h["vendor"], h["model"], h["cpu"], h["cpu_count"], h["ram_mb"], "|", len(h["interfaces"]), "interfaces |", len(soft), "logiciels")
 for ok, label in ((len(d["machine_id"]) >= 8, "identifiant"), (d["os"]["name"] and d["os"]["version"], "système"), (h["name"], "nom"), (h["cpu_count"] > 0 and h["ram_mb"] > 500, "processeur ou mémoire"), (h["interfaces"] and all(len(i["mac"]) == 17 for i in h["interfaces"]), "interfaces"), (len(soft) >= 5 and all(len(x) == 3 and x[0] for x in soft), "logiciels")):
-    assert ok, f"relevé incomplet : {label} {json.dumps(h)[:600]}"
+    assert ok, f"relevé incomplet : {label} {json.dumps(h)[:600]} {json.dumps(soft)[:400]}"
+print("exemple :", soft[0])
 print("agent installé, relevé, retiré")

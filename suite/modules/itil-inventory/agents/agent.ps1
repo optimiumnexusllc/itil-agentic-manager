@@ -29,7 +29,10 @@ function Get-Software {
             $seen[($row -join "`t")] = $row
         }
     }
-    , @($seen.Values | Sort-Object { $_[0] })
+    # Sans passer les lignes dans le pipeline : PowerShell 5.1 les emballerait et le JSON ne serait plus une liste
+    $rows = New-Object System.Collections.ArrayList
+    foreach ($k in @($seen.Keys | Sort-Object)) { [void]$rows.Add([string[]]$seen[$k]) }
+    , $rows.ToArray()
 }
 
 function Get-Report {

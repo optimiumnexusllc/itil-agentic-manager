@@ -165,8 +165,23 @@ class Vulnerabilities
 			return [];
 		}
 		$aOut = [];
-		for ($iStart = 0, $iTotal = 1; $iStart < $iTotal && $iStart < 4000; $iStart += 2000) {
-			$r = self::Http($s['nvd_url'].'/rest/json/cves/2.0?noRejected&startIndex='.$iStart.'&virtualMatchString='.rawurlencode("cpe:2.3:a:$sCpe:{$m[0]}"), null, $s['nvd_key'] !== '' ? ['apiKey: '.$s['nvd_key']] : []);
+		// Le nom complet donne les failles de cette version exacte. Une version absente du dictionnaire NVD se cherche par intervalle
+		$sQuery = 'cpeName='.rawurlencode("cpe:2.3:a:$sCpe:{$m[0]}:*:*:*:*:*:*:*");
+		$aKey = $s['nvd_key'] !== '' ? ['apiKey: '.$s['nvd_key']] : [];
+		for ($iStart = 0, $iTotal = 1; $iStart < $iTotal && $iStart < 4000; $iStart += 500) {
+			$iStart > 0 && self::Pause($s);
+			$fnAsk = static fn (string $sQuery) => self::Http($s['nvd_url'].'/rest/json/cves/2.0?noRejected&resultsPerPage=500&startIndex='.$iStart.'&'.$sQuery, null, $aKey);
+			try {
+				$r = $fnAsk($sQuery);
+			} catch (UserError $e) {
+				$iStart === 0 && $e->getCode() === 404 || throw $e;
+				$r = [];
+			}
+			if ($iStart === 0 && (int) ($r['totalResults'] ?? 0) === 0) {
+				self::Pause($s);
+				$sQuery = 'virtualMatchString='.rawurlencode("cpe:2.3:a:$sCpe")."&versionStart={$m[0]}&versionStartType=including&versionEnd={$m[0]}&versionEndType=including";
+				$r = $fnAsk($sQuery);
+			}
 			$iTotal = (int) ($r['totalResults'] ?? 0);
 			foreach ((array) ($r['vulnerabilities'] ?? []) as $v) {
 				$c = $v['cve'] ?? [];
@@ -201,6 +216,12 @@ class Vulnerabilities
 		return $aOut;
 	}
 
+	/** Sans clé, la base NVD accepte cinq demandes par demi-minute */
+	private static function Pause(array $s): void
+	{
+		str_contains($s['nvd_url'], 'nvd.nist.gov') && sleep($s['nvd_key'] !== '' ? 1 : 6);
+	}
+
 	// --- Passage ------------------------------------------------------------------------------------------------
 
 	public static function Run(int $iUntil): string
@@ -223,7 +244,9 @@ class Vulnerabilities
 		$fnTitle = static function (int $i) use (&$aTitles): DBObject {
 			return $aTitles[$i] ??= MetaModel::GetObject('SoftwareTitle', $i, true, true);
 		};
-		while ($s['osv'] && time() < $iUntil && ($aPairs = $fnPairs("t.ecosystem != ''", 400)) !== []) {
+		// Les paquets Linux peuvent demander des centaines de fiches : ils laissent la moitié du temps aux autres logiciels
+		$iHalf = $s['nvd'] && $fnPairs("t.cpe != ''", 1) !== [] ? time() + intdiv(max(0, $iUntil - time()), 2) : $iUntil;
+		while ($s['osv'] && time() < $iHalf && ($aPairs = $fnPairs("t.ecosystem != ''", 400)) !== []) {
 			try {
 				$aQueries = array_map(static function (string $sKey) use ($fnTitle): array {
 					[$iTitle, $sVersion] = explode("\t", $sKey);
@@ -238,6 +261,9 @@ class Vulnerabilities
 						// Les avis (USN, DSA) regroupent des failles déjà listées une à une
 						if (preg_match('/^(USN|DSA|DLA|DTSA)-/', $sId)) {
 							continue;
+						}
+						if (time() >= $iHalf) {
+							break 3; // les fiches déjà lues sont gardées : le prochain passage reprend ici
 						}
 						try {
 							$f = self::OsvDetail($s['osv_url'], $sId);
@@ -258,7 +284,6 @@ class Vulnerabilities
 				break;
 			}
 		}
-		// Sans clé, la base NVD accepte cinq demandes par demi-minute
 		$iPause = $s['nvd_key'] !== '' ? 1 : 6;
 		foreach ($s['nvd'] && time() < $iUntil ? $fnPairs("t.cpe != ''", 200) : [] as $sKey => $aInstalled) {
 			if (time() + $iPause > $iUntil) {
@@ -275,7 +300,7 @@ class Vulnerabilities
 				}
 				self::Checked($aInstalled); // identifiant refusé par la base : on y revient demain, les autres passent
 			}
-			str_contains($s['nvd_url'], 'nvd.nist.gov') && sleep($iPause);
+			self::Pause($s);
 		}
 		try {
 			self::Exploited($s);
