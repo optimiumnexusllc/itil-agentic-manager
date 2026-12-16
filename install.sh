@@ -272,7 +272,10 @@ main() {
     if [[ "$key" == PUBLIC_URL ]] && grep -q '^TLS_HOST=.' .env; then ./itilctl set TLS_HOST "${SET[$key]#*://}"; fi
   done
 
-  if [[ $OFFLINE == 1 ]]; then ./itilctl load ../images.tar; else ./itilctl image; fi
+  if [[ $OFFLINE == 1 ]]; then ./itilctl load ../images.tar
+  elif [[ $first == 0 && "${BUILD:-0}" != 1 ]] && docker image inspect "$(docker compose config --images itil | head -n 1)" > /dev/null 2>&1; then
+    echo "Version en place conservée. Pour en changer, avec sauvegarde préalable : itilctl update"
+  else ./itilctl image; fi
   [[ -z "$LETSENCRYPT" ]] || ./itilctl tls letsencrypt "$LETSENCRYPT" --no-start
   ./itilctl up
   ln -sf "$DIR/itilctl" /usr/local/bin/itilctl

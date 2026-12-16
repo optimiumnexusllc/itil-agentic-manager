@@ -21,7 +21,7 @@ La commande contrôle d'abord le serveur et dit tous les défauts en une fois, s
 
 Sans aucune option, dans un terminal, elle pose quelques questions. `--check` s'arrête après le contrôle du serveur. `--help` liste les options.
 
-La relancer est sans danger : elle reprend une installation interrompue ou applique les options données. Les secrets et les données ne changent pas.
+La relancer est sans danger : elle reprend une installation interrompue ou applique les options données. Les secrets, les données et la version en place ne changent pas ; `itilctl update` change de version.
 
 | Code de sortie | Sens |
 |---|---|
