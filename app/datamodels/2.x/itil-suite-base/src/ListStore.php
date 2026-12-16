@@ -92,7 +92,7 @@ class ListStore
 		Config::Update(function (\Config $oConfig) use ($fnChange): void {
 			$aAll = $fnChange((array) $oConfig->GetModuleSetting($this->sModule, $this->sKey, []));
 			$oConfig->SetModuleSetting($this->sModule, $this->sKey, $aAll);
-			MetaModel::GetConfig()->SetModuleSetting($this->sModule, $this->sKey, $aAll);
+			\MetaModel::GetConfig()->SetModuleSetting($this->sModule, $this->sKey, $aAll);
 		});
 	}
 }
@@ -196,7 +196,7 @@ class Db
 	/** Organisations que la personne connectée peut voir, 0 (« toutes ») compris ; null si aucune limite ne s'applique */
 	public static function AllowedOrgs(): ?array
 	{
-		return \UserRights::IsAdministrator() ? null : [0, ...array_map('intval', (new DBObjectSet(DBObjectSearch::FromOQL('SELECT Organization')))->GetColumnAsArray('id', false))];
+		return \UserRights::IsAdministrator() ? null : [0, ...array_map('intval', (new \DBObjectSet(\DBObjectSearch::FromOQL('SELECT Organization')))->GetColumnAsArray('id', false))];
 	}
 
 	/** Cette personne, ou ce compte, administre-t-elle l'application ? */

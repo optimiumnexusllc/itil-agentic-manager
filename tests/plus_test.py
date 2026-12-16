@@ -193,6 +193,17 @@ def qr(label):
         return subprocess.run(["zbarimg", "-q", "--raw", f.name], capture_output=True, text=True).stdout.strip()
 
 
+def sources(s, ids):
+    """Vraies bases publiques, si l'environnement les joint (REAL_SOURCES=1) : une panne chez elles n'est qu'un avertissement."""
+    print("Bases publiques de failles"); M = "itil-inventory"; D = json.loads(php("sources")); tok = s.ok(M, "create_key", label="Réel", org=ids["org"])["token"]; post = lambda k, d: endpoint(M, "report.php", k, d)
+    s.ok(M, "save_settings", settings={**s.ok(M, "state")["settings"], **D, "flaws": True, "threshold": "critical", "tickets": False, "org_id": ids["org"]})
+    for mid, pf, os_, soft in (("reel-linux", "linux", {"id": "debian", "name": "Debian GNU/Linux", "version": "12"}, [["openssl", "3.0.9-1", ""]]), ("reel-windows", "windows", {"id": "windows", "name": "Microsoft Windows 11", "version": "22631"}, [["Mozilla Firefox 115.0 (x64 fr)", "115.0", "Mozilla"]])):
+        k = post(tok, {"action": "enroll", "machine_id": mid, "name": mid, "platform": pf})["data"]["token"]; post(k, {"action": "report", "agent": "1.0", "platform": pf, "machine_id": mid, "ip": "10.7.7.7", "user": "", "os": os_, "hardware": {"name": mid, "serial": mid, "vendor": "x", "model": "x", "chassis": 3, "virt": "none", "cpu": "x", "cpu_count": 1, "ram_mb": 2000, "interfaces": []}, "software": soft})
+    r = s.ok(M, "check_now"); f = s.ok(M, "flaws", state="open"); deb = [x for x in f if x["software"].startswith("openssl") and x["fixed_in"]]; fox = [x for x in f if "Firefox" in x["software"] and x["fixed_in"]]
+    for label, found in (("OSV : failles d'openssl sous Debian 12", deb), ("NVD : failles de Firefox 115", fox)): print(f"  {'ok ' if found else 'AVERTISSEMENT '} {label} : {len(found)}"); t.count += bool(found)
+    print("  erreurs :", r["last"]["errors"])
+
+
 def assets(s, ids):
     print("Matériel"); M = "itil-assets"; tom = Session("tom", "Tom-Pass-2026!"); day = lambda n: time.strftime("%Y-%m-%d", time.localtime(time.time() + 86400 * n))
     place = [php("new", "Location", json.dumps({"name": n, "org_id": ids["org"], "status": "active"})) for n in ("Siège 1er", "Atelier")]
@@ -330,7 +341,7 @@ def ai(s, ids):
     for code in ("triage", "assign", "duplicate", "reply", "knowledge", "summary"): s.ok(M, "save_agent", code=code, mode="off", threshold=90)
     docx = tempfile.SpooledTemporaryFile(); z = zipfile.ZipFile(docx, "w"); z.writestr("word/document.xml", "<w:document><w:p><w:t>Procédure de bascule du pare-feu : couper le lien principal puis basculer.</w:t></w:p></w:document>"); z.close(); docx.seek(0)
     pdf = subprocess.run(["docker", "exec", BOX, "php", "-r", "require '/var/www/itil/approot.inc.php'; require APPROOT.'lib/autoload.php'; $o = new TCPDF(); $o->AddPage(); $o->SetFont('dejavusans'); $o->Write(5, 'Remplacement du toner : ouvrir la trappe de l imprimante laser.'); echo $o->Output('', 'S');"], capture_output=True).stdout
-    a = php("document", "bascule.docx", "Bascule réseau", ids["org"], base64.b64encode(docx.read()).decode()); b = php("document", "toner.pdf", "Imprimantes", ids["org"], base64.b64encode(pdf).decode()); php("document", "", "Brouillon secret", ids["org"], "<p>Licorne violette</p>", "draft"); c = php("document", "", "Procédure badge", ids["org"], "<p>Le badge perdu se bloque au poste de garde.</p>"); php("process", AG)
+    a = php("document", "bascule.docx", "Bascule réseau", ids["org"], base64.b64encode(docx.read()).decode()); b = php("document", "toner.pdf", "Imprimantes", ids["org"], base64.b64encode(pdf).decode()); php("document", "", "Brouillon secret", ids["org"], "<p>Licorne violette</p>", "draft"); c = php("document", "", "Procédure badge", ids["org"], "<p>Le badge perdu se bloque au poste de garde.</p>"); php("forget_documents"); php("process", AG)
     check(php("count", "SELECT AIVector WHERE kind = 'document'") == 3 and all(x in "".join(php("excerpts")) for x in ("pare-feu", "toner", "poste de garde")) and "Licorne" not in "".join(php("excerpts")), "Word, PDF et note indexés, brouillon écarté", str(php("excerpts"))); r = s.ok(M, "ask", question="Comment basculer le pare-feu sur le lien de secours ?"); check("Bascule" in r["sources"][0]["name"], "réponse tirée d'une procédure interne", str(r)); php("set", "DocumentNote", c, "status", "obsolete"); php("forget_documents"); php("process", AG); check(php("count", "SELECT AIVector WHERE kind = 'document'") == 2, "document retiré : oublié")
     key = [php("ticket", "Imprimante du hall bloquée", "Bourrage papier sur l'imprimante du hall", "Incident") for _ in range(6)]; [php("start_at", k, f"-{i} days") for i, k in enumerate(key)]; php("since", "@-30 days"); [php("process", AG) for _ in range(8)]; L = [x for x in s.ok(M, "pending") if x["agent"] == "problem" and "Imprimante" in x["name"]]; check(len(L) == 1 and L[0]["text"].count("I-") >= 5, "incident récurrent : un seul problème proposé", str(L)[:500])
     s.ok(M, "decide", id=L[0]["id"], decision="accept"); p = php("find", "SELECT Problem"); check(p and php("count", f"SELECT Incident WHERE parent_problem_id = {p['id']}") >= 5, "problème ouvert, incidents rattachés"); s.ok(M, "decide", id=L[0]["id"], decision="undo"); check(php("find", "SELECT Problem") is None and php("count", "SELECT Incident WHERE parent_problem_id > 0") == 0, "annulation complète")
@@ -347,8 +358,8 @@ def main():
     d = pathlib.Path(tempfile.mkdtemp(dir="/var/tmp")); procs = []; only = sys.argv[4].split(",") if len(sys.argv) > 4 else []
     try:
         box, p = dovecot(d); procs = [p, subprocess.Popen([sys.executable, HERE / "stubs.py", str(t.LLM), str(t.SMTP)]), subprocess.Popen([sys.executable, HERE / "oidc.py", str(OIDC), f"http://{HOST}:{OIDC}"])]; time.sleep(2)
-        s = Session("admin", PWD); check("ibo-navigation-menu" in s.home, "connexion administrateur"); ids = php("ids") or php("setup")
-        for name, run in (("inbox", lambda: inbox(s, ids, box)), ("monitoring", lambda: monitoring(s, ids)), ("sso", lambda: sso(s, ids)), ("inventory", lambda: inventory(s, ids)), ("assets", lambda: assets(s, ids)), ("automation", lambda: automation(s, ids, d)), ("journeys", lambda: journeys(s, ids)), ("services", lambda: services(s, ids)), ("reports", lambda: reports(s, ids)), ("compliance", lambda: compliance(s, ids)), ("ai", lambda: ai(s, ids))):
+        s = Session("admin", PWD); check("ibo-navigation-menu" in s.home, "connexion administrateur"); ids = php("ids") or php("setup"); php("plain_mail")
+        for name, run in (("inbox", lambda: inbox(s, ids, box)), ("monitoring", lambda: monitoring(s, ids)), ("sso", lambda: sso(s, ids)), ("inventory", lambda: inventory(s, ids)), ("sources", lambda: os.environ.get("REAL_SOURCES") and sources(s, ids)), ("assets", lambda: assets(s, ids)), ("automation", lambda: automation(s, ids, d)), ("journeys", lambda: journeys(s, ids)), ("services", lambda: services(s, ids)), ("reports", lambda: reports(s, ids)), ("compliance", lambda: compliance(s, ids)), ("ai", lambda: ai(s, ids))):
             if not only or name in only: run()
         print(f"{t.count} contrôles passés.")
     finally:

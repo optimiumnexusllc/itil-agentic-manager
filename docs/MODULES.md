@@ -1,6 +1,6 @@
 # Modules
 
-Huit modules s'ajoutent à iTop. Tout se règle dans l'interface, avec un compte administrateur ; aucun redémarrage n'est nécessaire.
+Dix-huit modules s'ajoutent à iTop. Tout se règle dans l'interface, avec un compte administrateur ; aucun redémarrage n'est nécessaire.
 
 ## Découverte du réseau
 
@@ -125,8 +125,11 @@ Menu Gestion des services > Agents IA. Le moteur (Ollama) tourne dans un contene
 | Résumé | autonome | résume les longs échanges ; n'écrit rien dans le ticket |
 | Réponse au demandeur | propose | rédige à partir de la FAQ et des tickets résolus de la même organisation ; sans source, se tait |
 | Base de connaissances | propose | rédige une fiche FAQ après une résolution nouvelle |
+| Incidents récurrents | propose | après cinq incidents semblables en trois mois, sur des jours différents, rédige la fiche de problème et y rattache les incidents ; la cause reste à chercher |
+| Risque des changements | autonome | note chaque changement d'après la CMDB : équipements critiques, portée, retour arrière, simultanéité, incidents survenus après les changements précédents ; le modèle n'ajoute que des points à vérifier et n'écrit rien dans le changement |
 | Vigie | active | prévient d'un délai menacé et d'une vague de tickets semblables |
 
+- L'onglet Question répond d'après la FAQ, les erreurs connues, les tickets et les **documents publiés de la CMDB** (PDF, Word, Excel, PowerPoint, OpenDocument, texte, note), passage à l'appui. Passer un document au statut Publié suffit ; il est relu toutes les demi-heures. Un PDF numérisé, sans texte, n'est pas lu. Chacun n'obtient que ce qu'il a le droit d'ouvrir.
 - La confiance n'est pas celle que le modèle s'attribue : elle mesure l'accord entre trois avis (qualification, affectation), la ressemblance des textes (doublons) ou la part des termes issus des sources (réponses, fiches).
 - Chaque agent est **arrêté**, **propose** ou est **autonome** au-dessus d'un seuil de confiance. « Tout arrêter » agit aussitôt.
 - Les propositions se valident sur la page ou dans l'onglet Assistant IA du ticket. Chaque décision est journalisée avec son motif ; qualification, doublon et fiche FAQ s'annulent en un clic.
@@ -145,3 +148,98 @@ Le modèle par défaut, `qwen3:4b`, demande 8 Go de mémoire. Essai de la CI, qu
 C'est un échantillon minuscule : il écarte un modèle trop faible, il ne garantit pas le résultat sur vos tickets. Les trois ajoutent parfois à une réponse des phrases absentes des sources. Avant de passer les réponses au demandeur en autonomie, suivez quelques semaines ce qu'il propose.
 
 Pour utiliser un autre moteur (Ollama sur une machine avec carte graphique, ou service compatible OpenAI), changer l'adresse dans l'onglet Moteur. Avec un service hébergé, le contenu des tickets quitte votre serveur.
+
+## E-mails vers tickets
+
+Menu Configuration > E-mails vers tickets. Une boîte IMAP est relevée chaque minute ; un message devient un ticket, une réponse s'ajoute au bon ticket, les pièces jointes suivent.
+
+- Écrire dans un ticket existant est réservé au demandeur, à l'agent, à l'équipe et aux contacts liés. Connaître la référence ne suffit pas.
+- Expéditeur inconnu : refusé, accepté selon le domaine, ou créé. Les réponses d'absence, listes et robots sont ignorés ; au-delà de douze messages par heure, l'expéditeur attend.
+- Avec l'option DMARC, une adresse usurpée est refusée, et une adresse que le serveur n'a pas vérifiée ne peut pas écrire dans le ticket d'une autre personne. Désactivez-la si votre domaine n'a pas de politique DMARC et que vos agents répondent par e-mail.
+- Un message n'est traité qu'une fois, même s'il échoue ; l'onglet Journal dit pourquoi.
+
+**Microsoft 365.** Dans Entra, inscrire une application, lui donner l'autorisation d'application `IMAP.AccessAsApp` (API « Office 365 Exchange Online ») avec le consentement de l'administrateur, créer un secret. Puis dans Exchange Online PowerShell, avec l'identifiant d'objet de l'*application d'entreprise* :
+
+```powershell
+New-ServicePrincipal -AppId <id application> -ObjectId <id objet>
+Add-MailboxPermission -Identity support@exemple.fr -User <id objet> -AccessRights FullAccess
+```
+
+Serveur `outlook.office365.com`, port 993, mode Microsoft, identifiant de l'annuaire, de l'application et secret.
+
+**Google Workspace.** Créer un compte de service avec une clé JSON, lui accorder la délégation au niveau du domaine pour la portée `https://mail.google.com/`, puis coller la clé. Serveur `imap.gmail.com`, port 993.
+
+## Supervision
+
+Menu Gestion des incidents > Supervision. Chaque source reçoit une adresse et un jeton, montré une seule fois, avec la configuration à copier dans l'outil (type de média Zabbix, commande Centreon ou Nagios, `receiver` Alertmanager, ou JSON libre).
+
+L'équipement est reconnu par son adresse puis par son nom, dans l'organisation de la source et ses filiales. Les alertes d'un même équipement rejoignent le même incident ; au-delà de quinze incidents en dix minutes, c'est une panne générale et les suivantes s'y regroupent. Une alerte pendant un changement planifié n'ouvre rien. Au retour à la normale, l'incident se résout, sauf si un agent l'a pris en main.
+
+## Parc logiciel
+
+Menu Gestion des configurations > Parc logiciel. Créer une clé d'installation, puis lancer la commande affichée sur les machines, à la main, par GPO, Intune, Ansible ou tout outil de déploiement. L'agent est un script lisible ; il relève une fois par jour le matériel, le système et les logiciels, n'ouvre aucun port et n'exécute aucun ordre.
+
+- **Clé d'installation** : elle sert à inscrire des machines, gardez-la comme un mot de passe. Qui la détient peut inscrire une machine à l'identité d'une autre.
+- **Failles** : versions comparées chaque jour à OSV (Linux) et NVD (Windows, macOS), avec la liste CISA des failles exploitées. Seules les failles ayant une version corrigée comptent. Le serveur doit joindre `api.osv.dev`, `services.nvd.nist.gov` et `www.cisa.gov` ; sans clé NVD, gratuite, la vérification est lente.
+- **Tickets** : un par logiciel à mettre à jour, ou par distribution Linux, résolu quand le relevé le confirme.
+- **Licences** : nombre acheté et prix ; le nombre utilisé est compté sur les machines. Un abonnement compté par personne reste à vérifier chez l'éditeur.
+
+## Matériel
+
+Menu Gestion des configurations > Matériel. Les étiquettes QR s'impriment depuis le navigateur ; un téléphone connecté ouvre la fiche, prête, rend ou pointe l'équipement. L'inventaire physique compare ce qui est vu à ce que la CMDB attend dans un lieu : manquant, déplacé, en trop.
+
+## Connexion unique
+
+Menu Configuration > Connexion unique. OpenID Connect, code d'autorisation et PKCE. L'adresse de retour à déclarer chez le fournisseur est affichée sur la page.
+
+| Fournisseur | Émetteur |
+|---|---|
+| Microsoft Entra ID | `https://login.microsoftonline.com/<id annuaire>/v2.0` ; `common` et `organizations` sont refusés, car un autre annuaire pourrait s'y faire passer pour vous |
+| Google Workspace | `https://accounts.google.com`, avec vos domaines |
+| Keycloak | `https://<serveur>/realms/<royaume>` |
+
+Entra transmet les groupes par leur identifiant d'objet. Un compte à mot de passe local garde son mot de passe, sauf réglage contraire. Une personne sortie de tous les groupes associés n'entre plus. Le double facteur se règle chez le fournisseur. SAML n'est pas pris en charge.
+
+## Automatisation
+
+Menu Gestion des demandes > Automatisation. Un administrateur prépare l'action ; les autres la demandent d'un clic.
+
+| Action | Ce qu'il faut |
+|---|---|
+| Réinitialiser un mot de passe | annuaire en LDAPS ou StartTLS et compte autorisé à le changer ; le mot de passe provisoire se lit une seule fois |
+| Déverrouiller, désactiver, réactiver un compte | Active Directory |
+| Commande SSH | une machine dont la clé a été acceptée ; chaque paramètre est transmis comme un seul argument |
+| Webhook signé | Rundeck, AWX, n8n, Power Automate… ; en-tête `X-Signature: sha256=…` |
+
+Approbation par une équipe ou par le responsable de la personne ; jamais par le demandeur. Les comptes d'administration du domaine et de l'application sont refusés. Une demande sans réponse expire en sept jours.
+
+## Arrivées et départs
+
+Menu Gestion des demandes > Arrivées et départs. Onglet Étapes : choisir l'équipe des ressources humaines, dont les membres verront la page même depuis le portail, puis relire les étapes, leur équipe et leur date. Le départ ajoute seul le matériel relié à la personne et, le lendemain, ferme son accès à l'application. Seul un administrateur peut lancer le départ d'un administrateur.
+
+## État des services, satisfaction, Teams
+
+Menu Gestion des demandes > État des services et > Satisfaction.
+
+- La page d'état est réservée aux comptes ; l'option « visible sans compte » ne montre que les annonces faites à tout le monde.
+- La question de satisfaction part une heure après la résolution, au plus une fois par semaine et par personne. Seuls les tickets résolus après l'activation comptent.
+- L'assistant Teams est un *webhook sortant* d'équipe : l'application doit être joignable depuis Internet en HTTPS. Il ne montre aucun ticket.
+
+**Téléphone.** Ouvrir l'application dans le navigateur du téléphone puis « Ajouter à l'écran d'accueil ». Ce n'est pas une application des magasins Apple ou Google.
+
+## Rapports et prévisions
+
+Menu Gestion des demandes > Rapports et prévisions. Le bilan du mois se lit à l'écran, se télécharge en PDF ou part par e-mail au jour choisi, pour une organisation ou toutes.
+
+- **Coût par service** : temps moyen par ticket × taux horaire, plus la part mensuelle des contrats de fournisseurs reliés au service. C'est une estimation ; les contrats au montant illisible sont listés.
+- **Délais menacés** : part des tickets comparables qui, encore ouverts au même âge, ont dépassé le délai. Il faut au moins dix cas.
+- **Volume** : prolonge les douze dernières semaines, sans connaître vos congés.
+
+## Conformité et risques
+
+Menu Gestion des demandes > Conformité et risques, pour les administrateurs et l'équipe choisie.
+
+- **Risques** : vraisemblance et impact de 1 à 5, avant et après le plan ; un risque accepté a un responsable.
+- **Mesures** : les 93 de l'annexe A d'ISO/IEC 27001:2022 et celles de l'article 21 de la directive NIS2, avec état, justification, preuves et déclaration d'applicabilité en PDF. Les libellés sont les nôtres ; le texte de la norme s'achète auprès de l'ISO.
+- **Relevés** : ce que l'application constate (inventaire, failles, changements, sauvegardes…) est conservé chaque mois comme preuve datée. Un chiffre ne dit pas qu'une mesure est conforme.
+- **Signalements NIS2** : rappels avant 24 heures, 72 heures et un mois. L'envoi à l'autorité reste à faire par vous, selon la loi de votre pays.

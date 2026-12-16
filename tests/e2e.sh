@@ -72,6 +72,10 @@ grep -qE '^COMPOSE_PROFILES=$' .env && [[ -z "$(docker compose ps -q decouverte)
 ./itilctl restart > /dev/null 2>&1; load_fixture
 in_app grep -q "'email_transport_smtp.port' => 2527" /var/www/itil/conf/production/config-itop.php && ok "messagerie réglée dans l'interface conservée au redémarrage" || ko "messagerie écrasée par .env"
 
+echo "Suite : messagerie entrante, supervision, connexion unique, parc, matériel, automatisation, parcours, services, rapports, conformité"
+IMAGE="$(docker compose config --images | head -1)" python3 -B tests/plus_test.py "$URL" "$(docker compose ps -q itil)" "$password"
+load_fixture
+
 echo "Sauvegarde et restauration"
 fixture create E2E-Temoin
 in_app sh -c 'mkdir /var/www/itil/extensions/temoin && echo ok > /var/www/itil/extensions/temoin/fichier.txt'

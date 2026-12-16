@@ -160,6 +160,17 @@ switch ($sAction) {
 		$oLink->Set('sla_id', $iSla);
 		$oLink->DBWrite();
 		break;
+	case 'sources':
+		$out = json_encode(array_intersect_key(ItilSuite\Inventory\Inventory::DEFAULTS, array_flip(['osv_url', 'nvd_url', 'kev_url'])));
+		break;
+	case 'plain_mail':
+		// Serveur factice sans compte, quel que soit le réglage laissé par une autre série
+		ItilSuite\Config::Update(static function (Config $oConfig): void {
+			foreach (['email_transport' => 'SMTP', 'email_transport_smtp.host' => 'host.docker.internal', 'email_transport_smtp.port' => 2525, 'email_transport_smtp.encryption' => '', 'email_transport_smtp.username' => '', 'email_transport_smtp.password' => ''] as $sKey => $value) {
+				$oConfig->Set($sKey, $value, 'tests');
+			}
+		});
+		break;
 	case 'ids_of':
 		$out = (new DBObjectSet(DBObjectSearch::FromOQL($a[0])))->GetColumnAsArray('id', false);
 		break;

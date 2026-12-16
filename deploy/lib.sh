@@ -99,6 +99,7 @@ make_backup() { # chemin de l'archive .tar.gz (même format que les sauvegardes 
   fill_backup "$work" && pack_backup "$work" "$out" || rc=1
   rm -rf "$work" "$out.part"
   # Repris par la page de conformité ; sans effet sur la sauvegarde elle-même
+  # shellcheck disable=SC2016 # développé par le shell lancé
   [[ $rc -ne 0 ]] || as_web sh -c 'mkdir -p "$1" && date "+%Y-%m-%d %H:%M" > "$1/last-backup"' sh "$APP/data/itil-suite" 2> /dev/null || true
   return $rc
 }

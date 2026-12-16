@@ -1,32 +1,78 @@
 # ITIL-AGENTIC-MANAGER
 
 Plateforme ITSM et CMDB : demandes, incidents, problèmes, changements, catalogue de services, SLA, portail utilisateur.
-Elle y ajoute la découverte automatique du réseau, une page de demande pour les utilisateurs, un éditeur d'alertes, la marque blanche, le suivi des échéances, l'intégration à l'annuaire et des agents IA qui tournent sur votre serveur.
+Elle y ajoute ce qu'un service informatique rattache d'habitude à part : découverte du réseau, inventaire des postes, supervision et messagerie reliées aux tickets, automatisation approuvée, page d'état, rapports, conformité, marque blanche et agents IA qui tournent sur votre serveur.
 C'est une version modifiée d'[iTop](https://github.com/Combodo/iTop) 3.3.0-1 de Combodo, livrée avec une installation entièrement automatisée.
 
 | | |
 |---|---|
 | ![Page de connexion](docs/images/1login.png) | ![Pilotage](docs/images/2pilotage.png) |
+| ![Page de demande](docs/images/9demande.png) | ![État des services](docs/images/29etat.png) |
 | ![Découverte du réseau](docs/images/7decouverte.png) | ![Sous-réseaux et VLAN](docs/images/8reseaux.png) |
-| ![Page de demande](docs/images/9demande.png) | ![Éditeur d'alertes](docs/images/10alerte.png) |
-| ![Messagerie SMTP](docs/images/11messagerie.png) | ![Actifs découverts](docs/images/12actifs.png) |
+| ![Failles du parc logiciel](docs/images/14parc.png) | ![Licences achetées et utilisées](docs/images/15licences.png) |
+| ![Supervision](docs/images/13supervision.png) | ![Automatisation](docs/images/18automatisation.png) |
+| ![Arrivées et départs](docs/images/19parcours.png) | ![Étiquettes QR](docs/images/17etiquettes.png) |
+| ![Rapport mensuel](docs/images/22rapport.png) | ![Prévisions](docs/images/23previsions.png) |
+| ![Registre des risques](docs/images/24risques.png) | ![Mesures ISO 27001](docs/images/25mesures.png) |
+| ![Satisfaction](docs/images/21satisfaction.png) | ![Agents IA](docs/images/6agents.png) |
+
+Sur téléphone :
+
+| | | | |
+|---|---|---|---|
+| ![Demande](docs/images/mobile-1demande.png) | ![État des services](docs/images/mobile-2etat.png) | ![Arrivées et départs](docs/images/mobile-3parcours.png) | ![Fiche d'un équipement scanné](docs/images/mobile-5scan.png) |
+
+<details><summary>Autres écrans</summary>
+
+| | |
+|---|---|
+| ![Éditeur d'alertes](docs/images/10alerte.png) | ![Messagerie SMTP](docs/images/11messagerie.png) |
+| ![Actifs découverts](docs/images/12actifs.png) | ![Prêts et stock](docs/images/16materiel.png) |
+| ![E-mails vers tickets](docs/images/27messages.png) | ![Connexion unique](docs/images/28connexion.png) |
+| ![Annonces](docs/images/20services.png) | ![Signalements NIS2](docs/images/26nis2.png) |
 | ![Marque blanche](docs/images/4marque.png) | ![Échéances](docs/images/5echeances.png) |
-| ![Agents IA](docs/images/6agents.png) | ![Tableau de bord CMDB](docs/images/3cmdb.png) |
+| ![Tableau de bord CMDB](docs/images/3cmdb.png) | |
+
+</details>
 
 Captures prises sur des données d'exemple ; le réseau découvert est celui, simulé, des tests.
 
 ## Ce qui s'ajoute à iTop
 
+**Pour les utilisateurs**
+
+| Module | Ce qu'il fait |
+|---|---|
+| Nouvelle demande | décrire son besoin, catégorie et réponses proposées pendant la saisie, pièces jointes, suivi ; questions propres à chaque catégorie ; s'installe comme une application sur téléphone |
+| E-mails vers tickets | une ou plusieurs boîtes IMAP (Microsoft 365 et Google par OAuth compris) : un message ouvre un ticket, une réponse s'y ajoute, les pièces jointes suivent ; expéditeurs inconnus, usurpés ou automatiques filtrés |
+| État des services | pannes et maintenances annoncées sur une page d'état, publique si vous le voulez, et en bandeau sur la page de demande |
+| Satisfaction | une question une heure après la résolution, réponse en un geste ; l'agent est prévenu d'une mauvaise note |
+| Assistant Teams | mentionné dans une équipe, il cite la FAQ et les pannes connues et prépare la demande |
+| Connexion unique | OpenID Connect : Microsoft Entra ID, Google Workspace, Keycloak ; comptes créés et profils donnés selon les groupes |
+
+**Pour le parc**
+
+| Module | Ce qu'il fait |
+|---|---|
+| Découverte du réseau | trouve seul les sous-réseaux, les VLAN et les équipements, les range dans leur catégorie de la CMDB et les tient à jour |
+| Parc logiciel | agents Windows, Linux et macOS ; failles connues (OSV, NVD, liste CISA des failles exploitées) et tickets de correction ; licences achetées, utilisées, manquantes, avec leur coût |
+| Matériel | étiquettes QR, fiche ouverte au téléphone, prêts et rappels, stock et seuils, inventaire physique pièce par pièce |
+| Supervision | Zabbix, Centreon, Prometheus ou tout outil par webhook : une alerte ouvre un incident, se regroupe, se résout ; silence pendant les maintenances |
+| Échéances | licences, contrats, garanties, certificats TLS, domaines : rappels à plusieurs paliers, escalade, demande de renouvellement |
+
+**Pour l'équipe**
+
 | Module | Ce qu'il fait |
 |---|---|
 | Pilotage | une page d'accueil : délais, charge, échéances et décisions à prendre |
-| Découverte du réseau | trouve seul les sous-réseaux, les VLAN et les équipements, les range dans leur catégorie de la CMDB et les tient à jour, avec leurs interfaces, leurs liens aux commutateurs et leurs machines virtuelles |
-| Nouvelle demande | une page pour les utilisateurs : décrire son besoin, catégorie et réponses proposées pendant la saisie, pièces jointes, suivi ; questions propres à chaque catégorie |
-| Notifications et alertes | serveur SMTP, SMTPS ou STARTTLS testé pas à pas ; alertes composées sans code (événement, conditions, délais, destinataires, e-mail, application, Teams, Slack, Google Chat, webhook) avec aperçu sur un cas réel |
-| Marque blanche | nom, logos, favicon, couleurs, police, page de connexion, e-mails et portail ; un profil par nom d'hôte, aperçu en direct, historique, import et export |
-| Échéances | licences, contrats, garanties, fins de support, certificats TLS, domaines, jetons : rappels par e-mail à plusieurs paliers, escalade, récapitulatif par personne, demande de renouvellement |
-| Annuaire | Active Directory ou LDAP, en LDAPS ou StartTLS : test pas à pas, groupes associés aux profils, simulation, synchronisation planifiée ; un employé peut ouvrir une demande dès sa première connexion |
-| Agents IA | qualifient, affectent, rapprochent et résument les tickets, rédigent réponses et fiches FAQ ; vigie des délais et des pannes ; autonomie réglable par agent, annulation, journal |
+| Automatisation | mot de passe, compte, service à redémarrer, webhook signé : demandé d'un clic, approuvé par la bonne personne, exécuté et tracé |
+| Arrivées et départs | un formulaire pour les ressources humaines ; chaque équipe reçoit ses étapes à la bonne date, le matériel à rendre est listé, les accès se ferment |
+| Rapports et prévisions | bilan mensuel en PDF envoyé par e-mail, coût par service, délais qui risquent de déborder, volume des semaines à venir |
+| Conformité et risques | registre des risques, mesures ISO 27001 et NIS2, preuves datées, déclaration d'applicabilité en PDF, échéances de signalement à 24 h, 72 h et un mois |
+| Agents IA | qualifient, affectent, rapprochent et résument les tickets, rédigent réponses et fiches FAQ, repèrent les incidents récurrents, évaluent le risque des changements, répondent d'après vos procédures internes ; autonomie réglable, annulation, journal |
+| Notifications et alertes | serveur SMTP testé pas à pas ; alertes composées sans code vers e-mail, application, Teams, Slack, Google Chat ou webhook |
+| Annuaire | Active Directory ou LDAP, en LDAPS ou StartTLS : groupes associés aux profils, simulation, synchronisation planifiée |
+| Marque blanche | nom, logos, couleurs, police, page de connexion, e-mails et portail ; un profil par nom d'hôte |
 
 Mode d'emploi : [docs/MODULES.md](docs/MODULES.md).
 
@@ -91,7 +137,7 @@ Détails, migration depuis iTop, base externe, proxy inverse et dépannage : [do
 | `os/` | habillage du système et générateur d'image |
 | `branding/` | nom, palette (`brand.json`), logos, icônes, illustrations et polices |
 | `deploy/`, `Dockerfile`, `compose.yaml` | image tout-en-un : Apache, PHP 8.3, MariaDB, ordonnanceur |
-| `tests/` | installation, sauvegarde, restauration, mise à niveau et modules (avec un vrai annuaire LDAP, un vrai modèle d'IA et un réseau simulé de quatre VLAN), rejoués par la CI |
+| `tests/` | installation, sauvegarde, restauration, mise à niveau et modules (avec de vrais serveurs LDAP, IMAP et SSH, un vrai modèle d'IA, un réseau simulé de quatre VLAN et les agents installés sous Windows, macOS et Linux), rejoués par la CI |
 
 Ce qui a été rebrandé, ce qui ne l'est pas et pourquoi : [docs/REBRANDING.md](docs/REBRANDING.md).
 

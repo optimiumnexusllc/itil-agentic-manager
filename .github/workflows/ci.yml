@@ -17,13 +17,13 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Scripts shell
-        run: shellcheck -x -e SC1091,SC2034,SC2015 install.sh itilctl deploy/*.sh tests/*.sh tools/rebrand/*.sh os/*.sh os/bin/itil os/console/*.sh os/image/*.sh
+        run: shellcheck -x -e SC1091,SC2034,SC2015 install.sh itilctl deploy/*.sh tests/*.sh tools/rebrand/*.sh os/*.sh os/bin/itil os/console/*.sh os/image/*.sh suite/modules/itil-inventory/agents/agent.sh
       - name: Syntaxe PHP
         run: find deploy/php tools tests app/application app/core app/setup app/sources app/pages app/dictionaries suite/modules -name '*.php' -print0 | xargs -0 -n 50 -P 4 sh -c 'for f; do php -l "$f" > /dev/null || exit 255; done' _
       - name: Syntaxe JavaScript et Python
         run: |
           for f in suite/modules/*/assets/*.js; do node --check "$f"; done
-          python3 -m py_compile tests/*.py branding/*.py deploy/collector/*.py
+          python3 -m py_compile tests/*.py branding/*.py deploy/collector/*.py suite/modules/*/bin/*.py
       - name: Marque et manifeste
         run: php tools/rebrand/verify.php app
 
@@ -38,12 +38,25 @@ jobs:
       - name: Annuaire et réseau de test
         run: |
           sudo apt-get update -q || true # un dépôt tiers du serveur de CI peut être en panne
-          sudo apt-get install -y -q slapd ldap-utils snmp snmpd openssh-server python3-paramiko iproute2 iputils-ping
-          sudo systemctl disable --now slapd snmpd
+          sudo apt-get install -y -q slapd ldap-utils snmp snmpd openssh-server python3-paramiko iproute2 iputils-ping dovecot-imapd zbar-tools poppler-utils
+          sudo systemctl disable --now slapd snmpd dovecot
           # Le profil AppArmor interdit à slapd de lire une configuration hors de /etc/ldap
           sudo ln -sf /etc/apparmor.d/usr.sbin.slapd /etc/apparmor.d/disable/
           sudo apparmor_parser -R /etc/apparmor.d/usr.sbin.slapd || true
-      - run: sudo E2E_INSTALL_ARGS=--build tests/e2e.sh
+      - run: sudo E2E_INSTALL_ARGS=--build REAL_SOURCES=1 tests/e2e.sh
+
+  agents:
+    name: Agent d'inventaire (${{ matrix.systeme }})
+    runs-on: ${{ matrix.systeme }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        systeme: [windows-latest, macos-latest, ubuntu-24.04]
+    steps:
+      - uses: actions/checkout@v5
+      - name: Installation, relevé, retrait
+        run: ${{ runner.os == 'Windows' && 'python' || 'sudo python3' }} tests/agent_check.py
 
   ia:
     name: Agents avec ${{ matrix.modele }}
@@ -88,7 +101,7 @@ jobs:
 
   publication:
     name: Image ghcr.io
-    needs: [controle, e2e]
+    needs: [controle, e2e, agents]
     if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
     runs-on: ubuntu-24.04
     timeout-minutes: 60

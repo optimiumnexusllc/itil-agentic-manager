@@ -4,6 +4,8 @@
 #
 #   sh agent.sh install <adresse> <clé d'installation> [certificat d'autorité]
 #   sh agent.sh run | print | remove
+
+# shellcheck disable=SC1090,SC1091,SC2031,SC2016
 set -u
 VERSION=1.0
 DIR=/usr/local/lib/itil-agent
@@ -106,7 +108,7 @@ load() { [ -r "$CONF" ] || die "configuration absente, lancez « install »"; . 
 run() {
   load; f=$(mktemp) && chmod 600 "$f"; report > "$f"
   out=$(post "$f"); rm -f "$f"
-  case "$out" in *'"ok":true'*) echo "itil-agent : relevé envoyé" ;; *) die "envoi refusé : $(printf '%s' "$out" | cut -c1-300)" ;; esac
+  case "$out" in *'"ok":true'* | *'"ok": true'*) echo "itil-agent : relevé envoyé" ;; *) die "envoi refusé : $(printf '%s' "$out" | cut -c1-300)" ;; esac
 }
 
 install_agent() {
@@ -118,7 +120,7 @@ install_agent() {
   case "$(uname -s)" in Linux) collect_linux ;; Darwin) collect_macos ;; *) die "système non pris en charge" ;; esac
   f=$(mktemp); printf '{"action":"enroll","machine_id":%s,"name":%s,"platform":"%s"}' "$(js "$machine")" "$(js "$name")" "$platform" > "$f"
   out=$(post "$f"); rm -f "$f"
-  key=$(printf '%s' "$out" | sed -n 's/.*"token":"\([0-9a-f]\{48\}\)".*/\1/p')
+  key=$(printf '%s' "$out" | sed -n 's/.*"token" *: *"\([0-9a-f]\{48\}\)".*/\1/p')
   [ -n "$key" ] || die "inscription refusée : $(printf '%s' "$out" | cut -c1-300)"
   mkdir -p "$DIR"; [ "$0" = "$DIR/agent.sh" ] || cp "$0" "$DIR/agent.sh"; chmod 755 "$DIR/agent.sh"
   (umask 077; printf "URL='%s'\nTOKEN='%s'\nCA='%s'\n" "$URL" "$key" "$CA" > "$CONF")
