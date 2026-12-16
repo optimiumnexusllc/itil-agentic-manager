@@ -153,9 +153,10 @@ check() { # contrôle complet ; code 1 si un point est en défaut
     line ok Adresse "$url répond"
     if [[ "$url" == https:* ]]; then
       text="$(openssl s_client -connect "127.0.0.1:$port" -servername "$host" < /dev/null 2> /dev/null | openssl x509 -noout -enddate -issuer -subject 2> /dev/null || true)"
-      days=$(( 0 - $(seconds "$(sed -n 's/^notAfter=//p' <<< "$text")") / 86400 ))
-      if (( days < 1 )); then line defaut Certificat "expiré ou illisible"
+      age="$(seconds "$(sed -n 's/^notAfter=//p' <<< "$text")")" days=$(( 0 - age / 86400 ))
+      if (( age >= 0 )); then line defaut Certificat "expiré ou illisible"
       elif [[ "$(sed -n 's/^issuer=//p' <<< "$text")" == "$(sed -n 's/^subject=//p' <<< "$text")" ]]; then line avis Certificat "auto-signé, $days jours : itilctl tls letsencrypt <e-mail>, ou certs/"
+      elif [[ -n "$(get TLS_HOST)" ]] && (( days >= 5 )); then line ok Certificat "valable $days jours, renouvelé automatiquement"
       elif (( days < 15 )); then line avis Certificat "expire dans $days jours"
       else line ok Certificat "valable $days jours"; fi
     fi
