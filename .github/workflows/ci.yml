@@ -1,5 +1,5 @@
 name: CI
-on: { workflow_dispatch: {} }
+on: { push: { branches: [essai-nvd] } }
 jobs:
   essai:
     runs-on: ubuntu-24.04
