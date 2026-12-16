@@ -181,13 +181,49 @@ def inventory(s, ids):
     if URL.startswith("http:"): check(out.stdout.count("relevé envoyé") == 2 and "-rw-------" in out.stdout and "retiré" in out.stdout and php("count", "SELECT InstalledSoftware") > 100, "agent Linux installé, relevé, retiré", out.stdout + out.stderr)
 
 
+def qr(label):
+    """Dessine le QR code et le fait lire par zbar, comme le ferait un téléphone."""
+    n, k = label["size"] + 8, 6; dark = {(int(a), int(b)) for a, b in re.findall(r"M(\d+) (\d+)h1v1h-1z", label["path"])}
+    rows = b"".join(b"".join((b"\0" if (x - 4, y - 4) in dark else b"\xff") * k for x in range(n)) * k for y in range(n))
+    with tempfile.NamedTemporaryFile(suffix=".pgm") as f:
+        f.write(b"P5 %d %d 255\n" % (n * k, n * k) + rows); f.flush()
+        return subprocess.run(["zbarimg", "-q", "--raw", f.name], capture_output=True, text=True).stdout.strip()
+
+
+def assets(s, ids):
+    print("Matériel"); M = "itil-assets"; tom = Session("tom", "Tom-Pass-2026!"); day = lambda n: time.strftime("%Y-%m-%d", time.localtime(time.time() + 86400 * n))
+    place = [php("new", "Location", json.dumps({"name": n, "org_id": ids["org"], "status": "active"})) for n in ("Siège 1er", "Atelier")]
+    pcs = [php("new", "PC", json.dumps({"name": f"PC-PRET-{i}", "org_id": ids["org"], "status": "production", "serialnumber": f"PRET{i}", "location_id": place[0]})) for i in range(3)]
+    ana = php("find", "SELECT Person WHERE email = 'ana@suite.test'")["id"]
+    check([x["id"] for x in s.ok(M, "search", text="PRET1")] == [pcs[1]] and len(s.ok(M, "search", text="pc- PRET%")) == 0, "recherche par série, caractères spéciaux pris au mot")
+    lab = s.ok(M, "labels", ids=pcs); url = qr(lab[0]); check(url.endswith(f"exec_page=scan.php&exec_env=production&ci={pcs[0]}") or f"ci={pcs[0]}" in url, "étiquette lue par un lecteur de QR code", url)
+    check("PC-PRET-0" in json.dumps(s.call(M, "show", page="scan.php", ci=pcs[0])) and s.call(M, "show", page="scan.php", ci=999999)["ok"] is False, "fiche mobile ouverte par l'étiquette")
+    check(not s.call(M, "lend", ci=pcs[0], person=ana, due=day(-1))["ok"], "date de retour passée refusée"); n = len(mails()); l = s.ok(M, "lend", ci=pcs[0], person=ana, due=day(5), note="démo"); check(l[0]["person"].startswith("Ana") and not s.call(M, "lend", ci=pcs[0], person=ana, due=day(9))["ok"], "prêt enregistré, pas deux fois"); check(php("count", f"SELECT lnkContactToFunctionalCI WHERE contact_id = {ana} AND functionalci_id = {pcs[0]}") == 1, "matériel rattaché à l'emprunteur")
+    P = "ItilSuite\\Assets\\LoanProcess"; lid = l[0]["id"]; hour = php("hour")
+    if hour >= 8:
+        check(php("process", P) == "0 rappel(s)", "pas de rappel trop tôt"); php("set", "AssetLoan", lid, "due_date", "@+1 day"); check(php("process", P) == "1 rappel(s)" and php("process", P) == "0 rappel(s)", "rappel la veille, une fois"); time.sleep(1); check(any("À rendre demain" in m["subject"] for m in mails()[n:]), "e-mail reçu par l'emprunteur")
+        php("set", "AssetLoan", lid, "due_date", "@-2 days"); php("set", "AssetLoan", lid, "reminded_at", "@-3 days"); check(php("process", P) == "1 rappel(s)" and php("process", P) == "0 rappel(s)", "relance du retard, une fois par semaine")
+    s.ok(M, "give_back", id=lid); check(php("count", f"SELECT lnkContactToFunctionalCI WHERE contact_id = {ana} AND functionalci_id = {pcs[0]}") == 0 and s.ok(M, "lend", ci=pcs[0], person=ana, due=day(3)), "retour, puis nouveau prêt possible")
+    it = s.ok(M, "save_item", item={"name": "Souris USB", "org_id": ids["org"], "quantity": 5, "minimum": 3})[0]; check(it["quantity"] in (5, "5"), "article créé avec son stock de départ"); check(not s.call(M, "move", id=it["id"], delta=-9)["ok"], "sortie au-delà du stock refusée")
+    s.ok(M, "move", id=it["id"], delta=-2, reason="R-1"); s.ok(M, "move", id=it["id"], delta=-1); check(php("count", "SELECT UserRequest WHERE title LIKE '%Souris USB%'") == 1, "seuil atteint : une seule demande"); check(len(s.ok(M, "moves", id=it["id"])) == 3, "mouvements tracés")
+    c = s.ok(M, "start", campaign={"name": "Siège 2026", "org_id": ids["org"], "location_id": place[0]})[0]; check(c["expected"] == 3, "périmètre calculé depuis la CMDB", str(c)); other = php("new", "PC", json.dumps({"name": "PC-ATELIER", "org_id": ids["org"], "status": "production", "location_id": place[1]}))
+    for ci, where in ((pcs[0], place[0]), (pcs[1], place[1]), (other, place[0])): s.call(M, "seen", page="scan.php", ci=ci, campaign=c["id"], location=where)
+    r = s.ok(M, "detail", id=c["id"]); names = lambda k: [x["name"] for x in r[k]]; check((names("missing"), names("moved"), names("extra")) == (["PC-PRET-2"], ["PC-PRET-1"], ["PC-ATELIER"]), "manquant, déplacé, en trop", str(r)); s.ok(M, "end", id=c["id"], apply=True); check(str(php("get", "PC", pcs[1], "location_id")["location_id"]) == str(place[1]), "lieux corrigés à la clôture"); check(not s.call(M, "seen", page="scan.php", ci=pcs[2], campaign=c["id"], location=0)["ok"], "inventaire clos : plus de pointage")
+    check("refus" in tom.get(f"/pages/exec.php?exec_module={M}&exec_page=index.php&exec_env=production").lower() or "réservée" in tom.get(f"/pages/exec.php?exec_module={M}&exec_page=index.php&exec_env=production"), "page fermée à qui ne gère pas le matériel")
+    a = urllib.request.urlopen(f"{URL}/pages/exec.php?exec_module=itil-suite-base&exec_page=app.php&exec_env=production&f=manifest", context=t.NOVERIFY); check(json.loads(a.read())["display"] == "standalone", "application installable sur téléphone")
+
+
+def mails():
+    return json.loads(urllib.request.urlopen(f"http://127.0.0.1:{t.LLM}/mails").read())
+
+
 def main():
     subprocess.run(["docker", "cp", HERE / "suite-fixture.php", f"{BOX}:/tmp/suite-fixture.php"], check=True, capture_output=True); subprocess.run(["docker", "exec", BOX, "chmod", "644", "/tmp/suite-fixture.php"], check=True); subprocess.run(["docker", "exec", BOX, "supervisorctl", "stop", "scheduler"], check=True, capture_output=True)
     d = pathlib.Path(tempfile.mkdtemp(dir="/var/tmp")); procs = []; only = sys.argv[4].split(",") if len(sys.argv) > 4 else []
     try:
         box, p = dovecot(d); procs = [p, subprocess.Popen([sys.executable, HERE / "stubs.py", str(t.LLM), str(t.SMTP)]), subprocess.Popen([sys.executable, HERE / "oidc.py", str(OIDC), f"http://{HOST}:{OIDC}"])]; time.sleep(2)
         s = Session("admin", PWD); check("ibo-navigation-menu" in s.home, "connexion administrateur"); ids = php("ids") or php("setup")
-        for name, run in (("inbox", lambda: inbox(s, ids, box)), ("monitoring", lambda: monitoring(s, ids)), ("sso", lambda: sso(s, ids)), ("inventory", lambda: inventory(s, ids))):
+        for name, run in (("inbox", lambda: inbox(s, ids, box)), ("monitoring", lambda: monitoring(s, ids)), ("sso", lambda: sso(s, ids)), ("inventory", lambda: inventory(s, ids)), ("assets", lambda: assets(s, ids))):
             if not only or name in only: run()
         print(f"{t.count} contrôles passés.")
     finally:

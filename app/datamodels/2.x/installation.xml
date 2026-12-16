@@ -13,6 +13,7 @@
           <modules type="array">
             <module>authent-token</module>
             <module>itil-ai-agents</module>
+            <module>itil-assets</module>
             <module>itil-directory</module>
             <module>itil-discovery</module>
             <module>itil-expiry</module>

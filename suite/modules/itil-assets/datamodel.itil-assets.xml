@@ -1,0 +1,504 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<itop_design xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="3.3">
+  <classes>
+    <class id="AssetLoan" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_asset_loan</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="ci_id"/>
+            <attribute id="person_id"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-server.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="ci_id"/>
+            <attribute id="person_id"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="ci_id" xsi:type="AttributeExternalKey">
+          <sql>ci_id</sql>
+          <target_class>FunctionalCI</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="person_id" xsi:type="AttributeExternalKey">
+          <sql>person_id</sql>
+          <target_class>Person</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="start_date" xsi:type="AttributeDate">
+          <sql>start_date</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="due_date" xsi:type="AttributeDate">
+          <sql>due_date</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="returned_at" xsi:type="AttributeDateTime">
+          <sql>returned_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="reminded_at" xsi:type="AttributeDateTime">
+          <sql>reminded_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="note" xsi:type="AttributeString">
+          <sql>note</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:AssetLoan:main">
+                  <rank>10</rank>
+                  <items>
+                    <item id="ci_id"><rank>10</rank></item>
+                    <item id="person_id"><rank>20</rank></item>
+                    <item id="start_date"><rank>30</rank></item>
+                    <item id="due_date"><rank>40</rank></item>
+                    <item id="returned_at"><rank>50</rank></item>
+                    <item id="reminded_at"><rank>60</rank></item>
+                    <item id="note"><rank>70</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="ci_id"><rank>10</rank></item>
+            <item id="person_id"><rank>20</rank></item>
+            <item id="due_date"><rank>30</rank></item>
+            <item id="returned_at"><rank>40</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="ci_id"><rank>10</rank></item>
+            <item id="person_id"><rank>20</rank></item>
+            <item id="due_date"><rank>30</rank></item>
+            <item id="returned_at"><rank>40</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+    <class id="StockItem" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_stock_item</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="name"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-server.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="name"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="name" xsi:type="AttributeString">
+          <sql>name</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="org_id" xsi:type="AttributeExternalKey">
+          <sql>org_id</sql>
+          <target_class>Organization</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="location_id" xsi:type="AttributeExternalKey">
+          <sql>location_id</sql>
+          <target_class>Location</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="quantity" xsi:type="AttributeInteger">
+          <sql>quantity</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="minimum" xsi:type="AttributeInteger">
+          <sql>minimum</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="unit" xsi:type="AttributeString">
+          <sql>unit</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="ticket_id" xsi:type="AttributeExternalKey">
+          <sql>ticket_id</sql>
+          <target_class>Ticket</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:StockItem:main">
+                  <rank>10</rank>
+                  <items>
+                    <item id="name"><rank>10</rank></item>
+                    <item id="org_id"><rank>20</rank></item>
+                    <item id="location_id"><rank>30</rank></item>
+                    <item id="quantity"><rank>40</rank></item>
+                    <item id="minimum"><rank>50</rank></item>
+                    <item id="unit"><rank>60</rank></item>
+                    <item id="ticket_id"><rank>70</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="name"><rank>10</rank></item>
+            <item id="quantity"><rank>20</rank></item>
+            <item id="minimum"><rank>30</rank></item>
+            <item id="location_id"><rank>40</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="name"><rank>10</rank></item>
+            <item id="quantity"><rank>20</rank></item>
+            <item id="minimum"><rank>30</rank></item>
+            <item id="location_id"><rank>40</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+    <class id="StockMove" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_stock_move</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="item_id"/>
+            <attribute id="delta"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-server.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="item_id"/>
+            <attribute id="delta"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="item_id" xsi:type="AttributeExternalKey">
+          <sql>item_id</sql>
+          <target_class>StockItem</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="delta" xsi:type="AttributeInteger">
+          <sql>delta</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="moved_at" xsi:type="AttributeDateTime">
+          <sql>moved_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="who" xsi:type="AttributeString">
+          <sql>who</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="reason" xsi:type="AttributeString">
+          <sql>reason</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:StockMove:main">
+                  <rank>10</rank>
+                  <items>
+                    <item id="item_id"><rank>10</rank></item>
+                    <item id="delta"><rank>20</rank></item>
+                    <item id="moved_at"><rank>30</rank></item>
+                    <item id="who"><rank>40</rank></item>
+                    <item id="reason"><rank>50</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="item_id"><rank>10</rank></item>
+            <item id="delta"><rank>20</rank></item>
+            <item id="moved_at"><rank>30</rank></item>
+            <item id="who"><rank>40</rank></item>
+            <item id="reason"><rank>50</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="item_id"><rank>10</rank></item>
+            <item id="delta"><rank>20</rank></item>
+            <item id="moved_at"><rank>30</rank></item>
+            <item id="who"><rank>40</rank></item>
+            <item id="reason"><rank>50</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+    <class id="InventoryCampaign" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_inventory_campaign</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="name"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-server.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="name"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="name" xsi:type="AttributeString">
+          <sql>name</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="org_id" xsi:type="AttributeExternalKey">
+          <sql>org_id</sql>
+          <target_class>Organization</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="location_id" xsi:type="AttributeExternalKey">
+          <sql>location_id</sql>
+          <target_class>Location</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="started_at" xsi:type="AttributeDateTime">
+          <sql>started_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="ended_at" xsi:type="AttributeDateTime">
+          <sql>ended_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:InventoryCampaign:main">
+                  <rank>10</rank>
+                  <items>
+                    <item id="name"><rank>10</rank></item>
+                    <item id="org_id"><rank>20</rank></item>
+                    <item id="location_id"><rank>30</rank></item>
+                    <item id="started_at"><rank>40</rank></item>
+                    <item id="ended_at"><rank>50</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="name"><rank>10</rank></item>
+            <item id="org_id"><rank>20</rank></item>
+            <item id="started_at"><rank>30</rank></item>
+            <item id="ended_at"><rank>40</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="name"><rank>10</rank></item>
+            <item id="org_id"><rank>20</rank></item>
+            <item id="started_at"><rank>30</rank></item>
+            <item id="ended_at"><rank>40</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+    <class id="InventoryScan" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_inventory_scan</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="campaign_id"/>
+            <attribute id="ci_id"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-server.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="campaign_id"/>
+            <attribute id="ci_id"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="campaign_id" xsi:type="AttributeExternalKey">
+          <sql>campaign_id</sql>
+          <target_class>InventoryCampaign</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="ci_id" xsi:type="AttributeExternalKey">
+          <sql>ci_id</sql>
+          <target_class>FunctionalCI</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="location_id" xsi:type="AttributeExternalKey">
+          <sql>location_id</sql>
+          <target_class>Location</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="seen_at" xsi:type="AttributeDateTime">
+          <sql>seen_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="who" xsi:type="AttributeString">
+          <sql>who</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:InventoryScan:main">
+                  <rank>10</rank>
+                  <items>
+                    <item id="campaign_id"><rank>10</rank></item>
+                    <item id="ci_id"><rank>20</rank></item>
+                    <item id="location_id"><rank>30</rank></item>
+                    <item id="seen_at"><rank>40</rank></item>
+                    <item id="who"><rank>50</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="campaign_id"><rank>10</rank></item>
+            <item id="ci_id"><rank>20</rank></item>
+            <item id="location_id"><rank>30</rank></item>
+            <item id="seen_at"><rank>40</rank></item>
+            <item id="who"><rank>50</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="campaign_id"><rank>10</rank></item>
+            <item id="ci_id"><rank>20</rank></item>
+            <item id="location_id"><rank>30</rank></item>
+            <item id="seen_at"><rank>40</rank></item>
+            <item id="who"><rank>50</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+  </classes>
+  <menus>
+    <menu id="ItilAssets" xsi:type="WebPageMenuNode" _delta="define">
+      <rank>4</rank>
+      <parent>ConfigManagement</parent>
+      <url>index.php</url>
+      <enable_class>PhysicalDevice</enable_class>
+      <enable_action>UR_ACTION_MODIFY</enable_action>
+    </menu>
+  </menus>
+</itop_design>

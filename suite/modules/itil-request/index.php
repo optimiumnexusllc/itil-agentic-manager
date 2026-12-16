@@ -77,31 +77,4 @@ if (!$bPortal) {
 	Ui::Page(Ui::T('Nouvelle demande', 'New request'), Ui::T('Décrivez le besoin avec vos mots, pour vous ou pour quelqu\'un.', 'Describe the need in your own words, for yourself or someone.'), '<div id="its-request"></div>', 'itil-request', 'assets/request.js', $aBoot);
 	exit;
 }
-// Les utilisateurs du portail n'ont pas accès à la console : la page a son propre cadre, aux couleurs de la marque
-$aBoot += ['token' => Ui::Token(), 'fr' => str_starts_with(Dict::GetUserLanguage(), 'FR'), 'root' => utils::GetAbsoluteUrlAppRoot()];
-$e = Ui::E(...);
-$sRoot = utils::GetAbsoluteUrlAppRoot();
-$sLogo = ItilBrand::AssetUrl('login_logo') !== null ? $sRoot.ItilBrand::AssetUrl('login_logo') : Combodo\iTop\Application\Branding::GetLoginLogoAbsoluteUrl();
-header('Content-Type: text/html; charset=utf-8');
-header('Cache-Control: no-store');
-header('X-Frame-Options: SAMEORIGIN');
-?>
-<!DOCTYPE html>
-<html lang="<?= $aBoot['fr'] ? 'fr' : 'en' ?>">
-<head>
-	<meta charset="utf-8">
-	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title><?= $e(Ui::T('Nouvelle demande', 'New request').' - '.ItilBrand::Name()) ?></title>
-	<link rel="icon" href="<?= $e(Combodo\iTop\Application\Branding::GetMainFavIconAbsoluteUrl()) ?>">
-	<link rel="stylesheet" href="<?= $e($sRoot) ?>css/font-awesome/css/all.min.css">
-	<link rel="stylesheet" href="<?= $e(Ui::ModuleUrl('itil-suite-base', 'assets/suite.css')) ?>">
-	<link rel="stylesheet" href="<?= $e($sRoot.'pages/brand.php?a=css&s=portal&v='.ItilBrand::Revision()) ?>">
-</head>
-<body class="req-standalone">
-	<header class="req-top"><a href="<?= $e($aBoot['home']) ?>"><img src="<?= $e($sLogo) ?>" alt="<?= $e(ItilBrand::Name()) ?>"></a><nav><a href="<?= $e($aBoot['home']) ?>"><?= $e(Ui::T('Mes demandes', 'My requests')) ?></a><a href="<?= $e($sRoot) ?>pages/logoff.php?portal=1"><?= $e(Ui::T('Se déconnecter', 'Log off')) ?></a></nav></header>
-	<main class="its-page"><div id="its-request"></div></main>
-	<script>window.ITS=<?= json_encode($aBoot, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_INVALID_UTF8_SUBSTITUTE) ?>;</script>
-	<script src="<?= $e(Ui::ModuleUrl('itil-suite-base', 'assets/suite.js')) ?>"></script>
-	<script src="<?= $e(Ui::ModuleUrl('itil-request', 'assets/request.js')) ?>"></script>
-</body>
-</html>
+Ui::Standalone(Ui::T('Nouvelle demande', 'New request'), 'itil-request', 'assets/request.js', $aBoot, [$aBoot['home'] => Ui::T('Mes demandes', 'My requests')], '<div id="its-request"></div>');

@@ -13,7 +13,7 @@ SetupWebPage::AddModule(
 		'webservice' => [],
 		'data.struct' => [],
 		'data.sample' => [],
-		'delegated_authentication_endpoints' => [],
+		'delegated_authentication_endpoints' => ['app.php'], // manifeste et page hors ligne, sans donnée
 		'doc.manual_setup' => '',
 		'doc.more_information' => '',
 		'settings' => [],

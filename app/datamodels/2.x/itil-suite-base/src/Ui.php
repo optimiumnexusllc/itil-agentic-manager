@@ -107,6 +107,33 @@ class Ui
 		$oPage->output();
 	}
 
+	/**
+	 * Page hors console : portail, mobile, pages publiques. Elle a son propre cadre, aux couleurs de la marque, et s'installe sur un téléphone.
+	 *
+	 * @param array<string, string> $aNav adresse => libellé
+	 */
+	public static function Standalone(string $sTitle, string $sModule, string $sScript, array $aBoot, array $aNav = [], string $sHtml = '<div id="its-app"></div>', bool $bLogged = true): void
+	{
+		$sRoot = utils::GetAbsoluteUrlAppRoot();
+		$bFr = str_starts_with(Dict::GetUserLanguage(), 'FR');
+		$aBoot += ['token' => $bLogged ? self::Token() : '', 'fr' => $bFr, 'root' => $sRoot];
+		$sLogo = \ItilBrand::AssetUrl('login_logo') !== null ? $sRoot.\ItilBrand::AssetUrl('login_logo') : \Combodo\iTop\Application\Branding::GetLoginLogoAbsoluteUrl();
+		$sHome = (string) (array_key_first($aNav) ?? $sRoot);
+		if ($bLogged) {
+			$aNav[$sRoot.'pages/logoff.php'.(UserRights::IsPortalUser() ? '?portal=1' : '')] = self::T('Se déconnecter', 'Log off');
+		}
+		$sNav = implode('', array_map(static fn ($sUrl, $sLabel) => '<a href="'.self::E($sUrl).'">'.self::E($sLabel).'</a>', array_keys($aNav), $aNav));
+		$sPwa = $bLogged ? '<link rel="manifest" href="'.self::E(self::PageUrl('itil-suite-base', 'app.php').'&f=manifest').'"><meta name="theme-color" content="#ffffff"><link rel="apple-touch-icon" href="'.self::E($sRoot).'images/app-icon-180.png">' : '';
+		header('Content-Type: text/html; charset=utf-8');
+		header('Cache-Control: no-store');
+		header('X-Frame-Options: SAMEORIGIN');
+		echo '<!DOCTYPE html><html lang="'.($bFr ? 'fr' : 'en').'"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>'.self::E($sTitle.' - '.\ItilBrand::Name()).'</title>'
+			.'<link rel="icon" href="'.self::E(\Combodo\iTop\Application\Branding::GetMainFavIconAbsoluteUrl()).'"><link rel="stylesheet" href="'.self::E($sRoot).'css/font-awesome/css/all.min.css"><link rel="stylesheet" href="'.self::E(self::ModuleUrl('itil-suite-base', 'assets/suite.css')).'"><link rel="stylesheet" href="'.self::E($sRoot.'pages/brand.php?a=css&s=portal&v='.\ItilBrand::Revision()).'">'.$sPwa.'</head>'
+			.'<body class="req-standalone"><header class="req-top"><a href="'.self::E($sHome).'"><img src="'.self::E($sLogo).'" alt="'.self::E(\ItilBrand::Name()).'"></a><nav>'.$sNav.'</nav></header><main class="its-page">'.$sHtml.'</main>'
+			.'<script>window.ITS='.json_encode($aBoot, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_INVALID_UTF8_SUBSTITUTE).';'.($bLogged ? "if('serviceWorker' in navigator)navigator.serviceWorker.register(".json_encode(self::PageUrl('itil-suite-base', 'app.php').'&f=worker', JSON_UNESCAPED_SLASHES).").catch(()=>{});" : '').'</script>'
+			.'<script src="'.self::E(self::ModuleUrl('itil-suite-base', 'assets/suite.js')).'"></script><script src="'.self::E(self::ModuleUrl($sModule, $sScript)).'"></script></body></html>';
+	}
+
 	public static function ObjectUrl(string $sClass, int|string $iKey): string
 	{
 		return utils::GetAbsoluteUrlAppRoot()."pages/UI.php?operation=details&class=$sClass&id=$iKey";

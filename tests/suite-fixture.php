@@ -31,6 +31,9 @@ switch ($sAction) {
 	case 'cvss':
 		$out = ItilSuite\Inventory\Vulnerabilities::Score($a[0]);
 		break;
+	case 'hour':
+		$out = (int) date('G');
+		break;
 	case 'envid':
 		$out = MetaModel::GetEnvironmentId();
 		break;
