@@ -196,7 +196,7 @@ def qr(label):
 
 def sources(s, ids):
     """Vraies bases publiques, si l'environnement les joint (REAL_SOURCES=1) : une panne chez elles n'est qu'un avertissement."""
-    print("Bases publiques de failles"); M = "itil-inventory"; D = json.loads(php("sources")); tok = s.ok(M, "create_key", label="Réel", org=ids["org"])["token"]; post = lambda k, d: endpoint(M, "report.php", k, d)
+    print("Bases publiques de failles"); M = "itil-inventory"; subprocess.run(["docker", "exec", BOX, "rm", "-f", "/var/www/itil/data/itil-suite/kev.json"], check=True); D = json.loads(php("sources")); tok = s.ok(M, "create_key", label="Réel", org=ids["org"])["token"]; post = lambda k, d: endpoint(M, "report.php", k, d)
     s.ok(M, "save_settings", settings={**s.ok(M, "state")["settings"], **D, "flaws": True, "threshold": "critical", "tickets": False, "org_id": ids["org"]})
     for mid, pf, os_, soft in (("reel-linux", "linux", {"id": "debian", "name": "Debian GNU/Linux", "version": "12"}, [["openssl", "3.0.9-1", ""]]), ("reel-windows", "windows", {"id": "windows", "name": "Microsoft Windows 11", "version": "22631"}, [["Mozilla Firefox 115.0 (x64 fr)", "115.0", "Mozilla"]])):
         k = post(tok, {"action": "enroll", "machine_id": mid, "name": mid, "platform": pf})["data"]["token"]; x = post(k, {"action": "report", "agent": "1.0", "platform": pf, "machine_id": mid, "ip": "10.7.7.7", "user": "", "os": os_, "hardware": {"name": mid, "serial": mid, "vendor": "x", "model": "x", "chassis": 3, "virt": "none", "cpu": "x", "cpu_count": 1, "ram_mb": 2000, "interfaces": []}, "software": soft}); check(x["ok"] and x["data"]["software"] == 1, f"relevé {mid}", str(x))
