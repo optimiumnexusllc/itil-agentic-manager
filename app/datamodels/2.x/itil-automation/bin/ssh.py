@@ -46,7 +46,8 @@ def main():
             except socket.timeout:
                 if channel.exit_status_ready():
                     break
-        if not channel.exit_status_ready():
+        # La sortie se ferme parfois juste avant que le code de retour n'arrive
+        if not channel.status_event.wait(max(3, end - time.monotonic())):
             return {"ok": False, "error": "toujours en cours à la fin du délai : vérifiez sur la machine", "output": out.decode("utf-8", "replace")}
         return {"ok": True, "code": channel.recv_exit_status(), "output": out.decode("utf-8", "replace")}
     finally:

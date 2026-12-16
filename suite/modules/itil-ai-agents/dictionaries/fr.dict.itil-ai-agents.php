@@ -39,5 +39,7 @@ Dict::Add('FR FR', 'French', 'Français', [
 	'Class:AIVector/Attribute:content_hash' => 'Empreinte',
 	'Class:AIVector/Attribute:model' => 'Modèle',
 	'Class:AIVector/Attribute:vector' => 'Vecteur',
+	'Class:AIVector/Attribute:part' => 'Passage',
+	'Class:AIVector/Attribute:excerpt' => 'Texte du passage',
 	'Class:AIVector/Attribute:object_date' => 'Date',
 ]);

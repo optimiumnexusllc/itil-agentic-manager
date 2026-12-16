@@ -12,7 +12,7 @@ class TicketPanel extends AbstractApplicationUIExtension
 {
 	public function OnDisplayRelations($oObject, $oPage, $bEditMode = false)
 	{
-		if ($bEditMode || !AgentRunner::Enabled() || !in_array(get_class($oObject), ['UserRequest', 'Incident'], true) || $oObject->IsNew()) {
+		if ($bEditMode || !AgentRunner::Enabled() || !(in_array(get_class($oObject), ['UserRequest', 'Incident'], true) || is_a($oObject, 'Change')) || $oObject->IsNew()) {
 			return;
 		}
 		$oSet = new DBObjectSet(DBObjectSearch::FromOQL("SELECT AIAction WHERE object_class = :c AND object_key = :k AND status IN ('suggested', 'applied', 'reverted', 'rejected')"), ['created_at' => false], ['c' => get_class($oObject), 'k' => $oObject->GetKey()]);

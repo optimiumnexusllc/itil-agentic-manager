@@ -12,7 +12,7 @@ RUN apt-get update \
       php8.3-cli php8.3-mysql php8.3-soap php8.3-xml php8.3-mbstring php8.3-gd php8.3-curl \
       php8.3-zip php8.3-ldap php8.3-intl php8.3-apcu \
       mariadb-server mariadb-client graphviz fonts-dejavu-core \
-      snmp python3-paramiko ieee-data iproute2 iputils-ping \
+      poppler-utils snmp python3-paramiko ieee-data iproute2 iputils-ping \
       supervisor rsync curl openssl ca-certificates tini tzdata \
  && rm -rf /var/lib/apt/lists/* /var/lib/mysql/* /etc/apache2/sites-enabled/* /var/www/html \
  && a2enmod -q rewrite headers ssl expires remoteip \

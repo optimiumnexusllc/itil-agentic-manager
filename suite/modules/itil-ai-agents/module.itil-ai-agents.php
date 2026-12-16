@@ -9,7 +9,7 @@ SetupWebPage::AddModule(
 		'dependencies' => ['itil-suite-base/1.0.0', 'itop-service-mgmt/3.3.0||itop-service-mgmt-provider/3.3.0'],
 		'mandatory' => false,
 		'visible' => true,
-		'datamodel' => ['src/Llm.php', 'src/Knowledge.php', 'src/Agents.php', 'src/AgentProcess.php', 'src/TicketPanel.php'],
+		'datamodel' => ['src/Llm.php', 'src/DocumentText.php', 'src/Knowledge.php', 'src/Agents.php', 'src/AgentProcess.php', 'src/TicketPanel.php'],
 		'webservice' => [],
 		'data.struct' => [],
 		'data.sample' => [],

@@ -15,6 +15,7 @@
             <module>itil-ai-agents</module>
             <module>itil-assets</module>
             <module>itil-automation</module>
+            <module>itil-compliance</module>
             <module>itil-directory</module>
             <module>itil-discovery</module>
             <module>itil-expiry</module>
@@ -23,6 +24,7 @@
             <module>itil-journeys</module>
             <module>itil-monitoring</module>
             <module>itil-notify</module>
+            <module>itil-reports</module>
             <module>itil-request</module>
             <module>itil-services</module>
             <module>itil-sso</module>

@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<itop_design xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="3.3">
+  <classes>
+    <class id="ReportDelivery" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_report_delivery</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="report_label"/>
+            <attribute id="period"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-server.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="report_label"/>
+            <attribute id="period"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="report_id" xsi:type="AttributeString">
+          <sql>report_id</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="report_label" xsi:type="AttributeString">
+          <sql>report_label</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="period" xsi:type="AttributeString">
+          <sql>period</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="sent_at" xsi:type="AttributeDateTime">
+          <sql>sent_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="recipients" xsi:type="AttributeText">
+          <sql>recipients</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="error" xsi:type="AttributeText">
+          <sql>error</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:ReportDelivery:main">
+                  <rank>10</rank>
+                  <items>
+                    <item id="report_id"><rank>10</rank></item>
+                    <item id="report_label"><rank>20</rank></item>
+                    <item id="period"><rank>30</rank></item>
+                    <item id="sent_at"><rank>40</rank></item>
+                    <item id="recipients"><rank>50</rank></item>
+                    <item id="error"><rank>60</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="report_label"><rank>10</rank></item>
+            <item id="period"><rank>20</rank></item>
+            <item id="sent_at"><rank>30</rank></item>
+            <item id="error"><rank>40</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="report_label"><rank>10</rank></item>
+            <item id="period"><rank>20</rank></item>
+            <item id="sent_at"><rank>30</rank></item>
+            <item id="error"><rank>40</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+  </classes>
+  <menus>
+    <menu id="ItilReports" xsi:type="WebPageMenuNode" _delta="define">
+      <rank>8</rank>
+      <parent>RequestManagement</parent>
+      <url>index.php</url>
+    </menu>
+  </menus>
+</itop_design>

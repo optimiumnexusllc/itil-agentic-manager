@@ -80,9 +80,7 @@ class Journeys
 		$iCaller = $oMe instanceof \Person && (int) $oMe->Get('org_id') === (int) $oPerson->Get('org_id') ? (int) $oMe->GetKey() : (int) $oPerson->GetKey();
 		$aRows = [Ui::T('Personne', 'Person') => $sName, Ui::T('Fonction', 'Job title') => $oPerson->Get('function'), Ui::T('Responsable', 'Manager') => $oPerson->Get('manager_name'), Ui::T('Date', 'Date') => $sDate, Ui::T('Besoins', 'Needs') => implode(', ', $aNeeds), Ui::T('Précisions', 'Details') => mb_substr(trim((string) ($a['note'] ?? '')), 0, 3000)];
 		$sRows = implode('', array_map(static fn ($k, $v) => $v === '' || $v === null ? '' : '<tr><td><strong>'.Ui::E($k).'</strong></td><td>'.nl2br(Ui::E($v)).'</td></tr>', array_keys($aRows), $aRows));
-		$oTicket = MetaModel::NewObject('UserRequest', ['org_id' => $oPerson->Get('org_id'), 'caller_id' => $iCaller, 'request_type' => 'service_request', 'impact' => '3', 'urgency' => '3', 'title' => $sKind === 'arrival' ? Ui::T("Arrivée de $sName le $sDate", "Arrival of $sName on $sDate") : Ui::T("Départ de $sName le $sDate", "Departure of $sName on $sDate"), 'description' => "<table><tbody>$sRows</tbody></table>"]);
-		$oTicket->Set('team_id', $s['default_team']);
-		$oTicket->DBInsert();
+		$oTicket = self::Create('UserRequest', ['org_id' => $oPerson->Get('org_id'), 'caller_id' => $iCaller, 'request_type' => 'service_request', 'impact' => '3', 'urgency' => '3', 'title' => $sKind === 'arrival' ? Ui::T("Arrivée de $sName le $sDate", "Arrival of $sName on $sDate") : Ui::T("Départ de $sName le $sDate", "Departure of $sName on $sDate"), 'description' => "<table><tbody>$sRows</tbody></table>", 'team_id' => $s['default_team']]);
 		$aAutomations = [];
 		foreach ($s[$sKind] as $t) {
 			if ($t['need'] !== '' && $sKind === 'arrival' && !in_array($t['need'], $aNeeds, true)) {
@@ -98,11 +96,20 @@ class Journeys
 				$oCi = MetaModel::GetObject('FunctionalCI', $l->Get('functionalci_id'), false, true);
 				if ($oCi instanceof \PhysicalDevice) {
 					self::Task($oTicket, Ui::T('Récupérer ', 'Collect ').$oCi->GetRawName().($oCi->Get('serialnumber') !== '' ? ' ('.$oCi->Get('serialnumber').')' : ''), $sName, $s['default_team'], $sDay);
-					Db::One('SELECT lnkFunctionalCIToTicket WHERE ticket_id = :t AND functionalci_id = :c', ['t' => $oTicket->GetKey(), 'c' => $oCi->GetKey()]) ?? MetaModel::NewObject('lnkFunctionalCIToTicket', ['functionalci_id' => $oCi->GetKey(), 'ticket_id' => $oTicket->GetKey(), 'impact_code' => 'manual'])->DBInsert();
+					Db::One('SELECT lnkFunctionalCIToTicket WHERE ticket_id = :t AND functionalci_id = :c', ['t' => $oTicket->GetKey(), 'c' => $oCi->GetKey()]) ?? self::Create('lnkFunctionalCIToTicket', ['functionalci_id' => $oCi->GetKey(), 'ticket_id' => $oTicket->GetKey(), 'impact_code' => 'manual']);
 				}
 			}
 		}
-		$o = MetaModel::NewObject('Journey', ['person_id' => $oPerson->GetKey(), 'kind' => $sKind, 'day' => $sDay, 'ticket_id' => $oTicket->GetKey(), 'needs' => implode("\n", $aNeeds), 'automations' => json_encode($aAutomations), 'requested_by' => UserRights::GetUserFriendlyName()]);
+		$o = self::Create('Journey', ['person_id' => $oPerson->GetKey(), 'kind' => $sKind, 'day' => $sDay, 'ticket_id' => $oTicket->GetKey(), 'needs' => implode("\n", $aNeeds), 'automations' => json_encode($aAutomations), 'requested_by' => UserRights::GetUserFriendlyName()]);
+
+		return $o;
+	}
+
+	/** MayUse a tranché : les droits du portail, plus étroits, ne s'appliquent pas à ce que ce parcours crée */
+	private static function Create(string $sClass, array $aValues): DBObject
+	{
+		$o = MetaModel::NewObject($sClass, $aValues);
+		$o->AllowWrite(true);
 		$o->DBInsert();
 
 		return $o;
@@ -110,7 +117,7 @@ class Journeys
 
 	private static function Task(DBObject $oTicket, string $sLabel, string $sName, int $iTeam, string $sDue): void
 	{
-		MetaModel::NewObject('WorkOrder', ['name' => mb_substr("$sLabel : $sName", 0, 250), 'description' => $oTicket->Get('title'), 'ticket_id' => $oTicket->GetKey(), 'team_id' => $iTeam, 'status' => 'open', 'start_date' => min(date('Y-m-d H:i:s'), "$sDue 08:00:00"), 'end_date' => "$sDue 18:00:00"])->DBInsert();
+		self::Create('WorkOrder', ['name' => mb_substr("$sLabel : $sName", 0, 250), 'description' => $oTicket->Get('title'), 'ticket_id' => $oTicket->GetKey(), 'team_id' => $iTeam, 'status' => 'open', 'start_date' => min(date('Y-m-d H:i:s'), "$sDue 08:00:00"), 'end_date' => "$sDue 18:00:00"]);
 	}
 
 	private static function NewPerson(array $a): DBObject
@@ -123,21 +130,20 @@ class Journeys
 			Db::One('SELECT Person WHERE email = :e', ['e' => $sEmail]) === null || throw new UserError(Ui::T('Une personne porte déjà cette adresse e-mail.', 'A person already has this email address.'));
 		}
 		MetaModel::GetObject('Organization', (int) ($a['org_id'] ?? 0), false, true) !== null || throw new UserError(Ui::T('Choisissez l\'organisation.', 'Choose the organization.'));
-		$o = MetaModel::NewObject('Person', ['first_name' => $fn('first_name'), 'name' => $fn('name'), 'email' => $sEmail, 'function' => $fn('function'), 'org_id' => (int) $a['org_id'], 'manager_id' => (int) ($a['manager'] ?? 0)]);
-		(int) ($a['location_id'] ?? 0) > 0 && $o->Set('location_id', (int) $a['location_id']);
-		$o->DBInsert();
+		$a = ['first_name' => $fn('first_name'), 'name' => $fn('name'), 'email' => $sEmail, 'function' => $fn('function'), 'org_id' => (int) $a['org_id'], 'manager_id' => (int) ($a['manager'] ?? 0), 'location_id' => (int) ($a['location_id'] ?? 0)];
 
-		return $o;
+		return self::Create('Person', $a);
 	}
 
 	public static function All(): array
 	{
 		$aOut = [];
 		$bPortal = UserRights::IsPortalUser();
+		$aTeams = Db::Options('SELECT Team'); // noms lus directement : le portail ne voit pas toutes les équipes
 		foreach (Db::Set('SELECT Journey', [], ['day' => false], 300)->ToArray() as $o) {
 			$aTasks = [];
 			foreach (Db::Set('SELECT WorkOrder WHERE ticket_id = :t', ['t' => $o->Get('ticket_id')], ['end_date' => true])->ToArray() as $t) {
-				$aTasks[] = ['label' => explode(' : ', $t->Get('name'))[0], 'team' => $t->Get('team_name'), 'due' => substr((string) $t->Get('end_date'), 0, 10), 'done' => $t->Get('status') === 'closed', 'url' => $bPortal ? null : Ui::ObjectUrl('WorkOrder', $t->GetKey())];
+				$aTasks[] = ['label' => explode(' : ', $t->Get('name'))[0], 'team' => $aTeams[$t->Get('team_id')] ?? '', 'due' => substr((string) $t->Get('end_date'), 0, 10), 'done' => $t->Get('status') === 'closed', 'url' => $bPortal ? null : Ui::ObjectUrl('WorkOrder', $t->GetKey())];
 			}
 			$oTicket = MetaModel::GetObject('Ticket', $o->Get('ticket_id'), false, true);
 			$aOut[] = ['id' => (int) $o->GetKey(), 'person' => $o->Get('person_id_friendlyname'), 'kind' => $o->Get('kind'), 'day' => $o->Get('day'), 'state' => $o->Get('state'), 'by' => $o->Get('requested_by'), 'tasks' => $aTasks, 'ref' => $oTicket?->Get('ref'), 'url' => $oTicket === null || $bPortal ? null : Ui::ObjectUrl('UserRequest', $oTicket->GetKey())];
@@ -152,6 +158,7 @@ class Journeys
 		$o = MetaModel::GetObject('Journey', $i, false, true);
 		$o !== null && $o->Get('state') === 'open' || throw new UserError(Ui::T('Ce parcours est déjà clos.', 'This journey is already closed.'));
 		foreach (Db::Set("SELECT WorkOrder WHERE ticket_id = :t AND status = 'open'", ['t' => $o->Get('ticket_id')])->ToArray() as $t) {
+			$t->AllowWrite(true);
 			$t->Set('status', 'closed');
 			$t->DBWrite();
 		}
@@ -164,6 +171,7 @@ class Journeys
 	{
 		$oTicket = MetaModel::GetObject('UserRequest', $o->Get('ticket_id'), false, true);
 		if ($oTicket !== null && !in_array($oTicket->Get('status'), ['resolved', 'closed'], true)) {
+			$oTicket->AllowWrite(true);
 			$oTicket->Set('solution', $sText);
 			$oTicket->DBWrite();
 			$oTicket->ApplyStimulus('ev_autoresolve');

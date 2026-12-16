@@ -107,6 +107,48 @@ switch ($sAction) {
 		$o = $fnOne($a[0]);
 		$out = $o === null ? null : ['id' => (int) $o->GetKey(), 'class' => get_class($o)];
 		break;
+	case 'document':
+		$oDoc = MetaModel::NewObject($a[0] === '' ? 'DocumentNote' : 'DocumentFile', ['name' => $a[1], 'org_id' => (int) $a[2], 'status' => $a[4] ?? 'published']);
+		$a[0] === '' ? $oDoc->Set('text', $a[3]) : $oDoc->Set('file', new ormDocument(base64_decode($a[3]), 'application/octet-stream', $a[0]));
+		$out = (int) $oDoc->DBInsert();
+		break;
+	case 'forget_documents':
+		$sFile = ItilBrand::Dir().'/ai-index.json';
+		file_put_contents($sFile, json_encode(['documents' => 0] + (array) json_decode((string) @file_get_contents($sFile), true)));
+		break;
+	case 'history':
+		// Tickets résolus répartis dans le passé : [classe, jours, durée en heures, nombre]
+		for ($i = 0; $i < (int) $a[3]; $i++) {
+			$iTicket = $fnTicket('Historique '.$i, 'x', $a[0]);
+			$iStart = time() - (int) (($a[1] + $i * 7 % 60) * 86400);
+			CMDBSource::Query("UPDATE `ticket` SET `start_date` = '".date('Y-m-d H:i:s', $iStart)."' WHERE id = $iTicket");
+			CMDBSource::Query('UPDATE `'.($a[0] === 'Incident' ? 'ticket_incident' : 'ticket_request')."` SET `status` = 'resolved', `resolution_date` = '".date('Y-m-d H:i:s', $iStart + (int) ($a[2] * 3600))."' WHERE id = $iTicket");
+		}
+		break;
+	case 'start_at':
+		CMDBSource::Query("UPDATE `ticket` SET `start_date` = '".date('Y-m-d H:i:s', strtotime($a[1]))."' WHERE id = ".(int) $a[0]);
+		break;
+	case 'last_month':
+		$out = date('Y-m', strtotime('first day of last month'));
+		break;
+	case 'ago':
+		$out = date('Y-m-d\\TH:i', time() - (int) ($a[0] * 3600));
+		break;
+	case 'monthly':
+		$out = ItilSuite\Reports\Report::Monthly($a[0], $a[1]);
+		break;
+	case 'deadline_past':
+		CMDBSource::Query("UPDATE `ticket_incident` SET `ttr_100_deadline` = '".date('Y-m-d H:i:s', time() - 1800)."' WHERE id = ".(int) $a[0]);
+		break;
+	case 'schedule_since':
+		ItilSuite\Reports\Report::Store()->Save(['since' => $a[1]] + ItilSuite\Reports\Report::Store()->Get($a[0]));
+		break;
+	case 'since':
+		ItilSuite\Config::Save(['itil-ai-agents' => ['since' => date('Y-m-d H:i:s', strtotime(substr($a[0], 1)))]]);
+		break;
+	case 'excerpts':
+		$out = (new DBObjectSet(DBObjectSearch::FromOQL("SELECT AIVector WHERE kind = 'document'")))->GetColumnAsArray('excerpt', false);
+		break;
 	case 'ids_of':
 		$out = (new DBObjectSet(DBObjectSearch::FromOQL($a[0])))->GetColumnAsArray('id', false);
 		break;

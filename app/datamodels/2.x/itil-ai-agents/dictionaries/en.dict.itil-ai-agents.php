@@ -39,5 +39,7 @@ Dict::Add('EN US', 'English', 'English', [
 	'Class:AIVector/Attribute:content_hash' => 'Hash',
 	'Class:AIVector/Attribute:model' => 'Model',
 	'Class:AIVector/Attribute:vector' => 'Vector',
+	'Class:AIVector/Attribute:part' => 'Part',
+	'Class:AIVector/Attribute:excerpt' => 'Part text',
 	'Class:AIVector/Attribute:object_date' => 'Date',
 ]);

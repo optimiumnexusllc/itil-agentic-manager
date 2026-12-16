@@ -139,7 +139,7 @@ class Smtp(socketserver.StreamRequestHandler):
                     buf.append(l[1:] if l.startswith(b"..") else l)
                 m = email.message_from_bytes(b"".join(buf), policy=policy.default)
                 part = m.get_body(("html", "plain"))
-                MAILS.append({"to": to, "subject": str(m["subject"]), "raw": part.get_content() if part else "", "body": html.unescape(part.get_content()) if part else ""}); to = []; say("250 ok")
+                MAILS.append({"to": to, "subject": str(m["subject"]), "files": [[a.get_filename(), len(a.get_content())] for a in m.iter_attachments()], "raw": part.get_content() if part else "", "body": html.unescape(part.get_content()) if part else ""}); to = []; say("250 ok")
             elif cmd == "QUIT":
                 say("221 bye"); return
             else:

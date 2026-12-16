@@ -9,7 +9,7 @@ SetupWebPage::AddModule(
 		'dependencies' => ['itop-config-mgmt/3.3.0', 'itop-tickets/3.3.0', 'itop-portal-base/3.3.0'],
 		'mandatory' => false,
 		'visible' => true,
-		'datamodel' => ['src/Ui.php', 'src/ListStore.php', 'src/Config.php', 'src/Mail.php', 'src/Extensions.php', 'src/PortalExtension.php'],
+		'datamodel' => ['src/Ui.php', 'src/ListStore.php', 'src/Config.php', 'src/Mail.php', 'src/Pdf.php', 'src/Extensions.php', 'src/PortalExtension.php'],
 		'webservice' => [],
 		'data.struct' => [],
 		'data.sample' => [],

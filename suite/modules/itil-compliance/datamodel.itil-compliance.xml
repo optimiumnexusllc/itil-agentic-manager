@@ -1,0 +1,511 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<itop_design xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="3.3">
+  <classes>
+    <class id="SecurityRisk" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_security_risk</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="name"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-server.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="name"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="name" xsi:type="AttributeString">
+          <sql>name</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="org_id" xsi:type="AttributeExternalKey">
+          <sql>org_id</sql>
+          <target_class>Organization</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="description" xsi:type="AttributeText">
+          <sql>description</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="functionalci_id" xsi:type="AttributeExternalKey">
+          <sql>functionalci_id</sql>
+          <target_class>FunctionalCI</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="likelihood" xsi:type="AttributeInteger">
+          <sql>likelihood</sql>
+          <default_value>3</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="impact" xsi:type="AttributeInteger">
+          <sql>impact</sql>
+          <default_value>3</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="treatment" xsi:type="AttributeEnum">
+          <values>
+            <value id="reduce"><code>reduce</code></value>
+            <value id="accept"><code>accept</code></value>
+            <value id="transfer"><code>transfer</code></value>
+            <value id="avoid"><code>avoid</code></value>
+          </values>
+          <sql>treatment</sql>
+          <default_value>reduce</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <display_style>list</display_style>
+        </field>
+        <field id="plan" xsi:type="AttributeText">
+          <sql>plan</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="owner_id" xsi:type="AttributeExternalKey">
+          <sql>owner_id</sql>
+          <target_class>Person</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="residual_likelihood" xsi:type="AttributeInteger">
+          <sql>residual_likelihood</sql>
+          <default_value>3</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="residual_impact" xsi:type="AttributeInteger">
+          <sql>residual_impact</sql>
+          <default_value>3</default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="review_date" xsi:type="AttributeDate">
+          <sql>review_date</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="state" xsi:type="AttributeEnum">
+          <values>
+            <value id="open"><code>open</code></value>
+            <value id="treated"><code>treated</code></value>
+            <value id="closed"><code>closed</code></value>
+          </values>
+          <sql>state</sql>
+          <default_value>open</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <display_style>list</display_style>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:SecurityRisk:main">
+                  <rank>10</rank>
+                  <items>
+                    <item id="name"><rank>10</rank></item>
+                    <item id="org_id"><rank>20</rank></item>
+                    <item id="description"><rank>30</rank></item>
+                    <item id="functionalci_id"><rank>40</rank></item>
+                    <item id="likelihood"><rank>50</rank></item>
+                    <item id="impact"><rank>60</rank></item>
+                    <item id="treatment"><rank>70</rank></item>
+                    <item id="plan"><rank>80</rank></item>
+                    <item id="owner_id"><rank>90</rank></item>
+                    <item id="residual_likelihood"><rank>100</rank></item>
+                    <item id="residual_impact"><rank>110</rank></item>
+                    <item id="review_date"><rank>120</rank></item>
+                    <item id="state"><rank>130</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="name"><rank>10</rank></item>
+            <item id="org_id"><rank>20</rank></item>
+            <item id="likelihood"><rank>30</rank></item>
+            <item id="impact"><rank>40</rank></item>
+            <item id="treatment"><rank>50</rank></item>
+            <item id="state"><rank>60</rank></item>
+            <item id="review_date"><rank>70</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="name"><rank>10</rank></item>
+            <item id="org_id"><rank>20</rank></item>
+            <item id="likelihood"><rank>30</rank></item>
+            <item id="impact"><rank>40</rank></item>
+            <item id="treatment"><rank>50</rank></item>
+            <item id="state"><rank>60</rank></item>
+            <item id="review_date"><rank>70</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+    <class id="ComplianceControl" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_compliance_control</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="framework"/>
+            <attribute id="reference"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-server.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="framework"/>
+            <attribute id="reference"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="framework" xsi:type="AttributeString">
+          <sql>framework</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="reference" xsi:type="AttributeString">
+          <sql>reference</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="state" xsi:type="AttributeEnum">
+          <values>
+            <value id="todo"><code>todo</code></value>
+            <value id="partial"><code>partial</code></value>
+            <value id="done"><code>done</code></value>
+            <value id="excluded"><code>excluded</code></value>
+          </values>
+          <sql>state</sql>
+          <default_value>todo</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <display_style>list</display_style>
+        </field>
+        <field id="justification" xsi:type="AttributeText">
+          <sql>justification</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="owner_id" xsi:type="AttributeExternalKey">
+          <sql>owner_id</sql>
+          <target_class>Person</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="review_date" xsi:type="AttributeDate">
+          <sql>review_date</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="updated_by" xsi:type="AttributeString">
+          <sql>updated_by</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="updated_at" xsi:type="AttributeDateTime">
+          <sql>updated_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:ComplianceControl:main">
+                  <rank>10</rank>
+                  <items>
+                    <item id="framework"><rank>10</rank></item>
+                    <item id="reference"><rank>20</rank></item>
+                    <item id="state"><rank>30</rank></item>
+                    <item id="justification"><rank>40</rank></item>
+                    <item id="owner_id"><rank>50</rank></item>
+                    <item id="review_date"><rank>60</rank></item>
+                    <item id="updated_by"><rank>70</rank></item>
+                    <item id="updated_at"><rank>80</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="framework"><rank>10</rank></item>
+            <item id="reference"><rank>20</rank></item>
+            <item id="state"><rank>30</rank></item>
+            <item id="owner_id"><rank>40</rank></item>
+            <item id="review_date"><rank>50</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="framework"><rank>10</rank></item>
+            <item id="reference"><rank>20</rank></item>
+            <item id="state"><rank>30</rank></item>
+            <item id="owner_id"><rank>40</rank></item>
+            <item id="review_date"><rank>50</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+    <class id="ComplianceEvidence" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_compliance_evidence</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="label"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-server.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="label"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="framework" xsi:type="AttributeString">
+          <sql>framework</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="reference" xsi:type="AttributeString">
+          <sql>reference</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="label" xsi:type="AttributeString">
+          <sql>label</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="kind" xsi:type="AttributeEnum">
+          <values>
+            <value id="measure"><code>measure</code></value>
+            <value id="link"><code>link</code></value>
+            <value id="document"><code>document</code></value>
+          </values>
+          <sql>kind</sql>
+          <default_value>link</default_value>
+          <is_null_allowed>false</is_null_allowed>
+          <display_style>list</display_style>
+        </field>
+        <field id="detail" xsi:type="AttributeText">
+          <sql>detail</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="url" xsi:type="AttributeString">
+          <sql>url</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="document_id" xsi:type="AttributeExternalKey">
+          <sql>document_id</sql>
+          <target_class>Document</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="collected_at" xsi:type="AttributeDateTime">
+          <sql>collected_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="collected_by" xsi:type="AttributeString">
+          <sql>collected_by</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:ComplianceEvidence:main">
+                  <rank>10</rank>
+                  <items>
+                    <item id="framework"><rank>10</rank></item>
+                    <item id="reference"><rank>20</rank></item>
+                    <item id="label"><rank>30</rank></item>
+                    <item id="kind"><rank>40</rank></item>
+                    <item id="detail"><rank>50</rank></item>
+                    <item id="url"><rank>60</rank></item>
+                    <item id="document_id"><rank>70</rank></item>
+                    <item id="collected_at"><rank>80</rank></item>
+                    <item id="collected_by"><rank>90</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="framework"><rank>10</rank></item>
+            <item id="reference"><rank>20</rank></item>
+            <item id="label"><rank>30</rank></item>
+            <item id="kind"><rank>40</rank></item>
+            <item id="collected_at"><rank>50</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="framework"><rank>10</rank></item>
+            <item id="reference"><rank>20</rank></item>
+            <item id="label"><rank>30</rank></item>
+            <item id="kind"><rank>40</rank></item>
+            <item id="collected_at"><rank>50</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+    <class id="SignificantIncident" _delta="define">
+      <parent>cmdbAbstractObject</parent>
+      <properties>
+        <category>addon,structure</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_significant_incident</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="ticket_id"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-server.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="ticket_id"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields>
+        <field id="ticket_id" xsi:type="AttributeExternalKey">
+          <sql>ticket_id</sql>
+          <target_class>Ticket</target_class>
+          <on_target_delete>DEL_AUTO</on_target_delete>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="aware_at" xsi:type="AttributeDateTime">
+          <sql>aware_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="early_at" xsi:type="AttributeDateTime">
+          <sql>early_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="notified_at" xsi:type="AttributeDateTime">
+          <sql>notified_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="final_at" xsi:type="AttributeDateTime">
+          <sql>final_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="reminded" xsi:type="AttributeString">
+          <sql>reminded</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+        <field id="notes" xsi:type="AttributeText">
+          <sql>notes</sql>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col1">
+              <rank>10</rank>
+              <items>
+                <item id="fieldset:SignificantIncident:main">
+                  <rank>10</rank>
+                  <items>
+                    <item id="ticket_id"><rank>10</rank></item>
+                    <item id="aware_at"><rank>20</rank></item>
+                    <item id="early_at"><rank>30</rank></item>
+                    <item id="notified_at"><rank>40</rank></item>
+                    <item id="final_at"><rank>50</rank></item>
+                    <item id="reminded"><rank>60</rank></item>
+                    <item id="notes"><rank>70</rank></item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="ticket_id"><rank>10</rank></item>
+            <item id="aware_at"><rank>20</rank></item>
+            <item id="early_at"><rank>30</rank></item>
+            <item id="notified_at"><rank>40</rank></item>
+            <item id="final_at"><rank>50</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="ticket_id"><rank>10</rank></item>
+            <item id="aware_at"><rank>20</rank></item>
+            <item id="early_at"><rank>30</rank></item>
+            <item id="notified_at"><rank>40</rank></item>
+            <item id="final_at"><rank>50</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
+  </classes>
+  <menus>
+    <menu id="ItilCompliance" xsi:type="WebPageMenuNode" _delta="define">
+      <rank>9</rank>
+      <parent>RequestManagement</parent>
+      <url>index.php</url>
+    </menu>
+  </menus>
+</itop_design>

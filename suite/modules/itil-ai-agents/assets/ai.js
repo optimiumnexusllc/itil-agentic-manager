@@ -61,7 +61,7 @@ document.addEventListener('DOMContentLoaded', () => {
 			answer.scrollIntoView({ block: 'nearest' });
 		});
 		input.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ask.click(); } });
-		return el('div', {}, el('p', {}, T('Les réponses viennent de la FAQ, des erreurs connues et des tickets que vous avez le droit de lire. Vérifiez les sources avant d\'agir.', 'Answers come from the FAQ, known errors and the tickets you may read. Check the sources before acting.')), log, el('div', { class: 'ai-ask' }, input, ask));
+		return el('div', {}, el('p', {}, T('Les réponses viennent de la FAQ, des erreurs connues, des documents publiés et des tickets que vous avez le droit de lire. Vérifiez les sources avant d\'agir.', 'Answers come from the FAQ, known errors, published documents and the tickets you may read. Check the sources before acting.')), log, el('div', { class: 'ai-ask' }, input, ask));
 	}
 
 	const engine = () => lazy('status', (s, again) => {

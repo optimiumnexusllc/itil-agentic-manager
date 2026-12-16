@@ -8,7 +8,7 @@ use DBObjectSearch;
 use DBObjectSet;
 use MetaModel;
 
-/** Index sémantique local : tickets, FAQ et erreurs connues */
+/** Index sémantique local : tickets, FAQ, erreurs connues et documents internes publiés */
 class Knowledge
 {
 	private const SOURCES = [
@@ -18,6 +18,10 @@ class Knowledge
 		'UserRequest' => ['ticket', "WHERE start_date > :since", ['title', 'description', 'solution']],
 		'Incident' => ['ticket', "WHERE start_date > :since", ['title', 'description', 'solution']],
 	];
+
+	private const DOCUMENTS = ['DocumentNote', 'DocumentFile'];
+	private const DOCUMENTS_EVERY = 1800;
+	private const PART = 1400;
 
 	public static function PlainText(string $sHtml): string
 	{
@@ -83,7 +87,7 @@ class Knowledge
 		$sTable = MetaModel::DBGetTable('AIVector');
 		$sOrgs = $orgs === null ? '' : " AND (kind = 'faq' OR org_id IN (".implode(',', array_map('intval', [0, ...(array) $orgs])).'))';
 		// Limite par type : des milliers de tickets récents ne doivent pas évincer la FAQ
-		$sSql = implode(' UNION ALL ', array_map(static fn ($sKind) => "(SELECT object_class, object_key, vector FROM `$sTable` WHERE model = ".CMDBSource::Quote((string) Llm::Setting('embed_model'))
+		$sSql = implode(' UNION ALL ', array_map(static fn ($sKind) => "(SELECT object_class, object_key, vector, excerpt FROM `$sTable` WHERE model = ".CMDBSource::Quote((string) Llm::Setting('embed_model'))
 			.' AND kind = '.CMDBSource::Quote($sKind).$sOrgs.($sSince !== null ? ' AND object_date >= '.CMDBSource::Quote($sSince) : '')
 			.' ORDER BY object_date DESC LIMIT 4000)', $aKinds));
 		$aOut = [];
@@ -97,7 +101,7 @@ class Knowledge
 				$fScore += $v * ($aVector[$i] ?? 0.0);
 			}
 			if ($fScore >= $fMin) {
-				$aOut[] = ['class' => $aRow['object_class'], 'key' => (int) $aRow['object_key'], 'score' => $fScore];
+				$aOut[] = ['class' => $aRow['object_class'], 'key' => (int) $aRow['object_key'], 'score' => $fScore, 'excerpt' => (string) $aRow['excerpt']];
 			}
 		}
 		usort($aOut, static fn ($a, $b) => $b['score'] <=> $a['score']);
@@ -140,7 +144,70 @@ class Knowledge
 			}
 		}
 
+		if (time() - (int) ($aCursors['documents'] ?? 0) > self::DOCUMENTS_EVERY && MetaModel::IsValidClass('Document')) {
+			$iDone += self::RefreshDocuments($sTable, $iTimeLimit);
+			if (time() < $iTimeLimit) {
+				$aCursors['documents'] = time();
+				file_put_contents($sFile, json_encode($aCursors), LOCK_EX);
+			}
+		}
+
 		return $iDone;
+	}
+
+	/** Un document long est découpé : chaque passage a son vecteur, et c'est le passage qui est cité */
+	private static function RefreshDocuments(string $sTable, int $iTimeLimit): int
+	{
+		$iDone = 0;
+		$oSearch = DBObjectSearch::FromOQL("SELECT Document WHERE status = 'published'");
+		$oSearch->AllowAllData();
+		$aKeep = (new DBObjectSet($oSearch))->GetColumnAsArray('id', false);
+		CMDBSource::Query("DELETE FROM `$sTable` WHERE kind = 'document'".($aKeep === [] ? '' : ' AND object_key NOT IN ('.implode(',', array_map('intval', $aKeep)).')'));
+		foreach ($aKeep as $iDocument) {
+			if (time() >= $iTimeLimit) {
+				break;
+			}
+			$oDoc = MetaModel::GetObject('Document', $iDocument, false, true);
+			if ($oDoc === null || !in_array(get_class($oDoc), self::DOCUMENTS, true)) {
+				continue;
+			}
+			$oBlob = get_class($oDoc) === 'DocumentFile' ? $oDoc->Get('file') : null;
+			$sHash = md5(Llm::Setting('embed_model').$oDoc->Get('name').$oDoc->Get('org_id').($oBlob !== null ? $oBlob->GetData() : $oDoc->Get('text')));
+			if (\ItilSuite\Ui::Count('SELECT AIVector WHERE object_class = :c AND object_key = :k AND content_hash = :h', ['c' => get_class($oDoc), 'k' => $iDocument, 'h' => $sHash]) > 0) {
+				continue;
+			}
+			$sText = $oBlob !== null ? DocumentText::Extract((string) $oBlob->GetData(), (string) $oBlob->GetFileName()) : self::PlainText((string) $oDoc->Get('text'));
+			CMDBSource::Query("DELETE FROM `$sTable` WHERE kind = 'document' AND object_key = ".(int) $iDocument);
+			$aParts = array_slice(self::Split($sText), 0, 400) ?: [''];
+			$aRows = [];
+			foreach ($aParts as $i => $sPart) {
+				$aRows[$i] = Llm::Embed($oDoc->Get('name')."\n".$sPart);
+			}
+			foreach ($aRows as $i => $aVector) {
+				MetaModel::NewObject('AIVector', ['object_class' => get_class($oDoc), 'object_key' => $iDocument, 'part' => $i, 'excerpt' => $aParts[$i], 'kind' => 'document', 'org_id' => (int) $oDoc->Get('org_id'), 'content_hash' => $sHash, 'model' => (string) Llm::Setting('embed_model'), 'vector' => base64_encode(pack('g*', ...$aVector)), 'object_date' => date('Y-m-d H:i:s')])->DBInsert();
+			}
+			$iDone++;
+		}
+
+		return $iDone;
+	}
+
+	/** Passages d'environ une demi-page, coupés entre deux paragraphes quand c'est possible */
+	private static function Split(string $sText): array
+	{
+		$aOut = [];
+		$sCurrent = '';
+		foreach (preg_split('/\R+/u', $sText, -1, PREG_SPLIT_NO_EMPTY) ?: [] as $sLine) {
+			foreach (mb_str_split(trim($sLine), self::PART) as $sPiece) {
+				if ($sCurrent !== '' && mb_strlen($sCurrent) + mb_strlen($sPiece) > self::PART) {
+					$aOut[] = $sCurrent;
+					$sCurrent = '';
+				}
+				$sCurrent .= ($sCurrent === '' ? '' : "\n").$sPiece;
+			}
+		}
+
+		return $sCurrent === '' ? $aOut : [...$aOut, $sCurrent];
 	}
 
 	private static function IsCurrent(DBObject $oObj): bool

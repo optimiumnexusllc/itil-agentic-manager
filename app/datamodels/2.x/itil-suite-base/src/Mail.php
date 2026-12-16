@@ -32,7 +32,7 @@ class Mail
 	 * @param string[] $aTo adresses
 	 * @return string|null message d'erreur, null si l'e-mail est parti (ou mis en file)
 	 */
-	public static function Send(array $aTo, string $sSubject, string $sHtml, ?string $sReplyTo = null): ?string
+	public static function Send(array $aTo, string $sSubject, string $sHtml, ?string $sReplyTo = null, array $aFiles = []): ?string
 	{
 		$aTo = array_values(array_unique(array_filter(array_map('trim', $aTo), static fn ($s) => filter_var($s, FILTER_VALIDATE_EMAIL) !== false)));
 		if ($aTo === []) {
@@ -51,6 +51,9 @@ class Mail
 			}
 			$oMail->SetSubject(str_replace(["\r", "\n"], ' ', $sSubject));
 			$oMail->SetBody($sHtml);
+			foreach ($aFiles as [$sName, $sType, $sData]) {
+				$oMail->AddAttachment($sData, $sName, $sType);
+			}
 			$aIssues = [];
 			$iResult = $oMail->Send($aIssues);
 

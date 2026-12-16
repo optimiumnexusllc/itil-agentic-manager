@@ -3,7 +3,7 @@
 
 Services réels : Dovecot (paquet dovecot-imapd). Fournisseur d'identité : tests/oidc.py.
 """
-import base64, email.message, email.utils, hmac, html, pathlib, shutil, subprocess, sys, tempfile, threading, time, urllib.error, urllib.parse, urllib.request, json, os, re
+import base64, email.message, email.utils, hmac, html, pathlib, shutil, subprocess, sys, tempfile, threading, time, zipfile, urllib.error, urllib.parse, urllib.request, json, os, re
 
 import suite_test as t
 from suite_test import BOX, HERE, HOST, PWD, URL, Session, check, php
@@ -286,6 +286,54 @@ def services(s, ids):
     x = ask("<at>Support</at> ma boîte de messagerie est pleine"); check("archiver la messagerie" in x and "text=ma%20bo" in x and "privée" not in x, "Teams : réponse de la FAQ et demande préremplie", str(x)); check(ask("x", b"z" * 32) == 401, "Teams : mauvaise signature refusée"); check("ma boîte" in px.get("/pages/exec.php?exec_module=itil-request&exec_page=index.php&exec_env=production&text=ma%20bo%C3%AEte"), "demande préremplie")
 
 
+def binary(session, path):
+    r = session.o.open(urllib.request.Request(URL + path)); return r.headers.get("Content-Type", ""), r.read()
+
+
+def pdftext(data):
+    return subprocess.run(["pdftotext", "-q", "-layout", "-", "-"], input=data, capture_output=True).stdout.decode()
+
+
+def reports(s, ids):
+    print("Rapports"); M = "itil-reports"; P = "ItilSuite\\Reports\\ReportProcess"; tom = Session("tom", "Tom-Pass-2026!"); month = time.strftime("%Y-%m"); last = php("last_month")
+    for c, f, want in (("1 200,50 €", "mensuel", 1200.5), ("12,000.00", "", 1000), ("3000", "trimestrielle", 1000), ("gratuit", "", None)): check(php("monthly", c, f) == want, f"coût lu : {c} {f}", str(php("monthly", c, f)))
+    s.ok(M, "save_costs", costs={"hourly_rate": "40", "minutes_request": 30, "minutes_incident": 60, "currency": "€"}); svc = ids["service"]; [php("set", "UserRequest", php("ticket", f"Coût {i}", "x"), "service_id", svc) for i in range(3)]
+    c = php("new", "ProviderContract", json.dumps({"name": "Hébergement courriel", "org_id": ids["org"], "provider_id": ids["org"], "cost": "2400", "billing_frequency": "annuelle", "end_date": time.strftime("%Y-%m-%d", time.localtime(time.time() + 40 * 86400))})); php("new", "lnkProviderContractToService", json.dumps({"providercontract_id": c, "service_id": svc})); php("new", "ProviderContract", json.dumps({"name": "Contrat offert", "org_id": ids["org"], "provider_id": ids["org"], "cost": "offert"}))
+    r = s.ok(M, "month", month=month, org=0); x = next(x for x in r["costs"]["rows"] if x["name"] == "Courriel"); check(x["labour"] >= 60 and x["contracts"] == 200 and x["total"] == x["labour"] + 200, "coût par service", str(x)); check(any("offert" in y for y in r["costs"]["ignored"]), "contrat illisible signalé, pas compté zéro"); check(r["opened"] >= 3 and sum(r["days"]["opened"]) == r["opened"], "tickets du mois"); check(not s.call(M, "month", month="2026-13", org=0)["ok"], "mois invalide refusé")
+    kind, pdf = binary(s, f"/pages/exec.php?exec_module={M}&exec_page=index.php&exec_env=production&pdf={month}&org=0"); txt = pdftext(pdf); check(kind == "application/pdf" and "Courriel" in txt and ("Coût par service" in txt or "Cost per service" in txt) and re.search(r"1\s*/\s*\d", txt), "rapport PDF lisible", txt[:600])
+    check(not tom.call(M, "save_costs", costs={})["ok"] and tom.call(M, "month", month=month, org=0)["ok"], "réglages fermés au support")
+    php("history", "Incident", 20, 2, 12); php("history", "Incident", 20, 30, 12); t1 = php("ticket", "Délai menacé", "x", "Incident"); php("deadline", t1); php("start_at", t1, "-1 hour"); f = s.ok(M, "forecast"); x = next(x for x in f["deadlines"] if x["title"] == "Délai menacé"); check(not x["late"] and x["sample"] == 24 and x["risk"] >= 90, "risque calculé sur les tickets comparables", str(x)); php("deadline_past", t1); check(next(x for x in s.ok(M, "forecast")["deadlines"] if x["title"] == "Délai menacé")["late"], "délai dépassé reconnu"); check(len(f["volume"]["weeks"]) == 26 and len(f["volume"]["labels"]) == 30, "volume par semaine")
+    check(not s.call(M, "save", schedule={"label": "x", "emails": "pas une adresse"})["ok"], "envoi sans destinataire refusé"); q = s.ok(M, "save", schedule={"label": "Direction", "org_id": 0, "day": 1, "emails": "chef@suite.test, dg@suite.test", "enabled": True})["schedules"][0]; php("schedule_since", q["id"], last); n = len(mails())
+    if php("hour") >= 6:
+        check(php("process", P) == "1 rapport(s)" and php("process", P) == "0 rapport(s)", "rapport envoyé une seule fois"); time.sleep(1); m = [m for m in mails()[n:] if "chef@suite.test" in m["to"]]; check(m and m[0]["files"] and m[0]["files"][0][0].endswith(".pdf") and m[0]["files"][0][1] > 5000, "PDF joint", str(m)[:300])
+    s.ok(M, "delete", id=q["id"])
+
+
+def compliance(s, ids):
+    print("Conformité"); M = "itil-compliance"; tom = Session("tom", "Tom-Pass-2026!"); tomid = php("find", "SELECT Person WHERE email = 'tom@suite.test'")["id"]
+    check("réservée" in tom.page(M), "page fermée hors de l'équipe de sécurité"); check(not tom.call(M, "save_risk", token="x", risk={})["ok"], "écriture fermée")
+    R = {"name": "Rançongiciel <b>", "org_id": ids["org"], "likelihood": 4, "impact": 5, "residual_likelihood": 2, "residual_impact": 4, "treatment": "reduce", "plan": "Sauvegardes hors ligne"}; r = s.ok(M, "save_risk", risk=R)[0]; check(r["likelihood"] * r["impact"] == 20, "risque enregistré"); check(not s.call(M, "save_risk", risk={**R, "residual_impact": 5, "residual_likelihood": 5})["ok"] and not s.call(M, "save_risk", risk={**R, "treatment": "accept"})["ok"], "résiduel incohérent et acceptation anonyme refusés")
+    l = s.ok(M, "controls", framework="iso27001"); check(len(l) == 93 and len(s.ok(M, "controls", framework="nis2")) == 12, "93 mesures ISO, 12 mesures NIS2"); check(any("CMDB" in m[1] for m in next(x for x in l if x["reference"] == "5.9")["measures"]), "constat chiffré sur l'inventaire"); C = {"framework": "iso27001", "reference": "5.9"}
+    check(not s.call(M, "save_control", control={**C, "state": "excluded", "justification": ""})["ok"] and not s.call(M, "save_control", control={"framework": "iso27001", "reference": "9.99", "state": "done"})["ok"], "exclusion sans motif et mesure inconnue refusées"); l = s.ok(M, "save_control", control={**C, "state": "done", "justification": "Découverte et agents", "owner_id": tomid}); check(next(x for x in l if x["reference"] == "5.9")["owner"].startswith("Tom"), "mesure en place")
+    check(not s.call(M, "add_evidence", evidence={**C, "label": "x", "url": "javascript:alert(1)"})["ok"], "adresse dangereuse refusée"); s.ok(M, "add_evidence", evidence={**C, "label": "Procédure", "url": "https://intranet.test/p"}); l = s.ok(M, "snapshot", framework="iso27001"); e = next(x for x in l if x["reference"] == "5.9")["evidence"]; check({x["kind"] for x in e} == {"measure", "link"}, "preuves"); check(not s.call(M, "delete_evidence", framework="iso27001", id=next(x for x in e if x["kind"] == "measure")["id"])["ok"], "relevé daté conservé")
+    txt = pdftext(binary(s, f"/pages/exec.php?exec_module={M}&exec_page=index.php&exec_env=production&pdf=iso27001")[1]); check("8.34" in txt and "Découverte et agents" in txt and "Rançongiciel" in txt, "déclaration d'applicabilité en PDF", txt[:500])
+    inc = php("ticket", "Intrusion", "x", "Incident"); ref = php("get", "Incident", inc, "ref")["ref"]; s.ok(M, "save_settings", settings={"iso27001": True, "nis2": True, "team_id": php("find", "SELECT Team WHERE name = 'Messagerie'")["id"], "emails": "rssi@suite.test"}); ago = lambda h: php("ago", h); x = s.ok(M, "declare", incident={"ref": ref, "aware": ago(20)})[0]; check(not s.call(M, "declare", incident={"ref": ref, "aware": ago(20)})["ok"], "suivi une seule fois"); P = "ItilSuite\\Compliance\\ComplianceProcess"; n = len(mails()); check(php("process", P) == "1 rappel(s)" and php("process", P) == "0 rappel(s)", "rappel avant les 24 heures"); time.sleep(1); check(any("rssi@suite.test" in m["to"] for m in mails()[n:]), "responsable de la sécurité prévenu")
+    check(not s.call(M, "step", id=x["id"], step="final_at", when=ago(1))["ok"] and not s.call(M, "step", id=x["id"], step="early_at", when=ago(30))["ok"], "ordre et dates vérifiés"); s.ok(M, "step", id=x["id"], step="early_at", when=ago(2)); x = s.ok(M, "step", id=x["id"], step="notified_at", when=ago(1))[0]; check(x["clock"]["final_at"]["due"] > time.strftime("%Y-%m-%d", time.localtime(time.time() + 26 * 86400)), "rapport final un mois après la notification", str(x["clock"])); tom.page(M); check(tom.call(M, "controls", framework="nis2")["ok"] and not tom.call(M, "save_settings", settings={})["ok"], "équipe de sécurité admise, réglages aux administrateurs")
+
+
+def ai(s, ids):
+    print("Agents IA, suite"); M, AG = "itil-ai-agents", "ItilSuite\\AI\\AgentProcess"; base = s.ok(M, "status")["settings"]; s.ok(M, "save_engine", settings={**base, "url": f"http://{HOST}:{t.LLM}", "model": "factice", "embed_model": "factice-embed"}); s.ok(M, "switch", enabled=True)
+    for code in ("triage", "assign", "duplicate", "reply", "knowledge", "summary"): s.ok(M, "save_agent", code=code, mode="off", threshold=90)
+    docx = tempfile.SpooledTemporaryFile(); z = zipfile.ZipFile(docx, "w"); z.writestr("word/document.xml", "<w:document><w:p><w:t>Procédure de bascule du pare-feu : couper le lien principal puis basculer.</w:t></w:p></w:document>"); z.close(); docx.seek(0)
+    pdf = subprocess.run(["docker", "exec", BOX, "php", "-r", "require '/var/www/itil/approot.inc.php'; require APPROOT.'lib/autoload.php'; $o = new TCPDF(); $o->AddPage(); $o->SetFont('dejavusans'); $o->Write(5, 'Remplacement du toner : ouvrir la trappe de l imprimante laser.'); echo $o->Output('', 'S');"], capture_output=True).stdout
+    a = php("document", "bascule.docx", "Bascule réseau", ids["org"], base64.b64encode(docx.read()).decode()); b = php("document", "toner.pdf", "Imprimantes", ids["org"], base64.b64encode(pdf).decode()); php("document", "", "Brouillon secret", ids["org"], "<p>Licorne violette</p>", "draft"); c = php("document", "", "Procédure badge", ids["org"], "<p>Le badge perdu se bloque au poste de garde.</p>"); php("process", AG)
+    check(php("count", "SELECT AIVector WHERE kind = 'document'") == 3 and all(x in "".join(php("excerpts")) for x in ("pare-feu", "toner", "poste de garde")) and "Licorne" not in "".join(php("excerpts")), "Word, PDF et note indexés, brouillon écarté", str(php("excerpts"))); r = s.ok(M, "ask", question="Comment basculer le pare-feu sur le lien de secours ?"); check("Bascule" in r["sources"][0]["name"], "réponse tirée d'une procédure interne", str(r)); php("set", "DocumentNote", c, "status", "obsolete"); php("forget_documents"); php("process", AG); check(php("count", "SELECT AIVector WHERE kind = 'document'") == 2, "document retiré : oublié")
+    key = [php("ticket", "Imprimante du hall bloquée", "Bourrage papier sur l'imprimante du hall", "Incident") for _ in range(6)]; [php("start_at", k, f"-{i} days") for i, k in enumerate(key)]; php("since", "@-30 days"); php("process", AG); php("process", AG); L = [x for x in s.ok(M, "pending") if x["agent"] == "problem"]; check(len(L) == 1 and L[0]["text"].count("I-") >= 5, "incident récurrent : un seul problème proposé", str(L)[:500])
+    s.ok(M, "decide", id=L[0]["id"], decision="accept"); p = php("find", "SELECT Problem"); check(p and php("count", f"SELECT Incident WHERE parent_problem_id = {p['id']}") >= 5, "problème ouvert, incidents rattachés"); s.ok(M, "decide", id=L[0]["id"], decision="undo"); check(php("find", "SELECT Problem") is None and php("count", "SELECT Incident WHERE parent_problem_id > 0") == 0, "annulation complète")
+    ci = php("new", "Server", json.dumps({"name": "srv-critique", "org_id": ids["org"], "status": "production", "business_criticity": "high"})); ana = php("find", "SELECT Person WHERE email = 'ana@suite.test'")["id"]; ch = php("new", "EmergencyChange", json.dumps({"title": "Mise à jour du noyau", "description": "Redémarrage", "org_id": ids["org"], "caller_id": ana})); php("new", "lnkFunctionalCIToTicket", json.dumps({"functionalci_id": ci, "ticket_id": ch})); php("process", AG); A = php("actions", ch, "EmergencyChange")["change"]; check(A["proposal"]["level"] == "high" and any("criticité" in x or "critical" in x for x in A["proposal"]["facts"]), "changement urgent sur un serveur critique : risque élevé", str(A)); n = php("count", "SELECT AIAction WHERE agent = 'change'"); php("process", AG); check(php("count", "SELECT AIAction WHERE agent = 'change'") == n, "pas réévalué sans modification")
+    s.ok(M, "switch", enabled=False)
+
+
 def mails():
     return json.loads(urllib.request.urlopen(f"http://127.0.0.1:{t.LLM}/mails").read())
 
@@ -296,7 +344,7 @@ def main():
     try:
         box, p = dovecot(d); procs = [p, subprocess.Popen([sys.executable, HERE / "stubs.py", str(t.LLM), str(t.SMTP)]), subprocess.Popen([sys.executable, HERE / "oidc.py", str(OIDC), f"http://{HOST}:{OIDC}"])]; time.sleep(2)
         s = Session("admin", PWD); check("ibo-navigation-menu" in s.home, "connexion administrateur"); ids = php("ids") or php("setup")
-        for name, run in (("inbox", lambda: inbox(s, ids, box)), ("monitoring", lambda: monitoring(s, ids)), ("sso", lambda: sso(s, ids)), ("inventory", lambda: inventory(s, ids)), ("assets", lambda: assets(s, ids)), ("automation", lambda: automation(s, ids, d)), ("journeys", lambda: journeys(s, ids)), ("services", lambda: services(s, ids))):
+        for name, run in (("inbox", lambda: inbox(s, ids, box)), ("monitoring", lambda: monitoring(s, ids)), ("sso", lambda: sso(s, ids)), ("inventory", lambda: inventory(s, ids)), ("assets", lambda: assets(s, ids)), ("automation", lambda: automation(s, ids, d)), ("journeys", lambda: journeys(s, ids)), ("services", lambda: services(s, ids)), ("reports", lambda: reports(s, ids)), ("compliance", lambda: compliance(s, ids)), ("ai", lambda: ai(s, ids))):
             if not only or name in only: run()
         print(f"{t.count} contrôles passés.")
     finally:
