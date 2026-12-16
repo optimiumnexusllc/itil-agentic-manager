@@ -64,30 +64,55 @@ class Inbox
 	/** @return int nombre de messages traités */
 	public static function Collect(array $aBox): int
 	{
-		$aMessages = self::Call('fetch', $aBox, ['limit' => 10])['messages'];
-		foreach ($aMessages as $m) {
-			$sOutcome = 'failed';
-			$oTicket = null;
-			$sReason = '';
-			$sId = $m['message_id'] ?? '';
-			$sId = $sId !== '' ? $sId : '<uid-'.$m['uid'].'-'.hash('crc32b', json_encode([$m['from'] ?? '', $m['subject'] ?? '', $m['date'] ?? 0])).'>';
-			// Déjà enregistré : le marquage « lu » avait échoué la fois précédente
-			if (Db::One('SELECT InboxMessage WHERE message_id = :m AND mailbox = :b', ['m' => $sId, 'b' => $aBox['label']]) === null) {
+		$oMutex = new \iTopMutex('itil-inbox-'.$aBox['id']);
+		if (!$oMutex->TryLock()) {
+			return 0; // un autre passage relève déjà cette boîte
+		}
+		try {
+			$aMessages = self::Call('fetch', $aBox, ['limit' => 10])['messages'];
+			foreach ($aMessages as $m) {
 				try {
-					isset($m['error']) && throw new UserError($m['error']);
-					[$sOutcome, $sReason, $oTicket] = self::Handle($aBox, $m);
-				} catch (UserError $e) {
-					$sReason = $e->getMessage();
-				} catch (\Throwable $e) {
-					\IssueLog::Error('Messagerie entrante : '.$e->getMessage(), null, ['trace' => $e->getTraceAsString()]);
-					$sReason = mb_substr($e->getMessage(), 0, 200);
+					self::One($aBox, $m);
+				} finally {
+					// Même après un échec : un message piégé ne doit ni bloquer la boîte, ni revenir à chaque passage
+					self::Call('done', $aBox, ['uids' => [$m['uid']]]);
 				}
-				MetaModel::NewObject('InboxMessage', ['mailbox' => $aBox['label'], 'message_id' => $sId, 'sender' => mb_substr((string) ($m['from'] ?? ''), 0, 250), 'subject' => ($m['subject'] ?? '') ?: '-', 'received_at' => date('Y-m-d H:i:s', $m['date'] ?? time()), 'processed_at' => date('Y-m-d H:i:s'), 'outcome' => $sOutcome, 'reason' => mb_substr($sReason, 0, 250), 'ticket_id' => $oTicket === null ? 0 : $oTicket->GetKey()])->DBInsert();
 			}
-			self::Call('done', $aBox, ['uids' => [$m['uid']]]);
+		} finally {
+			$oMutex->Unlock();
 		}
 
 		return count($aMessages);
+	}
+
+	/** Le message est inscrit au journal avant d'être traité : il ne peut produire qu'un seul ticket */
+	private static function One(array $aBox, array $m): void
+	{
+		$sId = $m['message_id'] ?? '';
+		$sId = $sId !== '' ? $sId : '<uid-'.$m['uid'].'-'.hash('crc32b', json_encode([$m['from'] ?? '', $m['subject'] ?? '', $m['date'] ?? 0])).'>';
+		if (Db::One('SELECT InboxMessage WHERE message_id = :m AND mailbox = :b', ['m' => $sId, 'b' => $aBox['label']]) !== null) {
+			return; // le marquage « lu » avait échoué la fois précédente
+		}
+		$oEntry = MetaModel::NewObject('InboxMessage', ['mailbox' => $aBox['label'], 'message_id' => $sId, 'sender' => mb_substr((string) ($m['from'] ?? ''), 0, 250), 'subject' => ($m['subject'] ?? '') ?: '-', 'received_at' => date('Y-m-d H:i:s', max(0, min(time() + 86400, (int) ($m['date'] ?? time())))), 'processed_at' => date('Y-m-d H:i:s'), 'outcome' => 'failed', 'reason' => Ui::T('traitement interrompu', 'processing interrupted')]);
+		$oEntry->DBInsert();
+		$sOutcome = 'failed';
+		$oTicket = null;
+		try {
+			isset($m['error']) && throw new UserError($m['error']);
+			[$sOutcome, $sReason, $oTicket] = self::Handle($aBox, $m);
+			if ($aBox['dmarc'] && $m['dmarc'] !== 'pass' && in_array($sOutcome, ['created', 'updated'], true)) {
+				$sReason = trim(Ui::T('adresse non vérifiée par le serveur', 'address not verified by the server').($sReason !== '' ? ', '.$sReason : ''));
+			}
+		} catch (UserError $e) {
+			$sReason = $e->getMessage();
+		} catch (\Throwable $e) {
+			\IssueLog::Error('Messagerie entrante : '.$e->getMessage(), null, ['trace' => $e->getTraceAsString()]);
+			$sReason = mb_substr($e->getMessage(), 0, 200);
+		}
+		$oEntry->Set('outcome', $sOutcome);
+		$oEntry->Set('reason', mb_substr($sReason, 0, 250));
+		$oTicket === null || $oEntry->Set('ticket_id', $oTicket->GetKey());
+		$oEntry->DBWrite();
 	}
 
 	/** @return array{0: string, 1: string, 2: ?DBObject} */
@@ -113,6 +138,10 @@ class Inbox
 		}
 		\CMDBObject::SetTrackInfo($oPerson->GetRawName().' ('.Ui::T('e-mail', 'email').')');
 		$oTicket = self::Find($m, $oPerson);
+		// Le serveur juge les adresses et ne garantit pas celle-ci : elle peut parler pour elle-même, pas au nom du support
+		if ($oTicket !== null && $aBox['dmarc'] && !in_array($m['dmarc'], ['pass', ''], true) && (int) $oTicket->Get('caller_id') !== (int) $oPerson->GetKey()) {
+			return ['refused', Ui::T('adresse non vérifiée : elle ne peut pas écrire dans le ticket d\'une autre personne', 'unverified address: it cannot write in someone else\'s ticket'), null];
+		}
 		$sRef = '';
 		if ($oTicket !== null && $oTicket->Get('status') === 'closed') {
 			$sRef = $oTicket->Get('ref');

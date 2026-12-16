@@ -53,7 +53,9 @@ Ui::HandleActions([
 	},
 	'send_now' => static function (array $a) use ($fnAdmin, $fnSchedules): array {
 		$fnAdmin();
-		$sError = ReportProcess::Send(Report::Store()->Get((string) ($a['id'] ?? '')), date('Y-m', strtotime('first day of last month')));
+		$aSchedule = Report::Store()->Get((string) ($a['id'] ?? ''));
+		$sMonth = date('Y-m', strtotime('first day of last month'));
+		$sError = ReportProcess::Send($aSchedule, $sMonth, Db::One('SELECT ReportDelivery WHERE report_id = :r AND period = :p', ['r' => $aSchedule['id'], 'p' => $sMonth]));
 		$sError === null || throw new UserError($sError);
 
 		return $fnSchedules();

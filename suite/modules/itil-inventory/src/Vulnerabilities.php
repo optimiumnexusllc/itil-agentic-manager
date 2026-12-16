@@ -45,9 +45,15 @@ class Vulnerabilities
 		$sHost = (string) parse_url($sUrl, PHP_URL_HOST);
 		$s !== false || throw new UserError("$sHost : ".curl_error($r));
 		$a = json_decode((string) $s, true);
-		$iCode === 200 && is_array($a) || throw new UserError("$sHost : HTTP $iCode");
+		$iCode === 200 && is_array($a) || throw new UserError("$sHost : HTTP $iCode", $iCode);
 
 		return $a;
+	}
+
+	/** Refus qui ne vise que cette demande : les suivantes peuvent réussir */
+	private static function OnlyThis(UserError $e): bool
+	{
+		return $e->getCode() >= 400 && $e->getCode() < 500 && !in_array($e->getCode(), [401, 403, 407, 408, 429], true);
 	}
 
 	/** Score de base CVSS 3.x depuis son vecteur, selon la formule publiée par FIRST */
@@ -175,11 +181,14 @@ class Vulnerabilities
 				foreach ((array) ($c['configurations'] ?? []) as $x) {
 					foreach ((array) ($x['nodes'] ?? []) as $n) {
 						foreach ((array) ($n['cpeMatch'] ?? []) as $y) {
-							if (str_contains((string) ($y['criteria'] ?? ''), ":$sCpe:") && isset($y['versionEndExcluding']) && version_compare($m[0], $y['versionEndExcluding'], '<') && ($sFixed === '' || version_compare($y['versionEndExcluding'], $sFixed, '<'))) {
+							if (($y['vulnerable'] ?? true) === true && str_contains((string) ($y['criteria'] ?? ''), ":$sCpe:") && isset($y['versionEndExcluding']) && version_compare($m[0], $y['versionEndExcluding'], '<') && ($sFixed === '' || version_compare($y['versionEndExcluding'], $sFixed, '<'))) {
 								$sFixed = (string) $y['versionEndExcluding'];
 							}
 						}
 					}
+				}
+				if ($sFixed === '') {
+					continue; // logiciel cité sans être en cause, ou sans version corrigée : rien à installer
 				}
 				$sText = '';
 				foreach ((array) ($c['descriptions'] ?? []) as $x) {
@@ -230,7 +239,13 @@ class Vulnerabilities
 						if (preg_match('/^(USN|DSA|DLA|DTSA)-/', $sId)) {
 							continue;
 						}
-						$f = self::OsvDetail($s['osv_url'], $sId);
+						try {
+							$f = self::OsvDetail($s['osv_url'], $sId);
+						} catch (UserError $e) {
+							self::OnlyThis($e) || throw $e;
+							$aErrors[$sId] = "$sId : ".$e->getMessage();
+							continue;
+						}
 						$sFixed = $f['fixed'][$aQueries[$i][0]."\t".$aQueries[$i][1]] ?? '';
 						// Sans correctif publié, il n'y a rien à installer : la faille n'est pas une tâche
 						$sFixed !== '' && $aFlaws[$f['reference']] = $f + ['fixed_in' => $sFixed];
@@ -254,8 +269,11 @@ class Vulnerabilities
 				self::Record($aInstalled, self::Nvd($s, $fnTitle((int) $iTitle)->Get('cpe'), $sVersion));
 				$iPairs++;
 			} catch (UserError $e) {
-				$aErrors[] = $e->getMessage();
-				break;
+				$aErrors[] = $fnTitle((int) $iTitle)->Get('name').' : '.$e->getMessage();
+				if (!self::OnlyThis($e)) {
+					break;
+				}
+				self::Checked($aInstalled); // identifiant refusé par la base : on y revient demain, les autres passent
 			}
 			str_contains($s['nvd_url'], 'nvd.nist.gov') && sleep($iPause);
 		}
@@ -264,8 +282,8 @@ class Vulnerabilities
 		} catch (UserError $e) {
 			$aErrors[] = $e->getMessage();
 		}
-		$iTickets = $s['tickets'] ? self::Tickets($s) : 0;
-		file_put_contents(\ItilBrand::Dir().'/flaws.json', json_encode(['at' => time(), 'pairs' => $iPairs, 'errors' => $aErrors]), LOCK_EX);
+		$iTickets = $s['tickets'] ? self::Tickets($s, max($iUntil, time() + 60)) : 0;
+		file_put_contents(\ItilBrand::Dir().'/flaws.json', json_encode(['at' => time(), 'pairs' => $iPairs, 'errors' => array_values(array_slice($aErrors, 0, 20))]), LOCK_EX);
 
 		return "$iPairs version(s) vérifiée(s), $iTickets ticket(s)".($aErrors === [] ? '' : ' ; '.implode(' ; ', $aErrors));
 	}
@@ -311,9 +329,28 @@ class Vulnerabilities
 			foreach ($aOpen as $iFlaw => $sFixed) {
 				MetaModel::NewObject('FlawExposure', ['flaw_id' => $iFlaw, 'title_id' => $a['t'], 'agent_id' => $a['a'], 'installed' => $oSoft->Get('version'), 'fixed_in' => $sFixed, 'found_at' => $sNow])->DBInsert();
 			}
-			$oSoft->Set('checked_at', $sNow);
+		}
+		self::Checked($aInstalled);
+	}
+
+	private static function Checked(array $aInstalled): void
+	{
+		foreach ($aInstalled as $oSoft) {
+			$oSoft->Set('checked_at', date('Y-m-d H:i:s'));
 			$oSoft->DBWrite();
 		}
+	}
+
+	/** Objet relu une seule fois par passage : une première vérification compte des dizaines de milliers d'expositions */
+	private static function Cached(string $sClass, int $iKey): ?DBObject
+	{
+		static $aCache = [];
+		if (count($aCache[$sClass] ?? []) > 5000) {
+			$aCache[$sClass] = [];
+		}
+		$aCache[$sClass][$iKey] ??= [MetaModel::GetObject($sClass, $iKey, false, true)];
+
+		return $aCache[$sClass][$iKey][0];
 	}
 
 	private static function Fixed(DBObject $o): void
@@ -355,24 +392,35 @@ class Vulnerabilities
 	 * Un ticket par logiciel à mettre à jour, ou par distribution pour Linux où tout se corrige d'une commande.
 	 * Il liste les machines, s'enrichit tant qu'il est ouvert, et se résout quand plus aucune n'est exposée.
 	 */
-	private static function Tickets(array $s): int
+	private static function Tickets(array $s, int $iUntil): int
 	{
 		$aLevels = array_keys(array_filter(self::LEVELS, static fn ($i) => $i >= self::LEVELS[$s['threshold']]));
 		$sWhere = "e.state = 'open' AND (f.severity IN ('".implode("','", $aLevels)."') OR f.exploited = 'yes')";
 		$aGroups = [];
 		foreach (Db::Set("SELECT FlawExposure AS e JOIN SoftwareFlaw AS f ON e.flaw_id = f.id WHERE $sWhere")->ToArray() as $o) {
-			$oTitle = MetaModel::GetObject('SoftwareTitle', $o->Get('title_id'), false, true);
+			$oTitle = self::Cached('SoftwareTitle', (int) $o->Get('title_id'));
 			$aGroups[$oTitle->Get('ecosystem') ?: $oTitle->Get('name')][] = $o;
 		}
 		$iCreated = 0;
+		$aStatus = [];
+		$aLinked = [];
 		foreach ($aGroups as $sGroup => $aExposures) {
+			if (time() > $iUntil) {
+				break; // le reste au prochain passage
+			}
 			$oTicket = null;
 			$aNew = [];
 			foreach ($aExposures as $o) {
-				$oOne = (int) $o->Get('ticket_id') > 0 ? MetaModel::GetObject('Ticket', $o->Get('ticket_id'), false, true) : null;
-				if ($oOne !== null && !in_array($oOne->Get('status'), ['resolved', 'closed'], true)) {
-					$oTicket = $oOne;
-				} else {
+				$iOne = (int) $o->Get('ticket_id');
+				if ($iOne > 0 && !array_key_exists($iOne, $aStatus)) {
+					$oOne = MetaModel::GetObject('Ticket', $iOne, false, true);
+					$aStatus[$iOne] = $oOne === null ? null : ['open' => !in_array($oOne->Get('status'), ['resolved', 'closed'], true), 'at' => (string) $oOne->Get('resolution_date'), 'ticket' => $oOne];
+				}
+				if (isset($aStatus[$iOne]) && $aStatus[$iOne]['open']) {
+					$oTicket = $aStatus[$iOne]['ticket'];
+				} elseif (isset($aStatus[$iOne]) && (string) self::Cached('InventoryAgent', (int) $o->Get('agent_id'))?->Get('last_seen') <= $aStatus[$iOne]['at']) {
+					continue; // résolu depuis le dernier relevé : seul le prochain dira si c'est vraiment corrigé
+				} elseif (count($aNew) < 3000) {
 					$aNew[] = $o;
 				}
 			}
@@ -384,7 +432,7 @@ class Vulnerabilities
 				$iWorst = 0;
 				$bExploited = false;
 				foreach ($aNew as $o) {
-					$oFlaw = MetaModel::GetObject('SoftwareFlaw', $o->Get('flaw_id'), true, true);
+					$oFlaw = self::Cached('SoftwareFlaw', (int) $o->Get('flaw_id'));
 					$iWorst = max($iWorst, self::LEVELS[$oFlaw->Get('severity')]);
 					$bExploited = $bExploited || $oFlaw->Get('exploited') === 'yes';
 				}
@@ -405,8 +453,10 @@ class Vulnerabilities
 			foreach ($aNew as $o) {
 				$o->Set('ticket_id', $oTicket->GetKey());
 				$o->DBWrite();
-				$iCi = (int) MetaModel::GetObject('InventoryAgent', $o->Get('agent_id'), true, true)->Get('ci_id');
-				if ($iCi > 0 && Db::One('SELECT lnkFunctionalCIToTicket WHERE ticket_id = :t AND functionalci_id = :c', ['t' => $oTicket->GetKey(), 'c' => $iCi]) === null) {
+				$iCi = (int) self::Cached('InventoryAgent', (int) $o->Get('agent_id'))?->Get('ci_id');
+				$bSeen = isset($aLinked[$oTicket->GetKey()][$iCi]);
+				$aLinked[$oTicket->GetKey()][$iCi] = true;
+				if ($iCi > 0 && !$bSeen && Db::One('SELECT lnkFunctionalCIToTicket WHERE ticket_id = :t AND functionalci_id = :c', ['t' => $oTicket->GetKey(), 'c' => $iCi]) === null) {
 					MetaModel::NewObject('lnkFunctionalCIToTicket', ['functionalci_id' => $iCi, 'ticket_id' => $oTicket->GetKey(), 'impact_code' => 'manual'])->DBInsert();
 				}
 			}
@@ -428,14 +478,14 @@ class Vulnerabilities
 	{
 		$aRows = [];
 		foreach ($aExposures as $o) {
-			$oFlaw = MetaModel::GetObject('SoftwareFlaw', $o->Get('flaw_id'), true, true);
+			$oFlaw = self::Cached('SoftwareFlaw', (int) $o->Get('flaw_id'));
 			$sKey = $o->Get('title_id')."\t".$o->Get('installed');
-			$aRows[$sKey] ??= ['title' => MetaModel::GetObject('SoftwareTitle', $o->Get('title_id'), true, true)->Get('name'), 'from' => $o->Get('installed'), 'to' => '', 'flaws' => [], 'machines' => []];
+			$aRows[$sKey] ??= ['title' => self::Cached('SoftwareTitle', (int) $o->Get('title_id'))->Get('name'), 'from' => $o->Get('installed'), 'to' => '', 'flaws' => [], 'machines' => []];
 			if ($aRows[$sKey]['to'] === '' || version_compare($o->Get('fixed_in'), $aRows[$sKey]['to'], '>')) {
 				$aRows[$sKey]['to'] = $o->Get('fixed_in');
 			}
 			$aRows[$sKey]['flaws'][$oFlaw->Get('reference')] = true;
-			$aRows[$sKey]['machines'][MetaModel::GetObject('InventoryAgent', $o->Get('agent_id'), true, true)->Get('name')] = true;
+			$aRows[$sKey]['machines'][self::Cached('InventoryAgent', (int) $o->Get('agent_id'))->Get('name')] = true;
 		}
 		$fnList = static function (array $a, int $iMax): string {
 			$a = array_keys($a);

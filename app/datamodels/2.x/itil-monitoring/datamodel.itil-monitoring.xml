@@ -95,6 +95,7 @@
           <sql>occurrences</sql>
           <default_value>1</default_value>
           <is_null_allowed>true</is_null_allowed>
+          <tracking_level>none</tracking_level>
         </field>
         <field id="first_seen" xsi:type="AttributeDateTime">
           <sql>first_seen</sql>
@@ -105,6 +106,7 @@
           <sql>last_seen</sql>
           <default_value></default_value>
           <is_null_allowed>true</is_null_allowed>
+          <tracking_level>none</tracking_level>
         </field>
         <field id="ended_at" xsi:type="AttributeDateTime">
           <sql>ended_at</sql>
@@ -115,7 +117,7 @@
           <sql>message</sql>
           <is_null_allowed>true</is_null_allowed>
         </field>
-        <field id="link" xsi:type="AttributeString">
+        <field id="link" xsi:type="AttributeText">
           <sql>link</sql>
           <default_value></default_value>
           <is_null_allowed>true</is_null_allowed>

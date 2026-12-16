@@ -39,6 +39,7 @@ class Automation
 			$b['approval'] !== 'none' || throw new UserError(Ui::T('Une action ouverte à tous doit être approuvée.', 'An action open to everyone must be approved.'));
 			!in_array($b['kind'], ['directory_disable', 'directory_enable'], true) || throw new UserError(Ui::T('Ouvrir ou fermer un compte reste réservé au support.', 'Enabling or disabling an account is for support only.'));
 		}
+		$b['kind'] !== 'directory_reset' || $b['approval'] !== 'none' || $b['who'] === 'admins' || throw new UserError(Ui::T('Réinitialiser un mot de passe donne accès au compte : cette action doit être approuvée.', 'Resetting a password gives access to the account: this action must be approved.'));
 		$b['params'] = [];
 		foreach ($bDirectory ? [] : array_slice((array) ($a['params'] ?? []), 0, 12) as $p) {
 			$sKey = (string) ($p['key'] ?? '');
@@ -112,6 +113,7 @@ class Automation
 		$aShown = [];
 		if (in_array($a['kind'], self::DIRECTORY, true)) {
 			$oPerson !== null || throw new UserError(Ui::T('Choisissez la personne concernée.', 'Choose the person concerned.'));
+			!Db::IsAdmin((int) $oPerson->GetKey(), (string) $oPerson->Get('email')) || throw new UserError(Ui::T('Cette personne administre l\'application : à traiter à la main.', 'This person administers the application: handle it manually.'));
 			$aShown[] = $oPerson->GetRawName();
 		}
 		foreach ($a['params'] as $p) {

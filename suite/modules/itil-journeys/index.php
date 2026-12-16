@@ -36,13 +36,17 @@ Ui::HandleActions([
 		$oSearch->AllowAllData();
 		$oSearch->AddCondition('friendlyname', mb_substr(trim((string) ($a['text'] ?? '')), 0, 80), 'Contains');
 		$oSet = new DBObjectSet($oSearch, ['friendlyname' => true]);
-		$oSet->SetLimit(8);
+		$oSet->SetLimit(200);
 		$aOut = [];
+		$aOrgs = Journeys::Orgs();
 		while ($o = $oSet->Fetch()) {
+			if ($aOrgs !== null && !in_array((int) $o->Get('org_id'), $aOrgs, true)) {
+				continue;
+			}
 			$aOut[] = ['id' => (int) $o->GetKey(), 'name' => $o->GetRawName(), 'detail' => trim($o->Get('org_name').' '.$o->Get('email'))];
 		}
 
-		return $aOut;
+		return array_slice($aOut, 0, 8);
 	},
 	'save_settings' => static function (array $a) use ($bAdmin, $fnSettings): array {
 		$bAdmin || throw new UserError(Ui::T('Action réservée aux administrateurs.', 'Administrators only.'));
@@ -52,9 +56,9 @@ Ui::HandleActions([
 	},
 ]);
 $s = $fnSettings();
-$aBoot = ['journeys' => Journeys::All(), 'needs' => array_values(array_unique(array_filter(array_column($s['arrival'], 'need')))), 'orgs' => Db::Options("SELECT Organization WHERE status = 'active'"), 'locations' => (object) Db::Options('SELECT Location'), 'admin' => $bAdmin, 'saved' => $s['saved'], 'settings' => $bAdmin ? $s : null, 'url' => Ui::PageUrl('itil-journeys', 'index.php')];
+$aBoot = ['journeys' => Journeys::All(), 'needs' => array_values(array_unique(array_filter(array_column($s['arrival'], 'need')))), 'orgs' => (object) array_filter(Db::Options("SELECT Organization WHERE status = 'active'"), static fn ($i) => Journeys::Orgs() === null || in_array((int) $i, Journeys::Orgs(), true), ARRAY_FILTER_USE_KEY), 'locations' => (object) Db::Options('SELECT Location'), 'admin' => $bAdmin, 'saved' => $s['saved'], 'settings' => $bAdmin ? $s : null, 'url' => Ui::PageUrl('itil-journeys', 'index.php')];
 if ($bAdmin) {
-	$aBoot += ['teams' => (object) Db::Options("SELECT Team WHERE status = 'active'"), 'actions' => (object) array_map(static fn ($a) => $a['label'], array_filter(Automation::Store()->All(), static fn ($a) => str_starts_with($a['kind'], 'directory_')))];
+	$aBoot += ['teams' => (object) Db::Options("SELECT Team WHERE status = 'active'"), 'actions' => (object) array_map(static fn ($a) => $a['label'], array_filter(Automation::Store()->All(), Journeys::Fits(...)))];
 }
 if (UserRights::IsPortalUser()) {
 	Ui::Standalone(Ui::T('Arrivées et départs', 'Joiners and leavers'), 'itil-journeys', 'assets/journeys.js', $aBoot, [utils::GetAbsoluteUrlModulePage('itop-portal', 'index.php', ['portal_id' => 'itop-portal']) => Ui::T('Mes demandes', 'My requests')]);

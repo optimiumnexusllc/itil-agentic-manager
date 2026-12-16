@@ -23,7 +23,7 @@ class Payload
 				$sHost = preg_replace(['#^\w+://#', '#[:/].*$#'], '', $sHost);
 				ksort($l);
 				$aOut[] = ['key' => $fnText($x['fingerprint'] ?? '') ?: hash('sha256', json_encode($l)), 'title' => $fnText($n['summary'] ?? $n['title'] ?? $l['alertname'] ?? ''), 'host' => $sHost, 'ip' => '', 'severity' => $fnText($l['severity'] ?? 'warning'), 'open' => ($x['status'] ?? 'firing') !== 'resolved',
-					'message' => $fnText($n['description'] ?? $n['message'] ?? '', 4000), 'link' => $fnText($x['generatorURL'] ?? '')];
+					'message' => $fnText($n['description'] ?? $n['message'] ?? '', 4000), 'link' => $fnText($x['generatorURL'] ?? '', 2000)];
 			}
 		} elseif (isset($a['state']) && isset($a['host'])) {
 			// Centreon, Nagios, Icinga

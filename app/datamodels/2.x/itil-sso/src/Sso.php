@@ -46,8 +46,9 @@ class Sso
 		$b['label'] !== '' && $b['client_id'] !== '' || throw new UserError(Ui::T('Indiquez un nom et l\'identifiant client.', 'Give a name and the client ID.'));
 		preg_match('#^https://[^\s?\#]+$#', $b['issuer']) || preg_match('#^http://(localhost|127\.0\.0\.1|host\.docker\.internal)(:\d+)?(/[^\s?\#]*)?$#', $b['issuer']) || throw new UserError(Ui::T('L\'émetteur doit être une adresse https.', 'The issuer must be an https address.'));
 		$b['login_claim'] = preg_match('/^[A-Za-z0-9_:.\/\-]+$/', $b['login_claim']) ? $b['login_claim'] : 'email';
-		// Un émetteur ouvert à tous (compte Google, Entra « common ») laisserait entrer n'importe qui
-		$b['domains'] !== [] || !preg_match('#accounts\.google\.com|/(common|organizations|consumers)/#', $b['issuer'].'/') || throw new UserError(Ui::T('Cet émetteur accepte des comptes du monde entier : indiquez les domaines de votre entreprise.', 'This issuer accepts accounts from anywhere: give your company domains.'));
+		// Dans un annuaire Entra qu'il contrôle, chacun écrit l'adresse e-mail qu'il veut : seul le vôtre peut être cru
+		!preg_match('#/(common|organizations|consumers)/#', $b['issuer'].'/') || throw new UserError(Ui::T('Indiquez l\'identifiant de votre annuaire Entra à la place de « common » ou « organizations ».', 'Give your Entra tenant ID instead of "common" or "organizations".'));
+		$b['domains'] !== [] || !preg_match('#accounts\.google\.com#', $b['issuer']) || throw new UserError(Ui::T('Cet émetteur accepte des comptes du monde entier : indiquez les domaines de votre entreprise.', 'This issuer accepts accounts from anywhere: give your company domains.'));
 		$aKnown = array_column(Db::Rows('SELECT URP_Profiles', ['name'], [], 100), 'name');
 		$fnProfiles = static fn ($l) => array_values(array_intersect($aKnown, array_map('strval', (array) $l)));
 		$b['profiles'] = $fnProfiles($a['profiles'] ?? []);
@@ -160,10 +161,8 @@ class Sso
 			\IssueLog::Warning('Connexion unique, jeton refusé : '.$e->getMessage());
 			throw new UserError(Ui::T('Jeton d\'identité refusé.', 'Identity token refused.'));
 		}
-		// Entra « common » annonce un émetteur à compléter par l'annuaire de la personne
-		$sIssuer = str_replace('{tenantid}', preg_match('/^[0-9a-f\-]{36}$/', (string) ($c['tid'] ?? '')) ? $c['tid'] : '-', $m['issuer']);
 		$aAudience = (array) ($c['aud'] ?? []);
-		$bOk = ($c['iss'] ?? '') === $sIssuer && in_array($a['client_id'], $aAudience, true) && (count($aAudience) === 1 || ($c['azp'] ?? '') === $a['client_id']) && isset($c['exp'], $c['sub']) && hash_equals($sNonce, (string) ($c['nonce'] ?? ''));
+		$bOk = ($c['iss'] ?? '') === $m['issuer'] && in_array($a['client_id'], $aAudience, true) && (count($aAudience) === 1 || ($c['azp'] ?? '') === $a['client_id']) && isset($c['exp'], $c['sub']) && hash_equals($sNonce, (string) ($c['nonce'] ?? ''));
 		$bOk || throw new UserError(Ui::T('Jeton d\'identité destiné à une autre application.', 'Identity token meant for another application.'));
 
 		return $c;
@@ -202,10 +201,14 @@ class Sso
 
 				return $sLogin;
 			}
+			// La base ignore les accents : « admìn » ne doit pas ouvrir le compte « admin »
+			mb_strtolower((string) $oUser->Get('login')) === mb_strtolower($sLogin) || throw new UserError(Ui::T('Ce compte n\'existe pas ici.', 'This account does not exist here.'));
 			$oUser->Get('status') === 'enabled' || throw new UserError(Ui::T('Ce compte est désactivé.', 'This account is disabled.'));
 			// Le fournisseur ne prend la main sur un compte à mot de passe local que si l'administrateur l'a voulu
 			!$oUser instanceof \UserLocal || $a['link_local'] || throw new UserError(Ui::T('Ce compte se connecte avec son mot de passe local.', 'This account signs in with its local password.'));
-			if ($oUser instanceof \UserExternal && $a['groups'] !== [] && $aProfiles !== []) {
+			if ($oUser instanceof \UserExternal && $a['groups'] !== []) {
+				// Sorti de tous les groupes : ses anciens droits ne doivent pas lui rester
+				$aProfiles !== [] || throw new UserError(Ui::T('Aucun de vos groupes n\'ouvre cette application.', 'None of your groups opens this application.'));
 				$aNow = [];
 				$oLinks = $oUser->Get('profile_list');
 				while ($o = $oLinks->Fetch()) {

@@ -19,6 +19,7 @@ Dict::Add('EN US', 'English', 'English', [
 	'Class:Journey/Attribute:closed_access/Value:yes' => 'Yes',
 	'Class:Journey/Attribute:closed_access/Value:no' => 'No',
 	'Class:Journey/Attribute:automations' => 'Linked actions',
+	'Class:Journey/Attribute:requester_user' => 'Requester account',
 	'Class:Journey/Attribute:requested_by' => 'Requested by',
 	'Journey:main' => 'Journey',
 ]);

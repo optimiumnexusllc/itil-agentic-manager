@@ -50,7 +50,7 @@ document.addEventListener('DOMContentLoaded', () => {
 				table([
 					{ label: T('Gravité', 'Severity'), render: (f) => el('div', {}, tag(LEVELS[f.severity][0] + (f.score ? ' ' + f.score : ''), LEVELS[f.severity][1]), f.exploited ? el('small', { class: 'inv-hot' }, T('exploitée en ce moment', 'exploited right now')) : null) },
 					{ label: T('Faille', 'Flaw'), render: (f) => el('div', { class: 'inv-flaw' }, el('a', { href: f.link, rel: 'noreferrer', target: '_blank' }, f.reference), el('small', {}, f.reason || f.summary)) }, { label: T('Logiciel', 'Software'), render: (f) => el('div', {}, f.software, f.fixed_in ? el('small', {}, T('corrigé dans ', 'fixed in ') + f.fixed_in) : null) },
-					{ label: T('Machines', 'Machines'), num: true, render: (f) => el('span', { title: f.machines.join('\n') }, String(f.machines.length)) }, { label: 'Ticket', render: (f) => f.tickets.map((t) => el('a', { href: t.url }, t.ref || '')) },
+					{ label: T('Machines', 'Machines'), num: true, render: (f) => el('span', { title: f.machines.join('\n') }, String(f.count)) }, { label: 'Ticket', render: (f) => f.tickets.map((t) => el('a', { href: t.url }, t.ref || '')) },
 					{ label: '', render: (f) => (v.state === 'open' ? button(T('Accepter le risque', 'Accept the risk'), 'ghost', () => { const r = { reason: '' }; const d = dialog(f.reference, form([{ title: '', fields: [{ key: 'reason', label: T('Pourquoi ?', 'Why?'), wide: true }] }], r), [button(T('Accepter', 'Accept'), 'primary', async () => { await set(f, 'accepted', r.reason); d.close(); })]); }) : v.state === 'accepted' ? button(T('Reprendre', 'Reopen'), 'ghost', () => set(f, 'open')) : '') },
 				], l, T('Aucune faille dans cette liste.', 'No flaw in this list.')));
 		});

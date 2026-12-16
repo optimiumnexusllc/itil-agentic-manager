@@ -134,7 +134,7 @@ class Compliance
 		} elseif (!preg_match('#^https?://\S{3,1000}$#i', $sUrl)) {
 			throw new UserError(Ui::T('Donnez une adresse en http ou https, ou choisissez un document.', 'Give an http or https address, or choose a document.'));
 		}
-		MetaModel::NewObject('ComplianceEvidence', ['framework' => $sFramework, 'reference' => $sReference, 'label' => $sLabel, 'kind' => $iDocument > 0 ? 'document' : 'link', 'url' => $iDocument > 0 ? '' : mb_substr($sUrl, 0, 250), 'document_id' => $iDocument, 'detail' => mb_substr(trim((string) ($a['detail'] ?? '')), 0, 2000), 'collected_at' => date('Y-m-d H:i:s'), 'collected_by' => UserRights::GetUserFriendlyName()])->DBInsert();
+		MetaModel::NewObject('ComplianceEvidence', ['framework' => $sFramework, 'reference' => $sReference, 'label' => $sLabel, 'kind' => $iDocument > 0 ? 'document' : 'link', 'url' => $iDocument > 0 ? '' : $sUrl, 'document_id' => $iDocument, 'detail' => mb_substr(trim((string) ($a['detail'] ?? '')), 0, 2000), 'collected_at' => date('Y-m-d H:i:s'), 'collected_by' => UserRights::GetUserFriendlyName()])->DBInsert();
 	}
 
 	/** Un relevé daté ne se retire pas : il dit ce qui était vrai ce jour-là */

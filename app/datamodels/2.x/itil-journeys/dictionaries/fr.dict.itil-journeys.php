@@ -19,6 +19,7 @@ Dict::Add('FR FR', 'French', 'Français', [
 	'Class:Journey/Attribute:closed_access/Value:yes' => 'Oui',
 	'Class:Journey/Attribute:closed_access/Value:no' => 'Non',
 	'Class:Journey/Attribute:automations' => 'Actions liées',
+	'Class:Journey/Attribute:requester_user' => 'Compte du demandeur',
 	'Class:Journey/Attribute:requested_by' => 'Demandé par',
 	'Journey:main' => 'Parcours',
 ]);

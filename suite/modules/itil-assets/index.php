@@ -19,7 +19,7 @@ $fnOptions = static function (string $sOql): array {
 $aOrgs = $fnOptions("SELECT Organization WHERE status = 'active'");
 $fnLoans = static function (): array {
 	$aOut = [];
-	foreach (Db::Set('SELECT AssetLoan', [], ['due_date' => true], 1000)->ToArray() as $o) {
+	foreach ([...Db::Set('SELECT AssetLoan WHERE ISNULL(returned_at)', [], ['due_date' => true], 5000)->ToArray(), ...Db::Set("SELECT AssetLoan WHERE returned_at > '1990-01-01'", [], ['returned_at' => false], 50)->ToArray()] as $o) {
 		// Seul le matériel que la personne a le droit de voir
 		if (MetaModel::GetObject('PhysicalDevice', $o->Get('ci_id'), false) !== null) {
 			$aOut[] = ['id' => (int) $o->GetKey(), 'ci' => $o->Get('ci_id_friendlyname'), 'url' => Ui::ObjectUrl('PhysicalDevice', $o->Get('ci_id')), 'person' => $o->Get('person_id_friendlyname'), 'start' => $o->Get('start_date'), 'due' => $o->Get('due_date'), 'returned' => $o->Get('returned_at') ?: null, 'note' => $o->Get('note')];
@@ -68,7 +68,7 @@ Ui::HandleActions([
 
 		return $fnStock();
 	},
-	'moves' => static fn (array $a) => Db::Rows('SELECT StockMove WHERE item_id = :i', ['delta', 'moved_at', 'who', 'reason'], ['id' => false], 200, ['i' => (int) ($a['id'] ?? 0)]),
+	'moves' => static fn (array $a) => Assets::Item((int) ($a['id'] ?? 0)) === null ? [] : Db::Rows('SELECT StockMove WHERE item_id = :i', ['delta', 'moved_at', 'who', 'reason'], ['id' => false], 200, ['i' => (int) ($a['id'] ?? 0)]),
 	'campaigns' => static fn () => Assets::Campaigns(),
 	'start' => static function (array $a): array {
 		Assets::StartCampaign((array) ($a['campaign'] ?? []));

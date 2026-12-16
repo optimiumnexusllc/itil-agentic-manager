@@ -149,6 +149,17 @@ switch ($sAction) {
 	case 'excerpts':
 		$out = (new DBObjectSet(DBObjectSearch::FromOQL("SELECT AIVector WHERE kind = 'document'")))->GetColumnAsArray('excerpt', false);
 		break;
+	case 'sla':
+		// Engagement de résolution en quatre heures, toutes priorités
+		$iSla = $fnNew('SLA', ['name' => 'SLA suite', 'org_id' => (int) $a[0]]);
+		foreach (['1', '2', '3', '4'] as $sPriority) {
+			$iSlt = $fnNew('SLT', ['name' => "Résolution $sPriority", 'priority' => $sPriority, 'request_type' => 'incident', 'metric' => 'ttr', 'value' => 4, 'unit' => 'hours']);
+			$fnNew('lnkSLAToSLT', ['sla_id' => $iSla, 'slt_id' => $iSlt]);
+		}
+		$oLink = $fnOne('SELECT lnkCustomerContractToService WHERE service_id = :s AND customercontract_id = :c', ['s' => (int) $a[1], 'c' => (int) $a[2]]);
+		$oLink->Set('sla_id', $iSla);
+		$oLink->DBWrite();
+		break;
 	case 'ids_of':
 		$out = (new DBObjectSet(DBObjectSearch::FromOQL($a[0])))->GetColumnAsArray('id', false);
 		break;

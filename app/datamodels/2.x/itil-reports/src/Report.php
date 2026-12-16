@@ -67,7 +67,9 @@ class Report
 		[$sFrom, $sTo] = self::Bounds($sMonth);
 		$sPrevious = date('Y-m-d H:i:s', strtotime("$sFrom -1 month"));
 		$sOrg = $iOrg > 0 ? ' AND org_id = :o' : '';
-		$aArgs = ['a' => $sFrom, 'b' => $sTo, 'p' => $sPrevious, 'o' => $iOrg];
+		// Un mois entamé se compare aux mêmes jours du mois précédent
+		$sSame = $sMonth === date('Y-m') ? min($sFrom, date('Y-m-d H:i:s', strtotime($sPrevious) + time() - strtotime($sFrom))) : $sFrom;
+		$aArgs = ['a' => $sFrom, 'b' => $sTo, 'p' => $sPrevious, 'q' => $sSame, 'o' => $iOrg];
 		$out = ['month' => $sMonth, 'org' => $iOrg > 0 ? (MetaModel::GetObject('Organization', $iOrg, false) ?? throw new UserError(Ui::T('Organisation introuvable.', 'Organization not found.')))->GetRawName() : '', 'opened' => [], 'resolved' => 0, 'previous' => 0, 'backlog' => 0, 'incidents' => 0, 'hours' => null, 'ttr' => [0, 0], 'tto' => [0, 0], 'days' => [], 'services' => [], 'teams' => []];
 		$iDays = (int) date('t', strtotime($sFrom));
 		$aOpened = $aClosed = array_fill(0, $iDays, 0);
@@ -75,7 +77,7 @@ class Report
 		$sNone = Ui::T('Non précisé', 'Not given');
 		foreach (['UserRequest', 'Incident'] as $sClass) {
 			$aCols = ['start_date', 'resolution_date', 'status', 'service_id', 'team_id', 'agent_id'];
-			$out['previous'] += Ui::Count("SELECT $sClass WHERE start_date >= :p AND start_date < :a$sOrg", $aArgs);
+			$out['previous'] += Ui::Count("SELECT $sClass WHERE start_date >= :p AND start_date < :q$sOrg", $aArgs);
 			$out['backlog'] += Ui::Count("SELECT $sClass WHERE start_date < :b AND (ISNULL(resolution_date) OR resolution_date >= :b) AND (status NOT IN ('resolved', 'closed') OR resolution_date >= :b)$sOrg", $aArgs);
 			foreach (self::Set("SELECT $sClass WHERE start_date >= :a AND start_date < :b$sOrg", $aArgs, $aCols) as $o) {
 				$aOpened[(int) substr((string) $o->Get('start_date'), 8, 2) - 1]++;
@@ -96,7 +98,7 @@ class Report
 				// Sans engagement, un ticket n'a ni tenu ni manqué un délai : il n'entre pas dans le taux
 				foreach (['ttr', 'tto'] as $sClock) {
 					$oClock = $o->Get($sClock);
-					if ($oClock->GetThresholdDate(100) !== null) {
+					if ($oClock->GetThresholdDate(100) !== null || $oClock->IsThresholdPassed(100) || self::Committed($o, $sClock)) {
 						$bMet = !$oClock->IsThresholdPassed(100);
 						$out[$sClock][1]++;
 						$out[$sClock][0] += $bMet ? 1 : 0;
@@ -110,13 +112,15 @@ class Report
 		}
 		$out['opened'] = array_sum($aOpened);
 		$out['hours'] = self::Median($aHours);
-		$out['days'] = ['opened' => $aOpened, 'resolved' => $aClosed];
+		// Mois en cours : les jours à venir ne sont pas des jours sans ticket
+		$iShown = $sMonth === date('Y-m') ? max(2, (int) date('j')) : $iDays;
+		$out['days'] = ['opened' => array_slice($aOpened, 0, $iShown), 'resolved' => array_slice($aClosed, 0, $iShown)];
 		$out['teams'] = array_values(array_map(static fn ($t) => ['hours' => self::Median($t['hours'])] + $t, $out['teams']));
 		usort($out['teams'], static fn ($x, $y) => $y['resolved'] <=> $x['resolved']);
 		$out['costs'] = self::ServiceCosts($out['services'], $iOrg);
 		$out['services'] = array_values($out['services']);
 		usort($out['services'], static fn ($x, $y) => $y['requests'] + $y['incidents'] <=> $x['requests'] + $x['incidents']);
-		$aScores = array_map(static fn ($o) => (int) $o->Get('score'), array_filter(Db::Set('SELECT SatisfactionAnswer WHERE score > 0 AND answered_at >= :a AND answered_at < :b', $aArgs)->ToArray(), static fn ($o) => $iOrg === 0 || (int) MetaModel::GetObject('Ticket', $o->Get('ticket_id'), false, true)?->Get('org_id') === $iOrg));
+		$aScores = array_map(static fn ($o) => (int) $o->Get('score'), Db::Set('SELECT SatisfactionAnswer WHERE score > 0 AND answered_at >= :a AND answered_at < :b'.($iOrg > 0 ? ' AND org_id = :o' : (($aOrgs = Db::AllowedOrgs()) === null ? '' : ' AND org_id IN ('.implode(',', $aOrgs).')')), $aArgs)->ToArray());
 		$out['satisfaction'] = $aScores === [] ? null : ['average' => round(array_sum($aScores) / count($aScores), 2), 'answers' => count($aScores)];
 		$out['changes'] = Ui::Count("SELECT Change WHERE end_date >= :a AND end_date < :b AND status IN ('implemented', 'monitored', 'closed')$sOrg", $aArgs);
 		$sHorizon = date('Y-m-d', strtotime("$sTo +60 days"));
@@ -124,6 +128,19 @@ class Report
 		usort($out['contracts'], static fn ($x, $y) => $x['end'] <=> $y['end']);
 
 		return $out;
+	}
+
+	/** Au repos, le chronomètre oublie l'échéance qu'il a tenue : on redemande à iTop si un engagement couvrait ce ticket */
+	private static function Committed(\DBObject $o, string $sClock): bool
+	{
+		static $aKnown = [];
+		$sKey = implode('/', [get_class($o), $sClock, $o->Get('org_id'), $o->Get('service_id'), $o->Get('servicesubcategory_id'), $o->Get('priority'), MetaModel::IsValidAttCode(get_class($o), 'request_type') ? $o->Get('request_type') : '']);
+
+		return $aKnown[$sKey] ??= (static function () use ($o, $sClock): bool {
+			$sComputer = MetaModel::GetAttributeDef(get_class($o), $sClock)->Get('goal_computing');
+
+			return (new $sComputer())->ComputeMetric($o) !== null;
+		})();
 	}
 
 	public static function Median(array $a): ?float

@@ -28,6 +28,7 @@ Dict::Add('FR FR', 'French', 'Français', [
 	'NoticeUpdate:main' => 'Point d\'information',
 	'Class:SatisfactionAnswer' => 'Réponse de satisfaction',
 	'Class:SatisfactionAnswer/Attribute:ticket_id' => 'Ticket',
+	'Class:SatisfactionAnswer/Attribute:org_id' => 'Organisation',
 	'Class:SatisfactionAnswer/Attribute:person_id' => 'Personne',
 	'Class:SatisfactionAnswer/Attribute:team_id' => 'Équipe',
 	'Class:SatisfactionAnswer/Attribute:agent_id' => 'Agent',

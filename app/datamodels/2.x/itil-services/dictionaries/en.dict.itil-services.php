@@ -28,6 +28,7 @@ Dict::Add('EN US', 'English', 'English', [
 	'NoticeUpdate:main' => 'Update',
 	'Class:SatisfactionAnswer' => 'Satisfaction answer',
 	'Class:SatisfactionAnswer/Attribute:ticket_id' => 'Ticket',
+	'Class:SatisfactionAnswer/Attribute:org_id' => 'Organization',
 	'Class:SatisfactionAnswer/Attribute:person_id' => 'Person',
 	'Class:SatisfactionAnswer/Attribute:team_id' => 'Team',
 	'Class:SatisfactionAnswer/Attribute:agent_id' => 'Agent',

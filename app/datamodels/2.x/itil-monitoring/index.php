@@ -19,7 +19,13 @@ $fnAlerts = static function (string $sState): array {
 	// Droits de la personne respectés : un technicien limité à une organisation ne voit que ses équipements
 	$oSet = Db::Set('SELECT MonitoringAlert WHERE state = :s', ['s' => $sState], ['last_seen' => false], 300);
 	$aOut = [];
+	$aOrgs = Db::AllowedOrgs();
+	$aSources = Monitoring::Store()->All();
 	while ($o = $oSet->Fetch()) {
+		// Sans équipement reconnu, c'est l'organisation de la source qui dit à qui l'alerte appartient
+		if ($aOrgs !== null && (int) $o->Get('ci_id') === 0 && !in_array((int) ($aSources[$o->Get('source_id')]['org_id'] ?? -1), $aOrgs, true)) {
+			continue;
+		}
 		$a = ['id' => (int) $o->GetKey(), 'ci' => null, 'ticket' => null];
 		foreach (['source_name', 'title', 'host', 'ip', 'severity', 'state', 'handling', 'occurrences', 'first_seen', 'last_seen', 'ended_at', 'message', 'link'] as $sAtt) {
 			$a[$sAtt] = $o->Get($sAtt);

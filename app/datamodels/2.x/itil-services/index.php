@@ -40,6 +40,6 @@ Ui::HandleActions([
 	},
 ]);
 Ui::Page(Ui::T('État des services', 'Service status'), Ui::T('Dites ce qui se passe avant que les tickets ne s\'accumulent.', 'Say what is going on before tickets pile up.'), '<div id="its-app"></div>', 'itil-services', 'assets/services.js', [
-	'notices' => Notices::Staff(), 'settings' => Notices::Settings(), 'may' => Notices::MayPublish(), 'admin' => $bAdmin, 'orgs' => (object) Db::Options("SELECT Organization WHERE status = 'active'"),
+	'notices' => Notices::Staff(), 'settings' => Notices::Settings(), 'may' => Notices::MayPublish(), 'admin' => $bAdmin, 'orgs' => (object) array_filter(Db::Options("SELECT Organization WHERE status = 'active'"), static fn ($i) => Db::AllowedOrgs() === null || in_array((int) $i, Db::AllowedOrgs(), true), ARRAY_FILTER_USE_KEY),
 	'services' => array_values(Db::Options('SELECT Service')), 'status_url' => Ui::PageUrl('itil-services', 'status.php'), 'teams_url' => Ui::PageUrl('itil-services', 'teams.php'), 'teams' => $bAdmin && Teams::Secret() !== '',
 ]);

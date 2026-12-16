@@ -6,6 +6,7 @@ Python lit IMAP et MIME bien mieux que PHP ne le peut sans extension. Les secret
 import base64, email, email.policy, email.utils, html, html.parser, imaplib, json, re, ssl, sys, time, urllib.parse, urllib.request
 
 MAX_FILE, MAX_FILES, MAX_MESSAGE = 20 * 1024 * 1024, 12, 40 * 1024 * 1024
+MAX_BATCH = 45 * 1024 * 1024
 SCOPES = {"oauth_ms": "https://outlook.office365.com/.default", "oauth_google": "https://mail.google.com/"}
 
 
@@ -119,6 +120,24 @@ def own_text(text):
     return re.sub(r"\n{3,}", "\n\n", out).strip()
 
 
+def dmarc(header):
+    """Verdict DMARC du serveur. Textes entre guillemets et commentaires retirés : l'expéditeur y glisse ce qu'il veut."""
+    header = re.sub(r'"(?:\\.|[^"\\])*"?', "", header)
+    while (short := re.sub(r"\([^()]*\)", " ", header)) != header:
+        header = short
+    for part in header.split(";")[1:]:
+        if m := re.match(r"\s*dmarc\s*=\s*(\w+)", part, re.I):
+            return m[1].lower()
+    return "none" if header.strip() else ""
+
+
+def clean(x):
+    """Aucun demi-caractère : JSON les accepte, PHP les refuse en bloc."""
+    if isinstance(x, str):
+        return x.encode("utf-8", "replace").decode()
+    return {k: clean(v) for k, v in x.items()} if isinstance(x, dict) else [clean(v) for v in x] if isinstance(x, list) else x
+
+
 def parse(raw, uid):
     m = email.message_from_bytes(raw, policy=email.policy.default)
     h = lambda k: re.sub(r"\s+", " ", str(m.get(k, "") or "")).strip()
@@ -145,14 +164,14 @@ def parse(raw, uid):
     if not plain.strip() and rich:
         t = Text(); t.feed(rich); plain = "".join(t.out)
     # Seul le premier résultat compte : il est posé par notre serveur, les suivants peuvent venir de l'expéditeur
-    auth = (m.get_all("Authentication-Results") or [""])[0]
+    auth = str((m.get_all("Authentication-Results") or [""])[0])
     auto = h("Auto-Submitted").lower() not in ("", "no") or h("Precedence").lower() in ("bulk", "junk", "list", "auto_reply") or bool(h("List-Id") or h("X-Autoreply") or h("X-Autorespond")) or sender.lower().startswith(("mailer-daemon@", "postmaster@")) or h("Return-Path") == "<>"
     try:
-        date = int(email.utils.parsedate_to_datetime(h("Date")).timestamp())
+        date = int(email.utils.parsedate_to_datetime(h("Date")).timestamp()); date = date if 946684800 <= date <= time.time() + 86400 else int(time.time())
     except (ValueError, TypeError, OverflowError):
         date = int(time.time())
     return {"uid": uid, "message_id": h("Message-ID")[:250], "references": re.findall(r"<[^<>\s]+>", h("References") + " " + h("In-Reply-To"))[-40:], "from": sender.lower(), "from_name": name[:200], "to": [a for _, a in email.utils.getaddresses([h("To"), h("Cc")])][:50], "subject": h("Subject")[:250], "date": date,
-            "text": re.sub(r"\n{3,}", "\n\n", plain.replace("\x00", "").replace("\r", "")).strip()[:60000], "reply": own_text(plain)[:60000], "files": files, "auto": auto, "dmarc": (re.search(r"\bdmarc=(\w+)", auth, re.I) or [None, ""])[1].lower()}
+            "text": re.sub(r"\n{3,}", "\n\n", plain.replace("\x00", "").replace("\r", "")).strip()[:60000], "reply": own_text(plain)[:60000], "files": files, "auto": auto, "dmarc": dmarc(auth)}
 
 
 def main():
@@ -163,11 +182,14 @@ def main():
             return {"unseen": len(data[0].split()) if ok == "OK" and data[0] else 0}
         select(c, box, False)
         if order["op"] == "fetch":
-            ok, data = c.uid("SEARCH", "UNSEEN"); out = []
+            ok, data = c.uid("SEARCH", "UNSEEN"); out, total = [], 0
             for uid in (data[0] or b"").split()[:int(order.get("limit", 10))]:
                 uid = uid.decode(); ok, size = c.uid("FETCH", uid, "(RFC822.SIZE)"); n = re.search(rb"RFC822\.SIZE (\d+)", size[0] if size and isinstance(size[0], bytes) else b"")
                 if n and int(n[1]) > MAX_MESSAGE:
                     out.append({"uid": uid, "error": "message de plus de 40 Mo"}); continue
+                total += int(n[1]) if n else 0
+                if out and total > MAX_BATCH:
+                    break  # la suite au prochain passage : tout ceci tient en mémoire côté application
                 ok, data2 = c.uid("FETCH", uid, "(BODY.PEEK[])"); raw = next((x[1] for x in data2 if isinstance(x, tuple)), None)
                 try:
                     out.append(parse(raw, uid) if raw else {"uid": uid, "error": "message illisible"})
@@ -197,4 +219,4 @@ if __name__ == "__main__":
         result = {"ok": False, "error": str(e)}
     except Exception as e:
         result = {"ok": False, "error": f"{type(e).__name__} : {str(e)[:200]}"}
-    json.dump(result, sys.stdout)
+    json.dump(clean(result), sys.stdout)

@@ -81,6 +81,7 @@
           <sql>last_seen</sql>
           <default_value></default_value>
           <is_null_allowed>true</is_null_allowed>
+          <tracking_level>none</tracking_level>
         </field>
         <field id="asset_id" xsi:type="AttributeExternalKey">
           <sql>asset_id</sql>
@@ -191,11 +192,13 @@
           <sql>checked_at</sql>
           <default_value></default_value>
           <is_null_allowed>true</is_null_allowed>
+          <tracking_level>none</tracking_level>
         </field>
         <field id="machines" xsi:type="AttributeInteger">
           <sql>machines</sql>
           <default_value>0</default_value>
           <is_null_allowed>true</is_null_allowed>
+          <tracking_level>none</tracking_level>
         </field>
       </fields>
       <methods/>
@@ -288,6 +291,7 @@
           <sql>checked_at</sql>
           <default_value></default_value>
           <is_null_allowed>true</is_null_allowed>
+          <tracking_level>none</tracking_level>
         </field>
       </fields>
       <methods/>

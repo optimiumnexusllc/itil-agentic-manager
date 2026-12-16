@@ -62,24 +62,38 @@ class ListStore
 	/** @param array $a élément déjà contrôlé ; 'id' vide pour en créer un */
 	public function Save(array $a): string
 	{
-		$aAll = $this->All();
 		$sId = (string) ($a['id'] ?? '');
-		if ($sId === '' || !isset($aAll[$sId])) {
+		if ($sId === '' || !isset($this->All()[$sId])) {
 			$sId = bin2hex(random_bytes(5));
 		}
 		$a = $this->Merge($a, $sId);
 		$a['id'] = $sId;
-		$aAll[$sId] = $a;
-		Config::Save([$this->sModule => [$this->sKey => $aAll]]);
+		$this->Change(static function (array $aAll) use ($a, $sId): array {
+			$aAll[$sId] = $a;
+
+			return $aAll;
+		});
 
 		return $sId;
 	}
 
 	public function Delete(string $sId): void
 	{
-		$aAll = $this->All();
-		unset($aAll[$sId]);
-		Config::Save([$this->sModule => [$this->sKey => $aAll]]);
+		$this->Change(static function (array $aAll) use ($sId): array {
+			unset($aAll[$sId]);
+
+			return $aAll;
+		});
+	}
+
+	/** La liste est relue sous verrou : deux administrateurs qui enregistrent ensemble ne s'effacent pas */
+	private function Change(callable $fnChange): void
+	{
+		Config::Update(function (\Config $oConfig) use ($fnChange): void {
+			$aAll = $fnChange((array) $oConfig->GetModuleSetting($this->sModule, $this->sKey, []));
+			$oConfig->SetModuleSetting($this->sModule, $this->sKey, $aAll);
+			\MetaModel::GetConfig()->SetModuleSetting($this->sModule, $this->sKey, $aAll);
+		});
 	}
 }
 
@@ -179,10 +193,28 @@ class Db
 	}
 
 	/** Organisations actives, pour les listes de choix */
+	/** Organisations que la personne connectée peut voir, 0 (« toutes ») compris ; null si aucune limite ne s'applique */
+	public static function AllowedOrgs(): ?array
+	{
+		return \UserRights::IsAdministrator() ? null : [0, ...array_map('intval', (new \DBObjectSet(\DBObjectSearch::FromOQL('SELECT Organization')))->GetColumnAsArray('id', false))];
+	}
+
+	/** Cette personne, ou ce compte, administre-t-elle l'application ? */
+	public static function IsAdmin(int $iPerson, string $sLogin = ''): bool
+	{
+		foreach (self::Set('SELECT User WHERE (contactid = :p AND contactid > 0) OR login = :l', ['p' => $iPerson, 'l' => $sLogin !== '' ? $sLogin : '?'])->ToArray() as $oUser) {
+			if (\UserRights::IsAdministrator($oUser)) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
 	public static function Options(string $sOql): array
 	{
 		$aOut = [];
-		$oSet = self::Set($sOql, [], ['friendlyname' => true], 500);
+		$oSet = self::Set($sOql, [], ['friendlyname' => true], 5000);
 		while ($o = $oSet->Fetch()) {
 			$aOut[$o->GetKey()] = $o->GetRawName();
 		}

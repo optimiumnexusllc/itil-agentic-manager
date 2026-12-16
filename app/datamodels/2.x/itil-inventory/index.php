@@ -23,13 +23,14 @@ $fnFlaws = static function (string $sState): array {
 		$sKey = $iFlaw.'-'.$o->Get('title_id');
 		if (!isset($aOut[$sKey])) {
 			$f = MetaModel::GetObject('SoftwareFlaw', $iFlaw);
-			$aOut[$sKey] = ['flaw' => $iFlaw, 'title' => (int) $o->Get('title_id'), 'reference' => $f->Get('reference'), 'summary' => $f->Get('summary'), 'severity' => $f->Get('severity'), 'score' => $f->Get('score'), 'exploited' => $f->Get('exploited') === 'yes', 'link' => $f->Get('link'), 'software' => $o->Get('title_id_friendlyname'), 'fixed_in' => $o->Get('fixed_in'), 'reason' => $o->Get('reason'), 'machines' => [], 'tickets' => []];
+			$aOut[$sKey] = ['flaw' => $iFlaw, 'title' => (int) $o->Get('title_id'), 'reference' => $f->Get('reference'), 'summary' => $f->Get('summary'), 'severity' => $f->Get('severity'), 'score' => $f->Get('score'), 'exploited' => $f->Get('exploited') === 'yes', 'link' => $f->Get('link'), 'software' => $o->Get('title_id_friendlyname'), 'fixed_in' => $o->Get('fixed_in'), 'reason' => $o->Get('reason'), 'machines' => [], 'count' => 0, 'tickets' => []];
 		}
+		$aOut[$sKey]['count']++;
 		count($aOut[$sKey]['machines']) < 60 && $aOut[$sKey]['machines'][] = $o->Get('agent_id_friendlyname').' ('.$o->Get('installed').')';
 		(int) $o->Get('ticket_id') > 0 && $aOut[$sKey]['tickets'][$o->Get('ticket_id')] = ['ref' => MetaModel::GetObject('Ticket', $o->Get('ticket_id'), false)?->Get('ref'), 'url' => Ui::ObjectUrl('Ticket', $o->Get('ticket_id'))];
 	}
 	$aOut = array_map(static fn ($a) => ['tickets' => array_values($a['tickets'])] + $a, array_values($aOut));
-	usort($aOut, static fn ($a, $b) => [$b['exploited'], Vulnerabilities::LEVELS[$b['severity']], (float) $b['score'], count($b['machines'])] <=> [$a['exploited'], Vulnerabilities::LEVELS[$a['severity']], (float) $a['score'], count($a['machines'])]);
+	usort($aOut, static fn ($a, $b) => [$b['exploited'], Vulnerabilities::LEVELS[$b['severity']], (float) $b['score'], $b['count']] <=> [$a['exploited'], Vulnerabilities::LEVELS[$a['severity']], (float) $a['score'], $a['count']]);
 
 	return array_slice($aOut, 0, 600);
 };

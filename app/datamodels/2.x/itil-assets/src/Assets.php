@@ -103,12 +103,13 @@ class Assets
 		$oMutex->Lock();
 		try {
 			self::Loan($iCi) === null || throw new UserError(Ui::T('Ce matériel est déjà prêté.', 'This equipment is already on loan.'));
-			MetaModel::NewObject('AssetLoan', ['ci_id' => $iCi, 'person_id' => $iPerson, 'start_date' => date('Y-m-d'), 'due_date' => $sDue, 'note' => mb_substr(trim($sNote), 0, 250)])->DBInsert();
+			$oLink = Db::One('SELECT lnkContactToFunctionalCI WHERE contact_id = :p AND functionalci_id = :c', ['p' => $iPerson, 'c' => $iCi]);
+			MetaModel::NewObject('AssetLoan', ['linked' => $oLink === null ? 'yes' : 'no', 'ci_id' => $iCi, 'person_id' => $iPerson, 'start_date' => date('Y-m-d'), 'due_date' => $sDue, 'note' => mb_substr(trim($sNote), 0, 250)])->DBInsert();
 		} finally {
 			$oMutex->Unlock();
 		}
 		// L'emprunteur voit aussitôt le matériel dans ses demandes
-		if (Db::One('SELECT lnkContactToFunctionalCI WHERE contact_id = :p AND functionalci_id = :c', ['p' => $iPerson, 'c' => $iCi]) === null) {
+		if ($oLink === null) {
 			MetaModel::NewObject('lnkContactToFunctionalCI', ['contact_id' => $iPerson, 'functionalci_id' => $iCi])->DBInsert();
 		}
 		if ($oPerson->Get('email') !== '') {
@@ -126,8 +127,9 @@ class Assets
 		}
 		$o->Set('returned_at', date('Y-m-d H:i:s'));
 		$o->DBWrite();
-		$oLink = Db::One('SELECT lnkContactToFunctionalCI WHERE contact_id = :p AND functionalci_id = :c', ['p' => $o->Get('person_id'), 'c' => $o->Get('ci_id')]);
-		$oLink?->DBDelete();
+		if ($o->Get('linked') === 'yes') { // un lien antérieur au prêt n'est pas le sien
+			Db::One('SELECT lnkContactToFunctionalCI WHERE contact_id = :p AND functionalci_id = :c', ['p' => $o->Get('person_id'), 'c' => $o->Get('ci_id')])?->DBDelete();
+		}
 	}
 
 	// --- Stock --------------------------------------------------------------------------------------------------
@@ -144,14 +146,28 @@ class Assets
 		$bNew = $o->IsNew();
 		$o->DBWrite();
 		$bNew && (int) ($a['quantity'] ?? 0) > 0 && self::Move((int) $o->GetKey(), (int) $a['quantity'], Ui::T('stock de départ', 'initial stock'));
+		self::Threshold(self::Item((int) $o->GetKey()));
 	}
 
-	private static function Item(int $i): DBObject
+	/** Article, si la personne peut voir son organisation */
+	public static function Item(int $i): DBObject
 	{
 		$o = MetaModel::GetObject('StockItem', $i, false, true);
 		$o !== null && MetaModel::GetObject('Organization', $o->Get('org_id'), false) !== null || throw new UserError(Ui::T('Article introuvable.', 'Item not found.'));
 
 		return $o;
+	}
+
+	/** Une demande est ouverte quand le seuil est atteint, oubliée dès que le stock remonte */
+	private static function Threshold(DBObject $o): void
+	{
+		$iLeft = (int) $o->Get('quantity');
+		if ($iLeft > (int) $o->Get('minimum')) {
+			$o->Set('ticket_id', 0);
+		} elseif ((int) $o->Get('minimum') > 0 && (int) $o->Get('ticket_id') === 0) {
+			$o->Set('ticket_id', self::Restock($o, $iLeft));
+		}
+		$o->IsModified() && $o->DBWrite();
 	}
 
 	public static function Move(int $iItem, int $iDelta, string $sReason): void
@@ -164,12 +180,8 @@ class Assets
 			$iNew = (int) $o->Get('quantity') + $iDelta;
 			$iNew >= 0 || throw new UserError(Ui::T('Il n\'en reste que '.$o->Get('quantity').'.', 'Only '.$o->Get('quantity').' left.'));
 			$o->Set('quantity', $iNew);
-			if ($iNew > (int) $o->Get('minimum')) {
-				$o->Set('ticket_id', 0);
-			} elseif ((int) $o->Get('minimum') > 0 && (int) $o->Get('ticket_id') === 0) {
-				$o->Set('ticket_id', self::Restock($o, $iNew));
-			}
 			$o->DBWrite();
+			self::Threshold($o);
 			MetaModel::NewObject('StockMove', ['item_id' => $iItem, 'delta' => $iDelta, 'moved_at' => date('Y-m-d H:i:s'), 'who' => UserRights::GetUserFriendlyName(), 'reason' => mb_substr(trim($sReason), 0, 250)])->DBInsert();
 		} finally {
 			$oMutex->Unlock();
@@ -304,8 +316,11 @@ class LoanProcess implements iBackgroundProcess
 			$oPerson = MetaModel::GetObject('Person', $o->Get('person_id'), false, true);
 			$sDay = date(Ui::T('d/m/Y', 'Y-m-d'), strtotime($o->Get('due_date')));
 			$sName = $o->Get('ci_id_friendlyname');
-			if ($oPerson !== null && $oPerson->Get('email') !== '' && Mail::Send([$oPerson->Get('email')], ($bLate ? Ui::T('Retour en retard : ', 'Overdue: ') : Ui::T('À rendre demain : ', 'Due tomorrow: ')).$sName, Mail::Layout(Ui::T('Matériel à rendre', 'Equipment to return'), '<p>'.Ui::E(Ui::T("$sName est à rendre le $sDay. S'il vous est encore utile, demandez une prolongation au support.", "$sName is due on $sDay. If you still need it, ask support for an extension.")).'</p>')) === null) {
+			$bMail = $oPerson !== null && $oPerson->Get('email') !== '';
+			if ($bMail && Mail::Send([$oPerson->Get('email')], ($bLate ? Ui::T('Retour en retard : ', 'Overdue: ') : ($o->Get('due_date') === date('Y-m-d') ? Ui::T('À rendre aujourd\'hui : ', 'Due today: ') : Ui::T('À rendre demain : ', 'Due tomorrow: '))).$sName, Mail::Layout(Ui::T('Matériel à rendre', 'Equipment to return'), '<p>'.Ui::E(Ui::T("$sName est à rendre le $sDay. S'il vous est encore utile, demandez une prolongation au support.", "$sName is due on $sDay. If you still need it, ask support for an extension.")).'</p>')) === null) {
 				$i++;
+			} elseif ($bMail) {
+				continue; // envoi manqué : nouvel essai dans une heure
 			}
 			$o->Set('reminded_at', date('Y-m-d H:i:s'));
 			$o->DBWrite();

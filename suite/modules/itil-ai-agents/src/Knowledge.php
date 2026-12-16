@@ -133,8 +133,14 @@ class Knowledge
 			$oSet = new DBObjectSet(DBObjectSearch::FromOQL("SELECT $sClass $sWhere".($bTicket ? ' AND last_update >= :cursor' : '')), $bTicket ? ['last_update' => true] : [], ['since' => date('Y-m-d', time() - 730 * 86400), 'cursor' => $sCursor]);
 			try {
 				while (time() < $iTimeLimit && ($oObj = $oSet->Fetch())) {
-					$iDone += self::IsCurrent($oObj) ? 0 : 1;
-					self::VectorOf($oObj);
+					try {
+						$iDone += self::IsCurrent($oObj) ? 0 : 1;
+						self::VectorOf($oObj);
+					} catch (EngineDown $e) {
+						// Le moteur répond mais refuse ce texte : les autres ne doivent pas attendre
+						Llm::Health()['ok'] || throw $e;
+						\IssueLog::Warning('Index IA, '.$oObj->GetRawName().' : '.$e->getMessage());
+					}
 					if ($bTicket) {
 						$aCursors[$sClass] = $oObj->Get('last_update') ?: $sCursor;
 					}
@@ -180,8 +186,14 @@ class Knowledge
 			CMDBSource::Query("DELETE FROM `$sTable` WHERE kind = 'document' AND object_key = ".(int) $iDocument);
 			$aParts = array_slice(self::Split($sText), 0, 400) ?: [''];
 			$aRows = [];
-			foreach ($aParts as $i => $sPart) {
-				$aRows[$i] = Llm::Embed($oDoc->Get('name')."\n".$sPart);
+			try {
+				foreach ($aParts as $i => $sPart) {
+					$aRows[$i] = Llm::Embed($oDoc->Get('name')."\n".$sPart);
+				}
+			} catch (EngineDown $e) {
+				Llm::Health()['ok'] || throw $e;
+				\IssueLog::Warning('Index IA, '.$oDoc->GetRawName().' : '.$e->getMessage());
+				continue;
 			}
 			foreach ($aRows as $i => $aVector) {
 				MetaModel::NewObject('AIVector', ['object_class' => get_class($oDoc), 'object_key' => $iDocument, 'part' => $i, 'excerpt' => $aParts[$i], 'kind' => 'document', 'org_id' => (int) $oDoc->Get('org_id'), 'content_hash' => $sHash, 'model' => (string) Llm::Setting('embed_model'), 'vector' => base64_encode(pack('g*', ...$aVector)), 'object_date' => date('Y-m-d H:i:s')])->DBInsert();

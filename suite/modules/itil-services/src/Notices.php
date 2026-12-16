@@ -71,7 +71,9 @@ class Notices
 
 	public static function Staff(): array
 	{
-		return array_values(array_map(static fn ($o) => self::Describe($o, true), Db::Set('SELECT ServiceNotice', [], ['state' => true, 'start_at' => false], 100)->ToArray()));
+		$aOrgs = Db::AllowedOrgs();
+
+		return array_values(array_map(static fn ($o) => self::Describe($o, true), array_filter(Db::Set('SELECT ServiceNotice', [], ['state' => true, 'start_at' => false], 200)->ToArray(), static fn ($o) => $aOrgs === null || in_array((int) $o->Get('org_id'), $aOrgs, true))));
 	}
 
 	public static function Publish(array $a): void
@@ -88,6 +90,8 @@ class Notices
 		$sStart = $fnTime('start') ?? date('Y-m-d H:i:s');
 		$sEnd = $fnTime('end');
 		$sKind !== 'maintenance' || ($sEnd !== null && $sEnd > $sStart) || throw new UserError(Ui::T('Une maintenance a un début et une fin.', 'A maintenance has a start and an end.'));
+		$aOrgs = Db::AllowedOrgs();
+		$aOrgs === null || in_array((int) ($a['org_id'] ?? 0), $aOrgs, true) || throw new UserError(Ui::T('Choisissez qui est concerné.', 'Choose who is affected.'));
 		$iTicket = 0;
 		if (trim((string) ($a['ref'] ?? '')) !== '') {
 			$oTicket = Db::One('SELECT Ticket WHERE ref = :r', ['r' => trim((string) $a['ref'])]);
@@ -103,6 +107,8 @@ class Notices
 	{
 		self::MayPublish() || throw new UserError(Ui::T('Publication réservée au support.', 'Publishing is for support only.'));
 		$o = MetaModel::GetObject('ServiceNotice', $i, true, true);
+		$aOrgs = Db::AllowedOrgs();
+		$aOrgs === null || in_array((int) $o->Get('org_id'), $aOrgs, true) || throw new UserError(Ui::T('Cette annonce concerne une autre organisation.', 'This notice is for another organization.'));
 		$sMessage = mb_substr(trim($sMessage), 0, 2000);
 		if ($sMessage !== '' || $bEnd) {
 			MetaModel::NewObject('NoticeUpdate', ['notice_id' => $i, 'posted_at' => date('Y-m-d H:i:s'), 'message' => $sMessage ?: Ui::T('Retour à la normale.', 'Back to normal.'), 'who' => UserRights::GetUserFriendlyName()])->DBInsert();

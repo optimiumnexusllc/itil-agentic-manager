@@ -41,7 +41,7 @@
           <is_null_allowed>false</is_null_allowed>
           <display_style>list</display_style>
         </field>
-        <field id="services" xsi:type="AttributeString">
+        <field id="services" xsi:type="AttributeText">
           <sql>services</sql>
           <default_value></default_value>
           <is_null_allowed>true</is_null_allowed>
@@ -235,6 +235,11 @@
           <target_class>Ticket</target_class>
           <on_target_delete>DEL_AUTO</on_target_delete>
           <is_null_allowed>false</is_null_allowed>
+        </field>
+        <field id="org_id" xsi:type="AttributeInteger">
+          <sql>org_id</sql>
+          <default_value>0</default_value>
+          <is_null_allowed>true</is_null_allowed>
         </field>
         <field id="person_id" xsi:type="AttributeExternalKey">
           <sql>person_id</sql>

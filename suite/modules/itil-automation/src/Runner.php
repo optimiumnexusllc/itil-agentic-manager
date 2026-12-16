@@ -122,11 +122,12 @@ class Runner implements iBackgroundProcess
 		$sAtt !== '' && $sValue !== '' || throw new UserError(Ui::T('Cette personne n\'a ni compte d\'annuaire relié ni adresse e-mail.', 'This person has neither a linked directory account nor an email address.'));
 		$oClient = new LdapClient($aServer);
 		$oClient->Bind($a['username'], $a['password']);
-		$aFound = $oClient->Search($aServer['base_dn'], "(&{$aServer['user_filter']}($sAtt=".ldap_escape($sValue, '', LDAP_ESCAPE_FILTER).'))', ['userAccountControl', 'adminCount', $sAtt], 2);
+		$aFound = $oClient->Search($aServer['base_dn'], "(&{$aServer['user_filter']}($sAtt=".ldap_escape($sValue, '', LDAP_ESCAPE_FILTER).'))', ['userAccountControl', 'adminCount', $sAtt, $aServer['login_attr']], 2);
 		count($aFound) === 1 || throw new UserError(count($aFound) === 0 ? Ui::T("Aucun compte d'annuaire pour $sValue.", "No directory account for $sValue.") : Ui::T("Plusieurs comptes d'annuaire pour $sValue : rien n'a été modifié.", "Several directory accounts for $sValue: nothing was changed."));
 		$e = $aFound[0];
 		// Les comptes à privilèges ne se gèrent pas en libre-service, quel que soit l'approbateur
 		($e['admincount'][0] ?? '0') !== '1' || throw new UserError(Ui::T('Compte d\'administration du domaine : à traiter à la main.', 'Domain administration account: handle it manually.'));
+		!Db::IsAdmin((int) $oPerson->GetKey(), (string) ($e[strtolower($aServer['login_attr'])][0] ?? '')) || throw new UserError(Ui::T('Ce compte administre l\'application : à traiter à la main.', 'This account administers the application: handle it manually.'));
 		$iControl = (int) ($e['useraccountcontrol'][0] ?? 512);
 		switch ($a['kind']) {
 			case 'directory_unlock':

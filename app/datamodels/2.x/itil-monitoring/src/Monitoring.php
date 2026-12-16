@@ -30,7 +30,7 @@ class Monitoring
 		$sId = (string) ($a['id'] ?? '');
 		$aOld = self::Store()->All()[$sId] ?? null;
 		$b = ['id' => $sId, 'label' => mb_substr(trim((string) ($a['label'] ?? '')), 0, 100), 'tool' => in_array($a['tool'] ?? '', ['zabbix', 'centreon', 'prometheus', 'other'], true) ? $a['tool'] : 'other', 'enabled' => (bool) ($a['enabled'] ?? true), 'threshold' => isset(self::LEVELS[$a['threshold'] ?? '']) ? $a['threshold'] : 'major',
-			'wait' => max(0, min(120, (int) ($a['wait'] ?? 2))), 'reopen' => max(0, min(1440, (int) ($a['reopen'] ?? 60))), 'resolve' => (bool) ($a['resolve'] ?? true), 'unplaced' => (bool) ($a['unplaced'] ?? true), 'org_id' => (int) ($a['org_id'] ?? 0), 'team_id' => (int) ($a['team_id'] ?? 0)];
+			'wait' => max(0, min(120, (int) ($a['wait'] ?? 2))), 'reopen' => max(0, min(1440, (int) ($a['reopen'] ?? 60))), 'resolve' => (bool) ($a['resolve'] ?? true), 'unplaced' => (bool) ($a['unplaced'] ?? true), 'any_org' => (bool) ($a['any_org'] ?? false), 'org_id' => (int) ($a['org_id'] ?? 0), 'team_id' => (int) ($a['team_id'] ?? 0)];
 		$b['label'] !== '' || throw new UserError(Ui::T('Donnez un nom à cette source.', 'Name this source.'));
 		MetaModel::GetObject('Organization', $b['org_id'], false, true) !== null || throw new UserError(Ui::T('Choisissez une organisation.', 'Choose an organization.'));
 		$sToken = null;
@@ -39,7 +39,16 @@ class Monitoring
 			$b['token_hash'] = hash('sha256', $sToken);
 		}
 
-		return ['id' => self::Store()->Save($b), 'token' => $sToken];
+		$sSaved = self::Store()->Save($b);
+		if ($aOld !== null && $aOld['threshold'] !== $b['threshold'] || ($aOld['unplaced'] ?? true) !== $b['unplaced']) {
+			// Le tri a changé de règle : les alertes écartées sont à revoir
+			foreach (Db::Set("SELECT MonitoringAlert WHERE source_id = :s AND state = 'open' AND ticket_id = 0", ['s' => $sSaved])->ToArray() as $o) {
+				$o->Set('handling', 'waiting');
+				$o->DBWrite();
+			}
+		}
+
+		return ['id' => $sSaved, 'token' => $sToken];
 	}
 
 	public static function Authenticate(string $sToken): ?array
@@ -100,9 +109,11 @@ class Monitoring
 		}
 		if ($oAlert === null) {
 			$oAlert = MetaModel::NewObject('MonitoringAlert', ['source_id' => $aSource['id'], 'source_name' => $aSource['label'], 'alert_key' => $a['key'], 'first_seen' => $sNow, 'occurrences' => 0]);
-			$oCi = self::FindCi($a);
+			$oCi = self::FindCi($a, ($aSource['any_org'] ?? false) ? null : self::Family((int) $aSource['org_id']));
 			$oCi !== null && $oAlert->Set('ci_id', $oCi->GetKey());
 		}
+		// Sa gravité a changé : le tri est à refaire
+		$a['severity'] !== $oAlert->Get('severity') && (int) $oAlert->Get('ticket_id') === 0 && $oAlert->Set('handling', 'waiting');
 		$bWorse = self::LEVELS[$a['severity']] > (self::LEVELS[$oAlert->Get('severity')] ?? 0) && (int) $oAlert->Get('ticket_id') > 0;
 		foreach (['title', 'host', 'ip', 'severity', 'message', 'link'] as $sKey) {
 			$oAlert->Set($sKey, $a[$sKey]);
@@ -119,7 +130,11 @@ class Monitoring
 	public static function Decide(array $aSource): int
 	{
 		$i = 0;
-		foreach (Db::Set("SELECT MonitoringAlert WHERE source_id = :s AND state = 'open' AND ticket_id = 0 AND first_seen <= :d", ['s' => $aSource['id'], 'd' => date('Y-m-d H:i:s', time() - $aSource['wait'] * 60)], ['id' => true], 500)->ToArray() as $oAlert) {
+		$a = ['s' => $aSource['id'], 'd' => date('Y-m-d H:i:s', time() - $aSource['wait'] * 60)];
+		// Les alertes jamais triées d'abord : des centaines d'avertissements déjà écartés ne doivent pas en cacher une critique
+		$aAlerts = Db::Set("SELECT MonitoringAlert WHERE source_id = :s AND state = 'open' AND ticket_id = 0 AND handling = 'waiting' AND first_seen <= :d", $a, ['id' => true], 500)->ToArray();
+		$aAlerts = array_merge($aAlerts, Db::Set("SELECT MonitoringAlert WHERE source_id = :s AND state = 'open' AND ticket_id = 0 AND handling = 'maintenance'", ['s' => $a['s']], ['id' => true], 1000)->ToArray());
+		foreach ($aAlerts as $oAlert) {
 			$oCi = (int) $oAlert->Get('ci_id') > 0 ? MetaModel::GetObject('FunctionalCI', $oAlert->Get('ci_id'), false, true) : null;
 			$sHandling = match (true) {
 				self::LEVELS[$oAlert->Get('severity')] < self::LEVELS[$aSource['threshold']] => 'minor',
@@ -142,21 +157,39 @@ class Monitoring
 	/** Incident déjà ouvert que cette alerte rejoint : même équipement, ou panne générale */
 	private static function Group(array $aSource, DBObject $oAlert, ?DBObject $oCi): ?DBObject
 	{
-		$oOther = $oCi === null ? null : Db::One("SELECT MonitoringAlert WHERE ci_id = :c AND ticket_id > 0 AND state = 'open' AND id != :i", ['c' => $oCi->GetKey(), 'i' => $oAlert->GetKey()]);
-		if ($oOther === null) {
-			$aRecent = ['s' => $aSource['id'], 'd' => date('Y-m-d H:i:s', time() - 600)];
-			if (Ui::Count("SELECT MonitoringAlert WHERE source_id = :s AND ticket_id > 0 AND state = 'open' AND first_seen > :d", $aRecent) >= self::STORM) {
-				$oOther = Db::Set("SELECT MonitoringAlert WHERE source_id = :s AND ticket_id > 0 AND state = 'open' AND first_seen > :d", $aRecent, ['id' => false], 1)->Fetch();
+		$oTicket = null;
+		foreach ($oCi === null ? [] : Db::Set("SELECT MonitoringAlert WHERE ci_id = :c AND ticket_id > 0 AND state = 'open' AND id != :i", ['c' => $oCi->GetKey(), 'i' => $oAlert->GetKey()], ['id' => false], 50)->ToArray() as $oOther) {
+			if (($oTicket = self::Active($oOther)) !== null) {
+				break;
 			}
 		}
-		$oTicket = $oOther === null ? null : self::Ticket($oOther);
-		if ($oTicket === null || in_array($oTicket->Get('status'), ['resolved', 'closed'], true)) {
+		if ($oTicket === null) {
+			// Les alertes ne sont triées qu'après le temps d'observation : il s'ajoute à la fenêtre
+			$aRecent = ['s' => $aSource['id'], 'd' => date('Y-m-d H:i:s', time() - 600 - $aSource['wait'] * 60)];
+			if (Ui::Count("SELECT MonitoringAlert WHERE source_id = :s AND ticket_id > 0 AND state = 'open' AND first_seen > :d", $aRecent) >= self::STORM) {
+				$oTicket = self::Active(Db::Set("SELECT MonitoringAlert WHERE source_id = :s AND ticket_id > 0 AND state = 'open' AND first_seen > :d", $aRecent, ['id' => false], 1)->Fetch());
+			}
+		}
+		if ($oTicket === null) {
 			return null;
 		}
 		self::Log($oTicket, Ui::T('Autre alerte liée : ', 'Other related alert: ').$oAlert->Get('title').($oAlert->Get('host') !== '' ? ' ('.$oAlert->Get('host').')' : ''));
 		self::Link($oTicket, $oCi);
 
 		return $oTicket;
+	}
+
+	private static function Active(?DBObject $oAlert): ?DBObject
+	{
+		$oTicket = $oAlert === null ? null : self::Ticket($oAlert);
+
+		return $oTicket === null || in_array($oTicket->Get('status'), ['resolved', 'closed'], true) ? null : $oTicket;
+	}
+
+	/** L'organisation de la source et ses filiales : un jeton volé ne doit pas ouvrir d'incidents chez un autre client */
+	private static function Family(int $iOrg): array
+	{
+		return array_map('intval', Db::Set('SELECT Organization AS o JOIN Organization AS root ON o.parent_id BELOW root.id WHERE root.id = :o', ['o' => $iOrg])->GetColumnAsArray('id', false));
 	}
 
 	private static function Open(array $aSource, DBObject $oAlert, ?DBObject $oCi): DBObject
@@ -235,9 +268,11 @@ class Monitoring
 	}
 
 	/** L'adresse d'abord, puis le nom, sans choisir au hasard entre deux homonymes */
-	private static function FindCi(array $a): ?DBObject
+	private static function FindCi(array $a, ?array $aOrgs): ?DBObject
 	{
-		$fnOnly = static function (array $aFound): ?DBObject {
+		$fnOnly = static function (array $aFound) use ($aOrgs): ?DBObject {
+			$aFound = array_filter($aFound, static fn ($o) => $aOrgs === null || in_array((int) $o->Get('org_id'), $aOrgs, true));
+
 			return count($aFound) === 1 ? reset($aFound) : null;
 		};
 		if ($a['ip'] !== '') {

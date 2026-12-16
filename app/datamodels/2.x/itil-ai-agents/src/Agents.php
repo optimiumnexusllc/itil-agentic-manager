@@ -70,11 +70,11 @@ abstract class Agent
 	}
 
 	/** Tickets arrivés depuis la mise en service et pas encore vus par cet agent */
-	protected function FreshTickets(string $sCondition, int $iMax): array
+	protected function FreshTickets(string $sCondition, int $iMax, ?array $aClasses = null): array
 	{
 		$aOut = [];
 		$aParams = ['since' => (string) Llm::Setting('since', date('Y-m-d H:i:s')), 'recent' => date('Y-m-d H:i:s', time() - self::RECENT_DAYS * 86400)];
-		foreach (self::TicketClasses() as $sClass) {
+		foreach ($aClasses ?? self::TicketClasses() as $sClass) {
 			$oSearch = DBObjectSearch::FromOQL("SELECT $sClass WHERE start_date >= :since AND last_update >= :recent AND $sCondition");
 			for ($iStart = 0; count($aOut) < $iMax; $iStart += self::BATCH) {
 				$oSet = new DBObjectSet($oSearch, ['start_date' => true], $aParams, null, self::BATCH, $iStart);
@@ -680,7 +680,7 @@ class ProblemAgent extends Agent
 
 	public function Candidates(int $iMax): array
 	{
-		return MetaModel::IsValidClass('Problem') && MetaModel::IsValidClass('Incident') ? array_values(array_filter($this->FreshTickets('parent_problem_id = 0', $iMax), static fn ($o) => get_class($o) === 'Incident')) : [];
+		return MetaModel::IsValidClass('Problem') && MetaModel::IsValidClass('Incident') ? $this->FreshTickets('parent_problem_id = 0', $iMax, ['Incident']) : [];
 	}
 
 	public function Think(DBObject $oTicket): ?array

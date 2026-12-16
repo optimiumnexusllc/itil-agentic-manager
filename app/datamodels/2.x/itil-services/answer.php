@@ -36,7 +36,7 @@ $aLabels = [1 => Ui::T('Très mal', 'Very badly'), 2 => Ui::T('Mal', 'Badly'), 3
 <link rel="stylesheet" href="<?= Ui::E(Ui::ModuleUrl('itil-suite-base', 'assets/suite.css')) ?>"></head>
 <body class="req-standalone"><main class="its-page sat-page">
 <?php if ($sError !== '') { ?><h1><?= Ui::E($sError) ?></h1>
-<?php } elseif ($bDone) { ?><h1><?= Ui::T('Merci, c\'est noté.', 'Thank you, noted.') ?></h1><p><?= $iScore <= Satisfaction::Settings()['alert'] ? Ui::T('La personne qui a suivi votre demande est prévenue.', 'The person who handled your request has been told.') : Ui::T('Vous pouvez fermer cette page.', 'You can close this page.') ?></p>
+<?php } elseif ($bDone) { ?><h1><?= Ui::T('Merci, c\'est noté.', 'Thank you, noted.') ?></h1><p><?= $iScore <= Satisfaction::Settings()['alert'] ? Ui::T('Votre note est jointe à la demande, pour que l\'équipe la voie.', 'Your score is attached to the request, so the team sees it.') : Ui::T('Vous pouvez fermer cette page.', 'You can close this page.') ?></p>
 <?php } else { ?><h1><?= Ui::T('Comment cela s\'est-il passé ?', 'How did it go?') ?></h1><p><?= Ui::E($oTicket?->Get('ref').' '.$oTicket?->Get('title')) ?></p>
 <form method="post" action="<?= Ui::E(Ui::PageUrl('itil-services', 'answer.php')."&a=$iAnswer&k=$sKey") ?>">
 <fieldset class="sat-scores"><legend class="its-sr"><?= Ui::T('Note', 'Score') ?></legend><?php foreach ($aLabels as $i => $sLabel) { ?><label><input type="radio" name="s" value="<?= $i ?>" required<?= $i === $iScore ? ' checked' : '' ?>><span><strong><?= $i ?></strong><?= Ui::E($sLabel) ?></span></label><?php } ?></fieldset>

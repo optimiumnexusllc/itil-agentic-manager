@@ -50,12 +50,28 @@ class Journeys
 				$sLabel = mb_substr(trim((string) ($t['label'] ?? '')), 0, 200);
 				if ($sLabel !== '') {
 					$sAction = (string) ($t['action'] ?? '');
-					$b[$sKind][] = ['label' => $sLabel, 'days' => max(-60, min(60, (int) ($t['days'] ?? 0))), 'need' => mb_substr(trim((string) ($t['need'] ?? '')), 0, 80), 'team_id' => (int) ($t['team_id'] ?? 0), 'action' => isset($aActions[$sAction]) && str_starts_with($aActions[$sAction]['kind'], 'directory_') ? $sAction : ''];
+					$b[$sKind][] = ['label' => $sLabel, 'days' => max(-60, min(60, (int) ($t['days'] ?? 0))), 'need' => mb_substr(trim((string) ($t['need'] ?? '')), 0, 80), 'team_id' => (int) ($t['team_id'] ?? 0), 'action' => isset($aActions[$sAction]) && self::Fits($aActions[$sAction]) ? $sAction : ''];
 				}
 			}
 			$b[$sKind] !== [] || throw new UserError(Ui::T('Gardez au moins une étape par parcours.', 'Keep at least one step per journey.'));
 		}
 		Config::Save([self::MODULE => $b]);
+	}
+
+	/** Un mot de passe réinitialisé par un parcours n'aurait personne pour le lire */
+	public static function Fits(array $aAction): bool
+	{
+		return in_array($aAction['kind'], ['directory_unlock', 'directory_disable', 'directory_enable'], true);
+	}
+
+	/** Organisations où la personne connectée peut lancer un parcours ; null sans limite. Au portail : la sienne et ses filiales */
+	public static function Orgs(): ?array
+	{
+		if (!UserRights::IsPortalUser()) {
+			return Db::AllowedOrgs();
+		}
+
+		return array_map('intval', Db::Set('SELECT Organization AS o JOIN Organization AS root ON o.parent_id BELOW root.id WHERE root.id = :o', ['o' => (int) UserRights::GetContactObject()?->Get('org_id')])->GetColumnAsArray('id', false));
 	}
 
 	public static function Start(array $a): DBObject
@@ -65,13 +81,17 @@ class Journeys
 		$s['arrival'] !== [] || throw new UserError(Ui::T('Un administrateur doit d\'abord enregistrer les étapes, onglet Étapes.', 'An administrator must first save the steps, Steps tab.'));
 		$sKind = ($a['kind'] ?? '') === 'departure' ? 'departure' : 'arrival';
 		$sDay = (string) ($a['day'] ?? '');
-		preg_match('/^\d{4}-\d{2}-\d{2}$/', $sDay) && strtotime($sDay) !== false && $sDay >= date('Y-m-d', time() - 30 * 86400) || throw new UserError(Ui::T('Indiquez la date.', 'Give the date.'));
+		preg_match('/^\d{4}-\d{2}-\d{2}$/', $sDay) && strtotime($sDay) !== false && $sDay >= date('Y-m-d') || throw new UserError(Ui::T('Indiquez une date, aujourd\'hui ou plus tard.', 'Give a date, today or later.'));
+		$aOrgs = self::Orgs();
 		\CMDBObject::SetTrackInfo(UserRights::GetUserFriendlyName());
 		$aNeeds = array_values(array_intersect(array_unique(array_filter(array_column($s['arrival'], 'need'))), array_map('strval', (array) ($a['needs'] ?? []))));
 		if ($sKind === 'arrival') {
+			$aOrgs === null || in_array((int) ($a['org_id'] ?? 0), $aOrgs, true) && (int) $a['org_id'] > 0 || throw new UserError(Ui::T('Choisissez l\'organisation.', 'Choose the organization.'));
 			$oPerson = self::NewPerson($a);
 		} else {
 			$oPerson = MetaModel::GetObject('Person', (int) ($a['person'] ?? 0), false, true) ?? throw new UserError(Ui::T('Choisissez la personne.', 'Choose the person.'));
+			$aOrgs === null || in_array((int) $oPerson->Get('org_id'), $aOrgs, true) || throw new UserError(Ui::T('Choisissez la personne.', 'Choose the person.'));
+			UserRights::IsAdministrator() || !Db::IsAdmin((int) $oPerson->GetKey()) || throw new UserError(Ui::T('Cette personne administre l\'application : seul un autre administrateur peut lancer son départ.', 'This person administers the application: only another administrator can start their departure.'));
 			Db::One("SELECT Journey WHERE person_id = :p AND kind = 'departure' AND state = 'open'", ['p' => $oPerson->GetKey()]) === null || throw new UserError(Ui::T('Un départ est déjà en préparation pour cette personne.', 'A departure is already in progress for this person.'));
 		}
 		$sDate = date(Ui::T('d/m/Y', 'Y-m-d'), strtotime($sDay));
@@ -100,7 +120,7 @@ class Journeys
 				}
 			}
 		}
-		$o = self::Create('Journey', ['person_id' => $oPerson->GetKey(), 'kind' => $sKind, 'day' => $sDay, 'ticket_id' => $oTicket->GetKey(), 'needs' => implode("\n", $aNeeds), 'automations' => json_encode($aAutomations), 'requested_by' => UserRights::GetUserFriendlyName()]);
+		$o = self::Create('Journey', ['person_id' => $oPerson->GetKey(), 'kind' => $sKind, 'day' => $sDay, 'ticket_id' => $oTicket->GetKey(), 'needs' => implode("\n", $aNeeds), 'automations' => json_encode($aAutomations), 'requested_by' => UserRights::GetUserFriendlyName(), 'requester_user' => (int) UserRights::GetUserId()]);
 
 		return $o;
 	}
@@ -140,7 +160,11 @@ class Journeys
 		$aOut = [];
 		$bPortal = UserRights::IsPortalUser();
 		$aTeams = Db::Options('SELECT Team'); // noms lus directement : le portail ne voit pas toutes les équipes
+		$aOrgs = self::Orgs();
 		foreach (Db::Set('SELECT Journey', [], ['day' => false], 300)->ToArray() as $o) {
+			if ($aOrgs !== null && !in_array((int) MetaModel::GetObject('Person', $o->Get('person_id'), false, true)?->Get('org_id'), $aOrgs, true)) {
+				continue;
+			}
 			$aTasks = [];
 			foreach (Db::Set('SELECT WorkOrder WHERE ticket_id = :t', ['t' => $o->Get('ticket_id')], ['end_date' => true])->ToArray() as $t) {
 				$aTasks[] = ['label' => explode(' : ', $t->Get('name'))[0], 'team' => $aTeams[$t->Get('team_id')] ?? '', 'due' => substr((string) $t->Get('end_date'), 0, 10), 'done' => $t->Get('status') === 'closed', 'url' => $bPortal ? null : Ui::ObjectUrl('WorkOrder', $t->GetKey())];
@@ -157,6 +181,8 @@ class Journeys
 		self::MayUse() || throw new UserError(Ui::T('Ce parcours ne vous est pas ouvert.', 'This journey is not open to you.'));
 		$o = MetaModel::GetObject('Journey', $i, false, true);
 		$o !== null && $o->Get('state') === 'open' || throw new UserError(Ui::T('Ce parcours est déjà clos.', 'This journey is already closed.'));
+		$aOrgs = self::Orgs();
+		$aOrgs === null || in_array((int) MetaModel::GetObject('Person', $o->Get('person_id'), false, true)?->Get('org_id'), $aOrgs, true) || throw new UserError(Ui::T('Ce parcours ne vous est pas ouvert.', 'This journey is not open to you.'));
 		foreach (Db::Set("SELECT WorkOrder WHERE ticket_id = :t AND status = 'open'", ['t' => $o->Get('ticket_id')])->ToArray() as $t) {
 			$t->AllowWrite(true);
 			$t->Set('status', 'closed');
@@ -207,7 +233,7 @@ class JourneyProcess implements iBackgroundProcess
 				if ($a !== null && $a['enabled']) {
 					$oPerson = MetaModel::GetObject('Person', $o->Get('person_id'), true, true);
 					try {
-						$oRun = Automation::NewRun($a, [], $oPerson, (int) $o->Get('ticket_id'), $o->Get('requested_by'), 0, $oPerson->GetRawName());
+						$oRun = Automation::NewRun($a, [], $oPerson, (int) $o->Get('ticket_id'), $o->Get('requested_by'), (int) $o->Get('requester_user'), $oPerson->GetRawName());
 						$oRun->Get('state') === 'waiting' && Automation::Notify($oRun, $a);
 					} catch (UserError $e) {
 						\IssueLog::Warning('Parcours : '.$e->getMessage());
