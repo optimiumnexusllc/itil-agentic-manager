@@ -103,7 +103,7 @@ curl -fsSL https://raw.githubusercontent.com/optimiumnexusllc/itil-agentic-manag
 
 Cette commande contrôle le serveur, installe Docker, l'application et le certificat, met en service la découverte du réseau et, à partir de 8 Go de mémoire, l'IA locale. Elle planifie ensuite les sauvegardes et la surveillance, puis vérifie l'ensemble.
 
-Sans nom public, retirer `--letsencrypt` : le certificat sera auto-signé. Pour répondre à quelques questions à la place, télécharger `install.sh` et le lancer sans option.
+Sans nom public, retirer `--letsencrypt` : le certificat sera auto-signé. Sans aucune option (`| sudo bash`), la commande pose quelques questions à la place.
 Le mot de passe du compte `admin` est dans `/opt/itil-agentic-manager/.env` ; changez-le après la première connexion.
 
 | Besoin | Moyen |

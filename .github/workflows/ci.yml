@@ -165,3 +165,17 @@ jobs:
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+  publiee:
+    name: La commande du README, avec l'image publiée
+    needs: publication
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - name: Installation complète, IA locale comprise
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android # place pour les modèles
+          curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/install.sh \
+            | sudo bash -s -- --all --url https://itil.essai.test
+      - run: sudo itilctl check
