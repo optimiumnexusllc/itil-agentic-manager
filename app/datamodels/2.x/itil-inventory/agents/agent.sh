@@ -34,7 +34,7 @@ collect_linux() {
   ip=$(ip -4 route get 192.0.2.1 2> /dev/null | sed -n 's/.* src \([0-9.]*\).*/\1/p' | head -n 1)
   nics=$(for p in /sys/class/net/*; do
     i=${p##*/}
-    case "$i" in lo|ifb*|veth*|docker*|br-*|virbr*|tap*|fwbr*|fwpr*|fwln*|cali*|flannel*) continue ;; esac
+    case "$i" in (lo|ifb*|veth*|docker*|br-*|virbr*|tap*|fwbr*|fwpr*|fwln*|cali*|flannel*) continue ;; esac
     a=$(cat "$p/address" 2> /dev/null)
     [ ${#a} -eq 17 ] || continue
     printf '{"name":%s,"mac":"%s","ips":[%s]}\n' "$(js "$i")" "$a" "$(ip -4 -o addr show dev "$i" 2> /dev/null | awk '{ printf "%s\"%s\"", (n++ ? "," : ""), $4 }')"
@@ -65,14 +65,14 @@ collect_macos() {
   cpu=$(sysctl -n machdep.cpu.brand_string 2> /dev/null); count=$(sysctl -n hw.ncpu); ram=$(($(sysctl -n hw.memsize) / 1048576))
   i=$(route -n get default 2> /dev/null | sed -n 's/.*interface: //p'); ip=$(ipconfig getifaddr "${i:-en0}" 2> /dev/null)
   nics=$(for i in $(ifconfig -l); do
-    case "$i" in en*) ;; *) continue ;; esac
+    case "$i" in (en*) ;; (*) continue ;; esac
     a=$(ifconfig "$i" | sed -n 's/.*ether \([0-9a-f:]*\).*/\1/p')
     [ -n "$a" ] && printf '{"name":"%s","mac":"%s","ips":[%s]}\n' "$i" "$a" "$(ifconfig "$i" | awk '/inet / { printf "%s\"%s\"", (n++ ? "," : ""), $2 }')"
   done | paste -sd, -)
   user=$(stat -f %Su /dev/console 2> /dev/null); name=$(scutil --get LocalHostName 2> /dev/null || hostname)
   os_name=macOS; os_version=$(sw_vers -productVersion); os_id=macos
   serial=$(h 'Serial Number (system)'); vendor=Apple; model=$(h 'Model Name')
-  case "$model" in *Book*) chassis=9 ;; *) chassis=3 ;; esac
+  case "$model" in (*Book*) chassis=9 ;; (*) chassis=3 ;; esac
   soft=$(for a in /Applications/*.app /Applications/*/*.app; do
     [ -f "$a/Contents/Info.plist" ] || continue
     v=$(defaults read "$a/Contents/Info" CFBundleShortVersionString 2> /dev/null) || v=
@@ -82,7 +82,7 @@ collect_macos() {
 }
 
 report() {
-  case "$(uname -s)" in Linux) collect_linux ;; Darwin) collect_macos ;; *) die "système non pris en charge : $(uname -s)" ;; esac
+  case "$(uname -s)" in (Linux) collect_linux ;; (Darwin) collect_macos ;; (*) die "système non pris en charge : $(uname -s)" ;; esac
   printf '{"action":"report","agent":"%s","platform":"%s","machine_id":%s,"ip":%s,"user":%s,"os":{"id":%s,"name":%s,"version":%s},' "$VERSION" "$platform" "$(js "${machine:-}")" "$(js "${ip:-}")" "$(js "${user:-}")" "$(js "$os_id")" "$(js "$os_name")" "$(js "$os_version")"
   printf '"hardware":{"name":%s,"serial":%s,"vendor":%s,"model":%s,"chassis":%s,"virt":%s,"cpu":%s,"cpu_count":%s,"ram_mb":%s,"interfaces":[%s]},' "$(js "$name")" "$(js "${serial:-}")" "$(js "${vendor:-}")" "$(js "${model:-}")" "$(num "${chassis:-0}")" "$(js "$virt")" "$(js "${cpu:-}")" "$(num "$count")" "$(num "$ram")" "$nics"
   printf '"software":[%s]}\n' "$soft"
@@ -108,16 +108,16 @@ load() { [ -r "$CONF" ] || die "configuration absente, lancez « install »"; . 
 run() {
   load; f=$(mktemp) && chmod 600 "$f"; report > "$f"
   out=$(post "$f"); rm -f "$f"
-  case "$out" in *'"ok":true'* | *'"ok": true'*) echo "itil-agent : relevé envoyé" ;; *) die "envoi refusé : $(printf '%s' "$out" | cut -c1-300)" ;; esac
+  case "$out" in (*'"ok":true'* | *'"ok": true'*) echo "itil-agent : relevé envoyé" ;; (*) die "envoi refusé : $(printf '%s' "$out" | cut -c1-300)" ;; esac
 }
 
 install_agent() {
   [ "$(id -u)" = 0 ] || die "à lancer en root"
   URL=${1:-}; TOKEN=${2:-}; CA=${3:-}
-  case "$URL" in https://*|http://127.*|http://localhost*) ;; http://*) echo "itil-agent : attention, adresse sans chiffrement" >&2 ;; *) die "adresse attendue : https://…" ;; esac
+  case "$URL" in (https://*|http://127.*|http://localhost*) ;; (http://*) echo "itil-agent : attention, adresse sans chiffrement" >&2 ;; (*) die "adresse attendue : https://…" ;; esac
   printf '%s' "$TOKEN" | grep -Eq '^[0-9a-f]{48}$' || die "clé d'installation invalide"
-  case "$URL$CA" in *\'*) die "apostrophe interdite" ;; esac
-  case "$(uname -s)" in Linux) collect_linux ;; Darwin) collect_macos ;; *) die "système non pris en charge" ;; esac
+  case "$URL$CA" in (*\'*) die "apostrophe interdite" ;; esac
+  case "$(uname -s)" in (Linux) collect_linux ;; (Darwin) collect_macos ;; (*) die "système non pris en charge" ;; esac
   f=$(mktemp); printf '{"action":"enroll","machine_id":%s,"name":%s,"platform":"%s"}' "$(js "$machine")" "$(js "$name")" "$platform" > "$f"
   out=$(post "$f"); rm -f "$f"
   key=$(printf '%s' "$out" | sed -n 's/.*"token" *: *"\([0-9a-f]\{48\}\)".*/\1/p')

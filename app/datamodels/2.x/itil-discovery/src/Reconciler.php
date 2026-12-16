@@ -353,6 +353,10 @@ class Reconciler
 		$sName = mb_substr(trim($sName), 0, 200);
 		$sWhere = implode('', array_map(static fn ($k) => " AND $k = :$k", array_keys($aKeys)));
 		$o = self::One("SELECT $sClass WHERE name = :n$sWhere", ['n' => $sName] + $aKeys);
+		if ($o === null && $sClass === 'Model' && self::One('SELECT Model WHERE name = :n AND brand_id = :b', ['n' => $sName, 'b' => $aKeys['brand_id']]) !== null) {
+			// iTop n'admet qu'un modèle de ce nom par marque : « Virtual Machine » existe comme poste et comme serveur
+			return self::Typology($sClass, mb_substr($sName, 0, 150).' ('.MetaModel::GetName($aKeys['type']).')', $aKeys);
+		}
 
 		return (int) ($o !== null ? $o->GetKey() : MetaModel::NewObject($sClass, ['name' => $sName] + $aKeys)->DBInsert());
 	}
