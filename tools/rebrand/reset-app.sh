@@ -9,6 +9,7 @@ unzip -q "$1" -d "$tmp"
 [[ -f "$tmp/web/approot.inc.php" ]] || { echo "Archive non reconnue : web/approot.inc.php absent" >&2; exit 1; }
 find "$tmp/web" -type f -exec chmod 644 {} +
 find "$tmp/web" -name '*.sh' -exec chmod 755 {} +
+find "$root/suite" -name __pycache__ -prune -exec rm -rf {} + # restes d'un essai local : ils fausseraient le manifeste
 php "$root/tools/rebrand/rebrand.php" "$tmp/web"
 # app/ n'est remplacé qu'une fois le rebranding réussi
 rm -rf "$root/app"
