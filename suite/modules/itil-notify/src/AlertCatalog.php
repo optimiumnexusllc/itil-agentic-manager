@@ -18,6 +18,7 @@ class AlertCatalog
 			'leave' => ['trigger' => 'TriggerOnStateLeave', 'label' => Ui::T('quitte un état', 'leaves a state')],
 			'update' => ['trigger' => 'TriggerOnObjectUpdate', 'label' => Ui::T('est modifié', 'is changed')],
 			'portal' => ['trigger' => 'TriggerOnPortalUpdate', 'label' => Ui::T('reçoit un message du demandeur', 'gets a message from the caller')],
+			'answer' => ['trigger' => 'TriggerOnAgentReply', 'label' => Ui::T('reçoit une réponse du support', 'gets an answer from support')],
 			'threshold' => ['trigger' => 'TriggerOnThresholdReached', 'label' => Ui::T('atteint un seuil de délai (SLA)', 'reaches a deadline threshold (SLA)')],
 			'delay' => ['trigger' => 'TriggerOnDelay', 'label' => Ui::T('ne bouge plus depuis un moment', 'has not moved for a while')],
 			'delete' => ['trigger' => 'TriggerOnObjectDelete', 'label' => Ui::T('est supprimé', 'is deleted')],
@@ -91,6 +92,8 @@ class AlertCatalog
 		$fnHas('caller_id') && MetaModel::IsValidAttCode('Person', 'manager_id') && $a['caller_manager'] = [Ui::T('Responsable du demandeur', 'Caller\'s manager'), 'SELECT Person AS m JOIN Person AS p ON p.manager_id = m.id WHERE p.id = :this->caller_id'];
 		if (MetaModel::IsSameFamilyBranch($sClass, 'Ticket')) {
 			$a['linked'] = [Ui::T('Contacts liés au ticket', 'Contacts linked to the ticket'), 'SELECT Contact AS c JOIN lnkContactToTicket AS l ON l.contact_id = c.id WHERE l.ticket_id = :this->id'];
+			// Sans les contacts calculés par l'analyse d'impact : ils ne suivent pas la conversation
+			$a['copies'] = [Ui::T('Personnes en copie', 'People in copy'), "SELECT Contact AS c JOIN lnkContactToTicket AS l ON l.contact_id = c.id WHERE l.ticket_id = :this->id AND l.role_code = 'manual'"];
 		}
 		if (MetaModel::IsSameFamilyBranch($sClass, 'FunctionalCI')) {
 			$a['linked'] = [Ui::T('Contacts liés à l\'équipement', 'Contacts linked to the equipment'), 'SELECT Contact AS c JOIN lnkContactToFunctionalCI AS l ON l.contact_id = c.id WHERE l.functionalci_id = :this->id'];
@@ -144,6 +147,8 @@ class AlertCatalog
 				'subject' => Ui::T('Délai dépassé : $this->ref$', 'Deadline missed: $this->ref$'), 'body' => '$this->title$']);
 			$a[] = $fnTicket("$s-reply", "Réponse du demandeur ($sKind)", "Caller's reply ($sKind)", ['class' => $sClass, 'event' => 'portal', 'essential' => true, 'recipients' => ['agent'], 'channels' => ['email', 'app'], 'link' => 'console',
 				'subject' => Ui::T('$this->caller_id_friendlyname$ a répondu sur $this->ref$', '$this->caller_id_friendlyname$ replied on $this->ref$'), 'body' => '$this->head(public_log)$']);
+			$a[] = $fnTicket("$s-answer", "Réponse de l'agent au demandeur ($sKind)", "Agent's answer to the caller ($sKind)", ['class' => $sClass, 'event' => 'answer', 'essential' => true, 'recipients' => ['caller', 'copies'],
+				'subject' => Ui::T('$this->ref$ : $this->title$', '$this->ref$: $this->title$'), 'body' => '$this->head(public_log)$']);
 			$a[] = $fnTicket("$s-stale", "Ticket oublié depuis deux jours ($sKind)", "Forgotten for two days ($sKind)", ['class' => $sClass, 'event' => 'delay', 'date' => 'last_update', 'delay' => 2, 'delay_unit' => 1440, 'repeat' => 1440, 'times' => 5, 'hours' => '1-5 08:00-18:00', 'recipients' => ['agent', 'team'], 'link' => 'console',
 				'conditions' => [['field' => 'status', 'op' => 'notin', 'value' => ['resolved', 'closed', 'rejected', 'pending']]],
 				'subject' => Ui::T('Sans nouvelles depuis deux jours : $this->ref$', 'No news for two days: $this->ref$'), 'body' => Ui::T("\$this->title\$\n\nDemandeur : \$this->caller_id_friendlyname\$", "\$this->title\$\n\nCaller: \$this->caller_id_friendlyname\$")]);

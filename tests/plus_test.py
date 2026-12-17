@@ -95,7 +95,7 @@ def inbox(s, ids, d):
     php("stimulus", "UserRequest", tid, "ev_autoresolve"); check(php("get", "UserRequest", tid, "status")["status"] == "resolved", "ticket résolu"); mail("ana@suite.test", f"Re: {ref}", "Non, ça recommence"); collect(); check(php("get", "UserRequest", tid, "status")["status"] == "assigned", "réponse du demandeur : ticket rouvert")
     for who, subject, head, want in (("x@ailleurs.test", "Promo", {}, "refused"), ("ana@suite.test", "Absence", {"Auto_Submitted": "auto-replied"}, "ignored"), ("ana@suite.test", "Virement", {"Authentication_Results": "mx.suite.test; dmarc=fail"}, "refused"), ("support@suite.test", "Boucle", {}, "ignored")):
         mail(who, subject, "texte", **head); collect(); j = log()[0]; check(j["outcome"] == want, f"« {subject} » : {j['reason']}", str(j))
-    mail("ana@suite.test", "Re: message", html="<p>Bonjour</p><style>p{}</style><p>Deuxième <b>ligne</b></p><script>alert(1)</script>"); collect(); g = php("get", "UserRequest", log()[0]["ticket_id"], "description")["description"]; check("Deuxième ligne" in g and "alert" not in g, "message HTML lu comme du texte", g)
+    mail("ana@suite.test", "Re: message", html="<p>Bonjour</p><style>p{}</style><p>Deuxième <b>ligne</b></p><script>alert(1)</script>"); collect(); g = php("get", "UserRequest", log()[0]["ticket_id"], "description")["description"]; check("Deuxième <b>ligne</b>" in g and "alert" not in g and "p{}" not in g, "message HTML seul : mise en forme gardée, script retiré", g)
     mail("ana@suite.test", "Doublon", "un", id=first); collect(); check(log()[0]["subject"] != "Doublon", "message déjà traité : rien de plus")
     raw = lambda n, text: ((box / "new" / n).write_bytes(text.encode()), os.chown(box / "new" / n, 65534, 65534)); raw("piege1", "From: ana@suite.test\r\nMessage-ID: <piege1@x>\r\nSubject: Date piegee\r\nDate: Fri, 31 Dec 9999 23:59:59 -1200\r\n\r\nx"); raw("piege2", "From: ana@suite.test\r\nMessage-ID: <piege2@x>\r\nSubject: Jeu piege\r\nContent-Type: text/plain; charset=unicode_escape\r\n\r\n\\ud800 fin")
     raw("piege3", 'Authentication-Results: mx.test; spf=pass smtp.mailfrom="dmarc=pass"@pirate.test; dmarc=fail header.from=suite.test\r\nFrom: ana@suite.test\r\nMessage-ID: <piege3@x>\r\nSubject: Usurpation\r\n\r\nx')
@@ -103,6 +103,76 @@ def inbox(s, ids, d):
     for i in range(14): mail("bavard@suite.test", f"Salve {i}", "encore")
     collect(); collect(); check(php("count", "SELECT UserRequest WHERE title LIKE 'Salve%'") == 12 and "trop" in log()[0]["reason"], "robot emballé : arrêt à douze tickets par heure")
     mail("ana@suite.test", "Par le planificateur", "ok"); check(php("process", "ItilSuite\\Inbox\\InboxProcess") == "Support : 1", "relève automatique"); s.ok(M, "delete", id=b["id"])
+
+
+def exchanges(s, ids, d):
+    """Qui est le demandeur, qui est prévenu, et ce que montre le ticket."""
+    print("Échanges par e-mail"); php("age_inbox"); M, n, box = "itil-inbox", [0], d / "mail"; PASS = {"Authentication-Results": "mx.suite.test; dmarc=pass header.from=x"}
+    big = t.png((200, 30, 60)); big = base64.b64decode(big) + b"\0" * 300; tag = f"{int(time.time())}"
+
+    def mail(sender, subject, text="", html=None, cid=(), files=(), inner=None, to="support@suite.test", **head):
+        n[0] += 1; m = email.message.EmailMessage(); m["From"], m["To"], m["Subject"], m["Date"], m["Message-ID"] = sender, to, subject, email.utils.formatdate(), f"<x{tag}.{n[0]}@suite.test>"
+        for k, v in {**PASS, **head}.items():
+            if v: m[k.replace("_", "-")] = v
+        m.set_content(text or "\n")
+        if html:
+            m.add_alternative(html, subtype="html")
+            for c, data in cid: m.get_payload()[1].add_related(data, "image", "png", cid=f"<{c}>")
+        for name, data in files: m.add_attachment(data, maintype="application", subtype="octet-stream", filename=name)
+        if inner: m.add_attachment(inner)
+        (box / "new" / f"{time.time():.6f}.x{n[0]}.test").write_bytes(m.as_bytes()); os.system(f"chown -R 65534:65534 {box}/new"); return m["Message-ID"]
+
+    new = lambda cls, **v: php("new", cls, json.dumps(v)); who = lambda e: php("find", f"SELECT Person WHERE email = '{e}'"); get = lambda i, *a: php("get", "UserRequest", i, *a)
+    ana, tom = who("ana@suite.test")["id"], who("tom@suite.test")["id"]; php("portaluser", "agent-mail", "Agent-Mail-2026!", tom, "Support Agent")
+    client = new("Organization", name="Client Été", code="CLIETE"); conf = {"label": "Échanges", "enabled": True, "host": HOST, "port": IMAPS, "security": "ssl", "verify": False, "auth": "password", "username": "support@suite.test", "password": "Boite-1-Secret", "class": "UserRequest", "unknown": "domains", "domains": ["suite.test"], "org_id": ids["org"], "dmarc": True}
+    r = s.call(M, "save", mailbox={**conf, "org_rules": ["client.test = Inconnue"]}); check(not r["ok"] and "Inconnue" in r["error"], "règle vers une organisation absente refusée", str(r))
+    st = s.ok(M, "save", mailbox={**conf, "org_rules": ["client.test = CLIETE"]}); b = st["mailboxes"][0]; check(b["org_rules"] == ["client.test = Client Été"], "règle d'organisation relue", str(b["org_rules"])); check(any("itil@suite.test" in x for x in st["advice"]) and any("accusé" in x for x in st["advice"]), "réglages voisins manquants signalés", str(st["advice"]))
+    s.ok("itil-notify", "essentials"); check(not any("accusé" in x for x in s.ok(M, "state")["advice"]), "conseil retiré une fois les alertes en service")
+    collect = lambda: s.ok(M, "collect", id=b["id"]); log = lambda: s.ok(M, "journal")[0]; sent = lambda: len(mails())
+
+    def since(k, addr):
+        time.sleep(1); return [x for x in mails()[k:] if addr in str(x["to"])]
+
+    def one():
+        collect(); return log()
+
+    k = sent(); mail("ana@suite.test", "Souris bloquée", "Elle ne bouge plus"); j = one(); tid = j["ticket_id"]; ref = get(tid, "ref")["ref"]; check(len(since(k, "ana@suite.test")) == 1, "accusé de réception envoyé au demandeur")
+    php("set", "UserRequest", tid, "team_id", php("find", "SELECT Team WHERE name = 'Messagerie'")["id"]); php("set", "UserRequest", tid, "agent_id", tom); php("stimulus", "UserRequest", tid, "ev_assign"); time.sleep(1)
+    k = sent(); mail("ana@suite.test", f"Re: {ref}", "Toujours bloquée"); one(); r = since(k, "tom@suite.test"); check(len(r) == 1 and "Toujours" in r[0]["raw"], "réponse par e-mail : l'agent est prévenu", str(mails()[k:])[:600]); check(since(k, "ana@suite.test") == [], "le demandeur ne reçoit pas sa propre réponse")
+    k = sent(); mail("tom@suite.test", f"Re: {ref}", "Essayez un autre port USB"); one(); r = since(k, "ana@suite.test"); check(len(r) == 1 and "autre port" in r[0]["raw"] and since(k, "tom@suite.test") == [], "réponse de l'agent par e-mail : le demandeur la reçoit, l'agent non", str(mails()[k:])[:600])
+    k = sent(); php("log_as", tid, "agent-mail", "Depuis la console"); check(len(since(k, "ana@suite.test")) == 1, "réponse de l'agent dans la console : le demandeur la reçoit")
+    # Transferts
+    body = "Peux-tu regarder ?\n\n-----Message d'origine-----\nDe : Léa Petit <lea@client.test>\nEnvoyé : lundi 14 décembre 2026 09:12\nÀ : Tom Roy\nObjet : Écran noir\n\nBonjour,\nmon écran reste noir.\n"
+    mail("tom@suite.test", "TR: Écran noir", body); j = one(); g = get(j["ticket_id"], "title", "description", "private_log", "caller_id_friendlyname", "org_name"); check(g["title"] == "Écran noir" and "Petit" in g["caller_id_friendlyname"] and g["org_name"] == "Client Été" and "reste noir" in g["description"] and "Peux-tu" not in g["description"] and "Peux-tu" in g["private_log"], "transfert par un agent : l'auteur d'origine est le demandeur, dans l'organisation de son domaine", str(g))
+    mail("ana@suite.test", "TR: Écran noir", body); j = one(); check("Diaz" in get(j["ticket_id"], "caller_id_friendlyname")["caller_id_friendlyname"], "transfert par un utilisateur : il reste le demandeur")
+    mail("tom@suite.test", "TR: Écran noir", body, **{"Authentication-Results": "mx; dmarc=none"}); j = one(); check("Roy" in get(j["ticket_id"], "caller_id_friendlyname")["caller_id_friendlyname"], "agent à l'adresse non garantie : transfert non suivi")
+    mail("tom@suite.test", "RE: Écran noir", body); j = one(); check("Roy" in get(j["ticket_id"], "caller_id_friendlyname")["caller_id_friendlyname"], "réponse qui cite un message : ce n'est pas un transfert")
+    inner = email.message.EmailMessage(); inner["From"], inner["Subject"] = "Léa Petit <lea@client.test>", "Clavier"; inner.set_content("Touche A cassée"); inner.add_attachment(b"%PDF-1.4 x", maintype="application", subtype="pdf", filename="facture.pdf")
+    mail("tom@suite.test", "Clavier", "À traiter", inner=inner); j = one(); g = get(j["ticket_id"], "description", "caller_id_friendlyname"); check("Petit" in g["caller_id_friendlyname"] and "Touche A" in g["description"] and php("count", f"SELECT Attachment WHERE item_id = {j['ticket_id']}") == 1, "message joint : même traitement, avec sa pièce jointe", str(g))
+    # Copies
+    mail("ana@suite.test", "Salle 3", "Projecteur en panne", to="support@suite.test, Tom Roy <tom@suite.test>, Max Neuf <max@suite.test>, x@ailleurs.test"); j = one(); c = j["ticket_id"]; check(php("count", f"SELECT lnkContactToTicket WHERE ticket_id = {c}") == 2 and who("max@suite.test") and not who("x@ailleurs.test"), "personnes en copie liées au ticket, domaine étranger écarté")
+    mail("max@suite.test", f"Re: {get(c, 'ref')['ref']}", "Moi aussi", to="support@suite.test, Paul Neuf <paul@suite.test>"); j = one(); check(j["ticket_id"] == c and j["outcome"] == "updated" and not who("paul@suite.test"), "une personne en copie répond dans le ticket, sans pouvoir y inviter", str(j))
+    k = sent(); mail("ana@suite.test", "Salle 4", "x", to="support@suite.test, Faux <faux@suite.test>", **{"Authentication-Results": "mx; dmarc=none"}); j = one(); check(j["outcome"] == "created" and not who("faux@suite.test"), "adresse non garantie : ses copies sont ignorées")
+    # Autres adresses
+    php("set", "Person", ana, "other_emails", "ana.diaz@perso.test\na_diaz@perso.test"); mail("ana.diaz@perso.test", "Depuis chez moi", "x"); j = one(); check("Diaz" in get(j["ticket_id"], "caller_id_friendlyname")["caller_id_friendlyname"] and not who("ana.diaz@perso.test"), "autre adresse : même personne, pas de seconde fiche")
+    mail("aXdiaz@perso.test", "Presque", "x"); check(one()["outcome"] == "refused", "adresse approchante refusée")
+    mail("adiaz@suite.test", "Alias inconnu", "x"); j = one(); old = who("adiaz@suite.test")["id"]; p = s.ok(M, "persons", q="Diaz"); check(ana in [x["id"] for x in p], "recherche d'une personne", str(p)); check(s.ok(M, "link", id=j["id"], person=ana) == 1 and "Ana" in get(j["ticket_id"], "caller_id_friendlyname")["caller_id_friendlyname"] and php("get", "Person", old, "status", "email") == {"status": "inactive", "email": ""}, "adresse rattachée : ticket repris, fiche en double fermée")
+    mail("adiaz@suite.test", "Alias connu", "x"); check("Ana" in get(one()["ticket_id"], "caller_id_friendlyname")["caller_id_friendlyname"], "message suivant attribué à la bonne personne"); check(not s.call(M, "link", id=s.ok(M, "journal")[0]["id"], person=0)["ok"], "rattachement sans personne refusé")
+    # Avis à l'expéditeur
+    k = sent(); mail("inconnu@ailleurs.test", "Bonjour", "x"); j = one(); r = since(k, "inconnu@ailleurs.test"); check(j["outcome"] == "refused" and len(r) == 1 and r[0]["auto"] == "auto-replied" and "prévenu" in j["reason"], "refus : l'expéditeur est prévenu, par un message marqué automatique", str(r)[:400] + str(j))
+    k = sent(); mail("inconnu@ailleurs.test", "Encore", "x"); one(); mail("victime@ailleurs.test", "Usurpé", "x", **{"Authentication-Results": "mx; dmarc=none"}); one(); mail("victime@ailleurs.test", "Usurpé", "x", **{"Authentication-Results": "mx; dmarc=fail"}); one(); check(since(k, "ailleurs.test") == [], "un seul avis par jour, aucun à une adresse non garantie")
+    k = sent(); mail("ana@suite.test", "Outil", "voici", files=[("outil.exe", b"MZ")]); one(); r = since(k, "ana@suite.test"); check(any("outil.exe" in x["raw"] for x in r), "fichier écarté : l'expéditeur le sait", str(r)[:300])
+    # Mise en forme
+    html = f"""<html><head><style>p{{color:red}}</style></head><body><p onclick="vol()">Voici <b>l'erreur</b> :</p><p><img src="cid:capture" width="90"></p><table><tr><td>Code</td><td>42</td></tr></table><img src="https://espion.test/pixel.gif"><script>vol()</script><a href="javascript:vol()">ici</a> <a href="https://exemple.test/a?b=1&amp;c=2">là</a></body></html>"""
+    mail("ana@suite.test", "Capture", "Voici l'erreur", html, [("capture", big)]); j = one(); i = j["ticket_id"]; g = get(i, "description")["description"]; check("<b>l'erreur</b>" in g.replace("&#039;", "'").replace("strong", "b") and "<td>42</td>" in g and "c=2" in g and not any(x in g for x in ("espion", "vol()", "onclick", "color:red")), "mise en forme gardée ; script, style et image distante retirés", g)
+    m = re.search(r'src="([^"]+inlineimage[^"]+)"', g); check(m and php("count", f"SELECT InlineImage WHERE item_id = {i}") == 1 and php("count", f"SELECT Attachment WHERE item_id = {i}") == 0, "image à sa place dans le texte, pas en pièce jointe", g)
+    url = html_unescape(m[1]); url = URL + "/pages/" + url.split("/pages/")[1]; r = s.o.open(url) if hasattr(s, "o") else s.open(url); check(r.read() == big, "image affichée dans le ticket")
+    mail("ana@suite.test", f"Re: {get(i, 'ref')['ref']}", "", '<div>Oui, <i>corrigé</i></div><div class="gmail_quote">Le lun. 14 déc. 2026 à 10:00, Support a écrit :<blockquote>Ancien texte <img src="cid:capture"></blockquote></div>', [("capture", big)]); one(); L = get(i, "public_log")["public_log"]; check("corrig" in L and "Ancien" not in L and php("count", f"SELECT InlineImage WHERE item_id = {i}") == 1 and php("count", f"SELECT Attachment WHERE item_id = {i}") == 0, "réponse mise en forme, citation et image déjà reçue écartées", L)
+    for a in s.ok("itil-notify", "alerts")["alerts"]: s.ok("itil-notify", "delete_alert", id=a["id"])
+    s.ok(M, "delete", id=b["id"])
+
+
+html_unescape = html.unescape
 
 
 def monitoring(s, ids):
@@ -360,7 +430,7 @@ def main():
     try:
         box, p = dovecot(d); procs = [p, subprocess.Popen([sys.executable, HERE / "stubs.py", str(t.LLM), str(t.SMTP)]), subprocess.Popen([sys.executable, HERE / "oidc.py", str(OIDC), f"http://{HOST}:{OIDC}"])]; time.sleep(2)
         s = Session("admin", PWD); check("ibo-navigation-menu" in s.home, "connexion administrateur"); ids = php("ids") or php("setup"); php("plain_mail")
-        for name, run in (("inbox", lambda: inbox(s, ids, box)), ("monitoring", lambda: monitoring(s, ids)), ("sso", lambda: sso(s, ids)), ("inventory", lambda: inventory(s, ids)), ("sources", lambda: os.environ.get("REAL_SOURCES") and sources(s, ids)), ("assets", lambda: assets(s, ids)), ("automation", lambda: automation(s, ids, d)), ("journeys", lambda: journeys(s, ids)), ("services", lambda: services(s, ids)), ("reports", lambda: reports(s, ids)), ("compliance", lambda: compliance(s, ids)), ("ai", lambda: ai(s, ids))):
+        for name, run in (("inbox", lambda: inbox(s, ids, box)), ("exchanges", lambda: exchanges(s, ids, box)), ("monitoring", lambda: monitoring(s, ids)), ("sso", lambda: sso(s, ids)), ("inventory", lambda: inventory(s, ids)), ("sources", lambda: os.environ.get("REAL_SOURCES") and sources(s, ids)), ("assets", lambda: assets(s, ids)), ("automation", lambda: automation(s, ids, d)), ("journeys", lambda: journeys(s, ids)), ("services", lambda: services(s, ids)), ("reports", lambda: reports(s, ids)), ("compliance", lambda: compliance(s, ids)), ("ai", lambda: ai(s, ids))):
             if not only or name in only: run()
         print(f"{t.count} contrôles passés.")
     finally:

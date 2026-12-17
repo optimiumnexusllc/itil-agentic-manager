@@ -9,7 +9,7 @@ SetupWebPage::AddModule(
 		'dependencies' => ['itil-suite-base/1.0.0', 'combodo-webhook-integration/1.4.0'],
 		'mandatory' => false,
 		'visible' => true,
-		'datamodel' => ['src/SmtpProbe.php', 'src/MailStore.php', 'src/AlertCatalog.php', 'src/AlertBuilder.php', 'src/DelayProcess.php'],
+		'datamodel' => ['src/SmtpProbe.php', 'src/MailStore.php', 'src/AlertCatalog.php', 'src/AlertBuilder.php', 'src/DelayProcess.php', 'src/AgentReply.php'],
 		'webservice' => [],
 		'data.struct' => [],
 		'data.sample' => [],

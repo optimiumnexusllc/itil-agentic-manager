@@ -7,6 +7,7 @@ import base64, email, email.policy, email.utils, html, html.parser, imaplib, jso
 
 MAX_FILE, MAX_FILES, MAX_MESSAGE = 20 * 1024 * 1024, 12, 40 * 1024 * 1024
 MAX_BATCH = 45 * 1024 * 1024
+MAX_INLINE, MAX_HTML = 30, 400000
 SCOPES = {"oauth_ms": "https://outlook.office365.com/.default", "oauth_google": "https://mail.google.com/"}
 
 
@@ -14,24 +15,86 @@ class Fail(Exception):
     pass
 
 
-class Text(html.parser.HTMLParser):
-    """Texte d'un message HTML, paragraphes conservés."""
+BLOCKS = {"p", "div", "tr", "li", "h1", "h2", "h3", "h4", "h5", "h6", "blockquote", "table", "ul", "ol", "pre", "td", "th"}
+KEPT = BLOCKS | {"b", "strong", "i", "em", "u", "s", "code", "thead", "tbody", "a"}
+
+
+class Rich(html.parser.HTMLParser):
+    """Message HTML réduit à une liste de balises sûres, et découpé en lignes pour y retrouver citations et transferts.
+
+    Aucun style, aucune image distante : elles diraient à l'expéditeur quand et d'où le ticket est lu.
+    """
     def __init__(self):
-        super().__init__(); self.out, self.skip = [], 0
+        super().__init__(); self.tokens, self.lines, self.skip, self.line = [], [], 0, None
+
+    def newline(self):
+        self.line = None
+
+    def put(self, kind, value, tag=""):
+        if self.line is None:
+            self.line = len(self.lines); self.lines.append([len(self.tokens), ""])
+        self.tokens.append((kind, value, tag))
 
     def handle_starttag(self, tag, attrs):
-        if tag in ("script", "style", "head", "title"): self.skip += 1
-        if tag in ("br", "p", "div", "tr", "li", "h1", "h2", "h3", "blockquote"): self.out.append("\n")
-        # Repères des réponses citées par Outlook et Gmail
         a = dict(attrs)
-        if a.get("id") in ("divRplyFwdMsg", "appendonsend") or "gmail_quote" in (a.get("class") or ""): self.out.append("\n\x00\n")
+        if tag in ("script", "style", "head", "title"): self.skip += 1
+        # Repères des réponses citées par Outlook, Gmail, Apple Mail et Thunderbird
+        if a.get("id") in ("divRplyFwdMsg", "appendonsend") or "gmail_quote" in (a.get("class") or "") or "moz-cite-prefix" in (a.get("class") or "") or (tag == "blockquote" and a.get("type") == "cite"):
+            self.newline(); self.put("mark", "\x00"); self.lines[-1][1] += "\x00"; self.newline()
+        if self.skip: return
+        if tag == "br":
+            self.put("one", "<br>"); self.newline()
+        elif tag == "img":
+            src = (a.get("src") or "").strip()
+            if src.lower().startswith("cid:"):
+                self.put("img", urllib.parse.unquote(src[4:]))
+            elif m := re.match(r"data:image/(png|jpeg|gif|webp);base64,(.+)", src, re.I | re.S):
+                self.put("data", (m[1].lower(), m[2]))
+        elif tag in KEPT:
+            if tag in BLOCKS: self.newline()
+            extra = ""
+            if tag == "a":
+                href = (a.get("href") or "").strip(); extra = f' href="{html.escape(href)}"' if re.match(r"(https?|mailto|tel):", href, re.I) else ""
+            for k in ("colspan", "rowspan"):
+                if tag in ("td", "th") and (a.get(k) or "").isdigit(): extra += f' {k}="{int(a[k])}"'
+            self.put("open", f"<{tag}{extra}>", tag)
 
     def handle_endtag(self, tag):
         if tag in ("script", "style", "head", "title"): self.skip = max(0, self.skip - 1)
-        if tag in ("p", "div", "tr", "table"): self.out.append("\n")
+        elif tag in KEPT and not self.skip:
+            if self.line is None and self.lines: self.tokens.append(("close", f"</{tag}>", tag))  # appartient à la ligne qui finit
+            else: self.put("close", f"</{tag}>", tag)
+            if tag in BLOCKS: self.newline()
 
     def handle_data(self, data):
-        if not self.skip: self.out.append(re.sub(r"\s+", " ", data))
+        data = re.sub(r"\s+", " ", data.replace("\x00", ""))
+        if self.skip or (data in ("", " ") and (self.line is None)): return
+        self.put("text", html.escape(data, quote=False)); self.lines[self.line][1] += data
+
+    def at(self, line):
+        return self.lines[line][0] if line < len(self.lines) else len(self.tokens)
+
+    def text(self, first=0, last=None):
+        return "\n".join(x[1].strip() for x in self.lines[first:last] if x[1].strip("\x00 "))
+
+    def render(self, first=0, last=None, ids=None):
+        """Balises d'un groupe de lignes, refermées proprement. Les images gardées deviennent src="cid:<numéro>"."""
+        out, stack, seen = [], [], []
+        for kind, value, tag in self.tokens[self.at(first):self.at(len(self.lines) if last is None else last)]:
+            if kind == "open": stack.append((tag, len(out))); out.append(value)
+            elif kind == "close":
+                if tag not in [x[0] for x in stack]: continue
+                while True:
+                    name, at = stack.pop()
+                    # Un bloc vide, reste d'une mise en page, n'apporte que du blanc
+                    if not "".join(out[at + 1:]).replace("<br>", "").strip() and name not in ("td", "th"): del out[at:]
+                    else: out.append(f"</{name}>")
+                    if name == tag: break
+            elif kind == "img":
+                if value in (ids or {}): seen.append(ids[value]); out.append(f'<img src="cid:{ids[value]}" alt="">')
+            elif kind in ("text", "one"): out.append(value)
+        while stack: out.append(f"</{stack.pop()[0]}>")
+        return re.sub(r"^(\s|<br>)+|(\s|<br>)+$", "", re.sub(r"(<br>\s*){3,}", "<br><br>", "".join(out))), seen
 
 
 def b64url(b):
@@ -105,19 +168,51 @@ def select(c, box, readonly):
         raise Fail(f"dossier introuvable : {box.get('folder')}")
 
 
+SEPARATOR = re.compile(r"^\W*(original message|message d'origine|message transféré|début du message (transféré|réexpédié)|forwarded message|begin forwarded message|ursprüngliche nachricht|weitergeleitete nachricht)\W*$|^_{10,}$", re.I)
+WROTE = re.compile(r"^(le|on|am|el)\b.{6,200}\b(a écrit|wrote|schrieb|escribió)\s*:?$", re.I)
+FROM = re.compile(r"^\W*(de|from|von|van)\s*\*?\s*:\s*\*?\s*(\S.*)$", re.I)
+SUBJECT = re.compile(r"^\W*(objet|subject|betreff|onderwerp|asunto)\s*\*?\s*:", re.I)
+HEADER = re.compile(r"^\W*(de|from|von|van|date|envoyé( le)?|sent|gesendet|enviado|verzonden|à|a|to|an|para|aan|cc|objet|subject|betreff|asunto|onderwerp|importance|priorité|reply-to|répondre à|pièces? jointes?|attachments?)\s*\*?\s*:", re.I)
+ADDRESS = re.compile(r"[\w.!#$%&'*+/=?^`{|}~-]+@[\w-]+(?:\.[\w-]+)+")
+
+
+def quote_at(lines):
+    """Première ligne de ce que la personne a cité, ou le nombre de lignes si elle n'a rien cité."""
+    for i, line in enumerate(lines):
+        s = line.strip(); two = s + " " + (lines[i + 1].strip() if i + 1 < len(lines) else "")
+        if "\x00" in line or SEPARATOR.match(s) or WROTE.match(s) or (re.match(r"(le|on|am|el)\b", s, re.I) and WROTE.match(two)):
+            return i
+        if FROM.match(s) and ("@" in s or any(SUBJECT.match(x.strip()) for x in lines[i + 1:i + 8])):
+            return i
+    return len(lines)
+
+
+def forward_at(lines):
+    """Message transféré dans le corps : (première ligne de l'en-tête, première ligne du message, auteur, son nom), ou None."""
+    for i, line in enumerate(lines):
+        m = FROM.match(line.strip("\x00 \t>"))
+        if not m or not any(SUBJECT.match(x.strip(" \t>")) for x in lines[i + 1:i + 9]):
+            continue
+        address = ADDRESS.search(m[2]) or next((ADDRESS.search(x) for x in lines[i + 1:i + 2] if not HEADER.match(x.strip(" \t>"))), None)
+        if not address:
+            return None  # Outlook tait parfois l'adresse : on ne devine pas une identité d'après un nom
+        end, last = i, ""
+        while end < len(lines):
+            s = lines[end].strip(" \t>*")
+            if h := HEADER.match(s): last = h[1].lower()
+            elif not s or not (last in ("à", "a", "to", "an", "para", "aan", "cc", "de", "from", "von", "van") and "@" in s): break
+            end += 1
+        while end < len(lines) and not lines[end].strip(" \t>"): end += 1
+        name = re.split(r"[<\[(]", m[2])[0].strip(" \"'*"); start = i
+        while start and (not lines[start - 1].strip("\x00 \t") or SEPARATOR.match(lines[start - 1].strip())): start -= 1
+        return start, end, address[0].lower().strip("."), "" if "@" in name else name[:200]
+    return None
+
+
 def own_text(text):
     """Retire ce que la personne a cité : seule sa réponse est utile dans le ticket."""
-    keep = []
-    for line in text.replace("\r", "").split("\n"):
-        s = line.strip()
-        if "\x00" in line or re.match(r"^(-{2,}\s*(original message|message d'origine|message transféré|forwarded message)|_{10,}$)", s, re.I) \
-                or re.match(r"^(le|on|am|el)\b.{6,200}\b(a écrit|wrote|schrieb|escribió)\s*:?$", s, re.I) or re.match(r"^\*?(de|from|von)\s*:\*?\s.*@", s, re.I):
-            break
-        if not s.startswith(">"):
-            keep.append(line.rstrip())
-    # « Le … a écrit : » coupé sur deux lignes par certaines messageries
-    out = re.sub(r"\n(Le|On) [^\n]{5,200}\n[^\n]{0,120}(a écrit|wrote)\s*:\s*$", "", "\n".join(keep))
-    return re.sub(r"\n{3,}", "\n\n", out).strip()
+    lines = text.replace("\r", "").split("\n")
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(x.rstrip() for x in lines[:quote_at(lines)] if not x.strip().startswith(">"))).strip()
 
 
 def dmarc(header):
@@ -127,7 +222,8 @@ def dmarc(header):
         header = short
     for part in header.split(";")[1:]:
         if m := re.match(r"\s*dmarc\s*=\s*(\w+)", part, re.I):
-            return m[1].lower()
+            # Microsoft, pour un domaine sans politique DMARC dont l'adresse est néanmoins vérifiée
+            return "pass" if m[1].lower() == "bestguesspass" else m[1].lower()
     return "none" if header.strip() else ""
 
 
@@ -138,15 +234,17 @@ def clean(x):
     return {k: clean(v) for k, v in x.items()} if isinstance(x, dict) else [clean(v) for v in x] if isinstance(x, list) else x
 
 
-def parse(raw, uid):
-    m = email.message_from_bytes(raw, policy=email.policy.default)
-    h = lambda k: re.sub(r"\s+", " ", str(m.get(k, "") or "")).strip()
-    name, sender = email.utils.parseaddr(h("From"))
-    plain, rich, files = "", "", []
-    for part in m.walk():
-        if part.is_multipart():
-            continue
+def read(m):
+    """Textes et fichiers d'un message, sans descendre dans un message joint."""
+    plain, rich, files, inner = "", "", [], []
+    def walk(part):
+        nonlocal plain, rich
         kind, filename = part.get_content_type(), part.get_filename()
+        if kind == "message/rfc822":
+            inner.extend(x for x in part.get_payload() if not isinstance(x, str)); return
+        if part.is_multipart():
+            for x in part.iter_parts(): walk(x)
+            return
         if kind in ("text/plain", "text/html") and not filename and part.get_content_disposition() != "attachment":
             try:
                 body = part.get_content()
@@ -154,15 +252,67 @@ def parse(raw, uid):
                 body = (part.get_payload(decode=True) or b"").decode("utf-8", "replace")
             if kind == "text/plain": plain += body
             else: rich += body
-            continue
+            return
         data = part.get_payload(decode=True) or b""
-        # Les petites images incorporées sont des logos de signature
-        if not data or len(data) > MAX_FILE or (part.get("Content-ID") and kind.startswith("image/") and len(data) < 12000):
-            continue
-        if len(files) < MAX_FILES:
-            files.append({"name": filename or "piece-jointe", "data": base64.b64encode(data).decode()})
-    if not plain.strip() and rich:
-        t = Text(); t.feed(rich); plain = "".join(t.out)
+        if data:
+            files.append({"name": filename or "piece-jointe", "data": data, "cid": str(part.get("Content-ID") or "").strip(" <>"), "image": kind in ("image/png", "image/jpeg", "image/gif", "image/webp")})
+    walk(m)
+    return plain, rich, files, inner
+
+
+def body(m):
+    """Ce que le ticket doit montrer : texte, mise en forme, réponse seule, message transféré."""
+    plain, rich, files, inner = read(m); page, ids = None, {}
+    if rich.strip():
+        page = Rich(); page.feed(rich); page.close()
+        for i, (kind, value, tag) in enumerate(page.tokens):
+            if kind == "data":  # image collée dans le texte même du message
+                try:
+                    files.append({"name": f"image.{value[0]}", "data": base64.b64decode(value[1]), "cid": f"data-{i}", "image": True}); page.tokens[i] = ("img", f"data-{i}", "")
+                except ValueError:
+                    pass
+        shown = {v for k, v, _ in page.tokens if k == "img"}
+        # Sous 200 octets : un pixel de suivi, pas une image
+        ids = {f["cid"]: i for i, f in enumerate(files) if f["cid"] in shown and f["image"] and 200 <= len(f["data"]) <= MAX_FILE}
+    keep, lost = [], []
+    for i, f in enumerate(files):
+        if i in ids.values(): pass
+        elif f["cid"] and f["image"] and len(f["data"]) < 12000: continue  # logo de signature que rien ne montre
+        elif len(f["data"]) > MAX_FILE or sum(not x["embedded"] for x in keep) >= MAX_FILES: lost.append(f["name"]); continue
+        if i in ids.values() and sum(x["embedded"] for x in keep) >= MAX_INLINE: ids = {k: v for k, v in ids.items() if v != i}; continue
+        keep.append({"id": i, "name": f["name"], "data": base64.b64encode(f["data"]).decode(), "embedded": i in ids.values()})
+    text = plain if plain.strip() or page is None else page.text()
+    out = {"text": tidy(text), "reply": own_text(text), "html": "", "reply_html": "", "files": keep, "lost": lost, "forwarded": None, "note": ""}
+    lines = [x[1] for x in page.lines] if page else []
+    if page:
+        out["html"] = page.render(ids=ids)[0][:MAX_HTML]; out["reply_html"] = page.render(0, quote_at(lines), ids)[0][:MAX_HTML]
+    if inner:  # « transférer en pièce jointe »
+        first = inner[0]; b = body(first); name, sender = email.utils.parseaddr(head(first, "From"))
+        for f in b["files"]: f["id"] += 1000 + len(files)
+        for k in ("html", "reply_html"): b[k] = re.sub(r'src="cid:(\d+)"', lambda x: f'src="cid:{int(x[1]) + 1000 + len(files)}"', b[k])
+        out["files"] += b["files"]; out["lost"] += b["lost"]
+        out["forwarded"] = {"attached": True, "from": sender.lower(), "name": name[:200], "text": b["text"], "html": b["html"]}; out["note"] = out["text"]
+    else:
+        source = lines if page else text.replace("\r", "").split("\n")
+        if f := forward_at(source):
+            start, end, sender, name = f
+            out["forwarded"] = {"from": sender, "name": name, "text": tidy("\n".join(re.sub(r"^\s*> ?", "", x) for x in source[end:])), "html": page.render(end, None, ids)[0][:MAX_HTML] if page else ""}
+            out["note"] = tidy("\n".join(source[:start]))
+    return out
+
+
+def tidy(text):
+    return re.sub(r"\n{3,}", "\n\n", text.replace("\x00", "").replace("\r", "")).strip()[:60000]
+
+
+def head(m, k):
+    return re.sub(r"\s+", " ", str(m.get(k, "") or "")).strip()
+
+
+def parse(raw, uid):
+    m = email.message_from_bytes(raw, policy=email.policy.default)
+    h = lambda k: head(m, k)
+    name, sender = email.utils.parseaddr(h("From"))
     # Seul le premier résultat compte : il est posé par notre serveur, les suivants peuvent venir de l'expéditeur
     auth = str((m.get_all("Authentication-Results") or [""])[0])
     auto = h("Auto-Submitted").lower() not in ("", "no") or h("Precedence").lower() in ("bulk", "junk", "list", "auto_reply") or bool(h("List-Id") or h("X-Autoreply") or h("X-Autorespond")) or sender.lower().startswith(("mailer-daemon@", "postmaster@")) or h("Return-Path") == "<>"
@@ -170,8 +320,8 @@ def parse(raw, uid):
         date = int(email.utils.parsedate_to_datetime(h("Date")).timestamp()); date = date if 946684800 <= date <= time.time() + 86400 else int(time.time())
     except (ValueError, TypeError, OverflowError):
         date = int(time.time())
-    return {"uid": uid, "message_id": h("Message-ID")[:250], "references": re.findall(r"<[^<>\s]+>", h("References") + " " + h("In-Reply-To"))[-40:], "from": sender.lower(), "from_name": name[:200], "to": [a for _, a in email.utils.getaddresses([h("To"), h("Cc")])][:50], "subject": h("Subject")[:250], "date": date,
-            "text": re.sub(r"\n{3,}", "\n\n", plain.replace("\x00", "").replace("\r", "")).strip()[:60000], "reply": own_text(plain)[:60000], "files": files, "auto": auto, "dmarc": dmarc(auth)}
+    return {"uid": uid, "message_id": h("Message-ID")[:250], "references": re.findall(r"<[^<>\s]+>", h("References") + " " + h("In-Reply-To"))[-40:], "from": sender.lower(), "from_name": name[:200],
+            "to": [[n[:200], a.lower()] for n, a in email.utils.getaddresses([h("To"), h("Cc")]) if "@" in a][:50], "subject": h("Subject")[:250], "date": date, "auto": auto, "dmarc": dmarc(auth), **body(m)}
 
 
 def main():
@@ -186,7 +336,8 @@ def main():
             for uid in (data[0] or b"").split()[:int(order.get("limit", 10))]:
                 uid = uid.decode(); ok, size = c.uid("FETCH", uid, "(RFC822.SIZE)"); n = re.search(rb"RFC822\.SIZE (\d+)", size[0] if size and isinstance(size[0], bytes) else b"")
                 if n and int(n[1]) > MAX_MESSAGE:
-                    out.append({"uid": uid, "error": "message de plus de 40 Mo"}); continue
+                    ok, top = c.uid("FETCH", uid, "(BODY.PEEK[HEADER])"); raw = next((x[1] for x in top if isinstance(x, tuple)), b"")
+                    out.append({**parse(raw, uid), "error": "message de plus de 40 Mo"}); continue
                 total += int(n[1]) if n else 0
                 if out and total > MAX_BATCH:
                     break  # la suite au prochain passage : tout ceci tient en mémoire côté application

@@ -20,4 +20,5 @@ Dict::Add('EN US', 'English', 'English', [
 	'Class:InboxMessage/Attribute:reason' => 'Reason',
 	'Class:InboxMessage/Attribute:ticket_id' => 'Ticket',
 	'Class:InboxMessage/Attribute:ticket_ref' => 'Reference',
+	'Class:InboxMessage/Attribute:notified_at' => 'Sender informed on',
 ]);

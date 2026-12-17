@@ -151,7 +151,25 @@ Pour utiliser un autre moteur (Ollama sur une machine avec carte graphique, ou s
 
 ## E-mails vers tickets
 
-Menu Configuration > E-mails vers tickets. Une boîte IMAP est relevée chaque minute ; un message devient un ticket, une réponse s'ajoute au bon ticket, les pièces jointes suivent.
+Menu Configuration > E-mails vers tickets. Une boîte IMAP est relevée chaque minute ; un message devient un ticket, une réponse s'ajoute au bon ticket, les pièces jointes suivent. La mise en forme et les images restent à leur place ; scripts, styles et images distantes sont retirés.
+
+**Qui est le demandeur.** L'adresse de l'expéditeur désigne une personne, dans cet ordre :
+
+1. son adresse principale, puis ses « autres adresses » : elles se saisissent sur la fiche de la personne, et la synchronisation avec l'annuaire y ajoute les alias Exchange ;
+2. si l'adresse est inconnue et acceptée, une nouvelle personne, dans l'organisation de son domaine (règle `client.fr = Client SA`) ou dans celle de la boîte ;
+3. une personne désactivée, ou une adresse revendiquée par deux personnes : refus.
+
+Une fiche créée ainsi n'a pas de compte. À la première connexion par l'annuaire ou la connexion unique, le compte est relié à la fiche de même adresse. Si la personne était connue sous une autre adresse, l'onglet Messages propose « Rattacher l'adresse » : ses tickets sont repris et la fiche en double est désactivée.
+
+**Transfert par un technicien.** Le ticket est au nom de l'auteur d'origine, et le mot du technicien va dans le journal privé. Il faut un compte qui ouvre la console, une adresse garantie et un message transféré, dans le corps ou en pièce jointe. Outlook omet parfois l'adresse de l'auteur : le technicien reste alors demandeur. Transférer en pièce jointe évite ce cas.
+
+**Personnes en copie.** Celles qui sont connues, ou d'un domaine accepté, deviennent des contacts du ticket : elles peuvent y répondre, mais pas y inviter d'autres personnes.
+
+**Qui est prévenu.** Trois alertes ferment la boucle : accusé de réception, réponse du demandeur signalée à l'agent, réponse de l'agent envoyée au demandeur et aux personnes en copie. « L'essentiel en un clic », dans Notifications et alertes, les met en service. L'expéditeur des notifications doit être l'adresse d'une boîte relevée. La page signale ce qui manque.
+
+**Avis à l'expéditeur.** Adresse refusée, message de plus de 40 Mo, fichier écarté ou erreur : il reçoit une explication, une fois par jour au plus, et jamais à une adresse que le serveur ne garantit pas. Si son domaine n'a pas de politique DMARC, il peut donc ne rien recevoir ; le journal dit s'il a été prévenu.
+
+**Règles de prudence**
 
 - Écrire dans un ticket existant est réservé au demandeur, à l'agent, à l'équipe et aux contacts liés. Connaître la référence ne suffit pas.
 - Expéditeur inconnu : refusé, accepté selon le domaine, ou créé. Les réponses d'absence, listes et robots sont ignorés ; au-delà de douze messages par heure, l'expéditeur attend.

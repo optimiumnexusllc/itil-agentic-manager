@@ -35,6 +35,10 @@ class DirectorySynchronizer
 			$a[$sField] = mb_substr(self::Value($aEntry, $sAtt), 0, 250);
 		}
 
+		// Exchange note ses alias « smtp:adresse » ; les autres préfixes (SIP, X500…) ne sont pas des adresses e-mail
+		$aMails = array_map(static fn ($s) => strtolower((string) preg_replace('/^smtp:/i', '', trim((string) $s))), (array) ($aEntry[strtolower($aServer['map']['other_emails'])] ?? []));
+		$a['other_emails'] = implode("\n", array_unique(array_filter($aMails, static fn ($s) => $s !== strtolower($a['email']) && !str_ends_with($s, '.onmicrosoft.com') && filter_var($s, FILTER_VALIDATE_EMAIL) !== false)));
+
 		return $a + ['login' => self::Value($aEntry, $aServer['login_attr'])];
 	}
 
@@ -268,7 +272,7 @@ class DirectorySynchronizer
 			$oOrg = (new DBObjectSet($oSearch, [], ['name' => $aPerson['organization']]))->Fetch();
 			$iOrg = $oOrg !== null ? (int) $oOrg->GetKey() : $iOrg;
 		}
-		$aValues = array_filter(array_intersect_key($aPerson, array_flip(['first_name', 'name', 'email', 'phone', 'mobile_phone', 'function', 'employee_number'])), static fn ($s) => $s !== '');
+		$aValues = array_filter(array_intersect_key($aPerson, array_flip(['first_name', 'name', 'email', 'phone', 'mobile_phone', 'function', 'employee_number', 'other_emails'])), static fn ($s) => $s !== '');
 		if ($oPerson === null) {
 			if ($this->bDry) {
 				return null;
@@ -277,6 +281,9 @@ class DirectorySynchronizer
 			$oPerson->DBInsert();
 
 			return $oPerson;
+		}
+		if (isset($aValues['other_emails'])) { // les adresses ajoutées à la main restent
+			$aValues['other_emails'] = implode("\n", array_unique([...array_filter(preg_split('/[\s,;]+/', (string) $oPerson->Get('other_emails'))), ...explode("\n", $aValues['other_emails'])]));
 		}
 		foreach ($aValues as $sKey => $sValue) {
 			if ($oPerson->Get($sKey) !== $sValue) {

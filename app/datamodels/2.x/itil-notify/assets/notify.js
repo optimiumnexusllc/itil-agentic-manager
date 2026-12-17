@@ -135,7 +135,7 @@ document.addEventListener('DOMContentLoaded', () => {
 			v.conditions = v.conditions.filter((c) => model.fields[c.field]);
 			if (v.event === 'threshold' && !model.watches[v.watch]) { v.watch = Object.keys(model.watches)[0] || ''; v.threshold = model.watches[v.watch]?.thresholds[0] || ''; }
 			if (!model.dates[v.date]) v.date = Object.keys(model.dates)[0] || '';
-			const events = Object.fromEntries(Object.entries(B.events).filter(([k]) => (!['state', 'leave'].includes(k) || Object.keys(model.states).length) && (k !== 'threshold' || Object.keys(model.watches).length) && (k !== 'portal' || model.fields.caller_id)));
+			const events = Object.fromEntries(Object.entries(B.events).filter(([k]) => (!['state', 'leave'].includes(k) || Object.keys(model.states).length) && (k !== 'threshold' || Object.keys(model.watches).length) && (!['portal', 'answer'].includes(k) || model.fields.caller_id)));
 			const chat = v.channels.some((c) => !['email', 'app'].includes(c));
 			root.replaceChildren(
 				el('div', { class: 'its-subhead' }, button(T('Toutes les alertes', 'All alerts'), 'ghost', back), el('h2', {}, alert.id ? v.name : T('Nouvelle alerte', 'New alert'))),

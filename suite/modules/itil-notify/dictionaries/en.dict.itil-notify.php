@@ -33,4 +33,5 @@ Dict::Add('EN US', 'English', 'English', [
 	'Class:TriggerOnDelay/Attribute:since' => 'Active since',
 	'Class:TriggerOnDelay/Attribute:hours' => 'Sending hours',
 	'Class:TriggerOnDelay/Attribute:hours+' => 'For example: 1-5 08:00-18:00',
+	'Class:TriggerOnAgentReply' => 'Trigger (answer from support)',
 ]);

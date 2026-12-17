@@ -7,7 +7,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	const clone = (o) => JSON.parse(JSON.stringify(o));
 	const PRESETS = {
 		ad: { port: 636, security: 'ldaps', login_attr: 'sAMAccountName', user_filter: '(&(objectCategory=person)(objectClass=user))', map: { ...B.defaults.map } },
-		openldap: { port: 636, security: 'ldaps', login_attr: 'uid', user_filter: '(objectClass=inetOrgPerson)', map: { ...B.defaults.map, employee_number: 'employeeNumber' } },
+		openldap: { port: 636, security: 'ldaps', login_attr: 'uid', user_filter: '(objectClass=inetOrgPerson)', map: { ...B.defaults.map, employee_number: 'employeeNumber', other_emails: 'mailAlternateAddress' } },
 	};
 
 	function home() {
@@ -70,7 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
 			return root;
 		}
 
-		const mapping = () => form([{ title: T('Attributs de l\'annuaire', 'Directory attributes'), help: T('Laissez vide ce que l\'annuaire ne contient pas.', 'Leave empty what the directory does not hold.'), fields: [f('first_name', T('Prénom', 'First name')), f('name', T('Nom', 'Last name')), f('email', 'E-mail'), f('phone', T('Téléphone', 'Phone')), f('mobile_phone', T('Mobile', 'Mobile')), f('function', T('Fonction', 'Function')), f('employee_number', T('Matricule', 'Employee number')), f('organization', T('Organisation', 'Organization'), 'text', { help: T('Comparée au nom ou au code des organisations ; à défaut, organisation par défaut.', 'Compared with organization names or codes; otherwise the default organization.') })] }], m);
+		const mapping = () => form([{ title: T('Attributs de l\'annuaire', 'Directory attributes'), help: T('Laissez vide ce que l\'annuaire ne contient pas.', 'Leave empty what the directory does not hold.'), fields: [f('first_name', T('Prénom', 'First name')), f('name', T('Nom', 'Last name')), f('email', 'E-mail'), f('phone', T('Téléphone', 'Phone')), f('mobile_phone', T('Mobile', 'Mobile')), f('function', T('Fonction', 'Function')), f('employee_number', T('Matricule', 'Employee number')), f('other_emails', T('Autres adresses e-mail', 'Other email addresses'), 'text', { help: T('Alias de messagerie : un e-mail envoyé depuis l\'un d\'eux est attribué à la bonne personne.', 'Mail aliases: a message sent from one of them is attributed to the right person.') }), f('organization', T('Organisation', 'Organization'), 'text', { help: T('Comparée au nom ou au code des organisations ; à défaut, organisation par défaut.', 'Compared with organization names or codes; otherwise the default organization.') })] }], m);
 
 		function sync() {
 			const out = el('div', { 'aria-live': 'polite' });

@@ -99,9 +99,23 @@ switch ($sAction) {
 		}
 		$oUser = MetaModel::NewObject('UserLocal', ['login' => $a[0], 'password' => $a[1], 'language' => 'FR FR', 'contactid' => (int) $a[2]]);
 		$oLinks = new ormLinkSet('UserLocal', 'profile_list', DBObjectSet::FromScratch('URP_UserProfile'));
-		$oLinks->AddItem(MetaModel::NewObject('URP_UserProfile', ['profileid' => $fnOne("SELECT URP_Profiles WHERE name = 'Portal user'")->GetKey(), 'reason' => 'test']));
+		$oLinks->AddItem(MetaModel::NewObject('URP_UserProfile', ['profileid' => $fnOne("SELECT URP_Profiles WHERE name = :n", ['n' => $a[3] ?? 'Portal user'])->GetKey(), 'reason' => 'test']));
 		$oUser->Set('profile_list', $oLinks);
 		$out = (int) $oUser->DBInsert();
+		break;
+	case 'age_inbox':
+		foreach (ItilSuite\Db::Set('SELECT InboxMessage')->ToArray() as $o) {
+			$o->Set('processed_at', date('Y-m-d H:i:s', time() - 7200));
+			$o->DBUpdate();
+		}
+		break;
+	case 'log_as':
+		UserRights::Login($a[1]);
+		$o = MetaModel::GetObject('UserRequest', (int) $a[0], true, true);
+		$oLog = $o->Get('public_log');
+		$oLog->AddLogEntry('<p>'.$a[2].'</p>');
+		$o->Set('public_log', $oLog);
+		$o->DBUpdate();
 		break;
 	case 'find':
 		$o = $fnOne($a[0]);

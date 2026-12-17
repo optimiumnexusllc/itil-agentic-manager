@@ -31,7 +31,7 @@ Sur téléphone :
 | ![E-mails vers tickets](docs/images/27messages.png) | ![Connexion unique](docs/images/28connexion.png) |
 | ![Annonces](docs/images/20services.png) | ![Signalements NIS2](docs/images/26nis2.png) |
 | ![Marque blanche](docs/images/4marque.png) | ![Échéances](docs/images/5echeances.png) |
-| ![Tableau de bord CMDB](docs/images/3cmdb.png) | |
+| ![Tableau de bord CMDB](docs/images/3cmdb.png) | ![Ticket né d'un e-mail](docs/images/30ticket-email.png) |
 
 </details>
 
@@ -44,7 +44,7 @@ Captures prises sur des données d'exemple ; le réseau découvert est celui, si
 | Module | Ce qu'il fait |
 |---|---|
 | Nouvelle demande | décrire son besoin, catégorie et réponses proposées pendant la saisie, pièces jointes, suivi ; questions propres à chaque catégorie ; s'installe comme une application sur téléphone |
-| E-mails vers tickets | une ou plusieurs boîtes IMAP (Microsoft 365 et Google par OAuth compris) : un message ouvre un ticket, une réponse s'y ajoute, les pièces jointes suivent ; expéditeurs inconnus, usurpés ou automatiques filtrés |
+| E-mails vers tickets | une ou plusieurs boîtes IMAP (Microsoft 365 et Google par OAuth compris) : un message ouvre un ticket, une réponse s'y ajoute, mise en forme, images et pièces jointes suivent ; alias, transferts par un technicien et personnes en copie reconnus ; demandeur et agent prévenus de chaque réponse ; expéditeurs inconnus, usurpés ou automatiques filtrés |
 | État des services | pannes et maintenances annoncées sur une page d'état, publique si vous le voulez, et en bandeau sur la page de demande |
 | Satisfaction | une question une heure après la résolution, réponse en un geste ; l'agent est prévenu d'une mauvaise note |
 | Assistant Teams | mentionné dans une équipe, il cite la FAQ et les pannes connues et prépare la demande |

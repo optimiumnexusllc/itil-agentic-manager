@@ -15,7 +15,7 @@ class DirectoryStore
 		'label' => '', 'type' => 'ad', 'host' => '', 'port' => 636, 'security' => 'ldaps', 'verify' => true, 'ca_file' => '',
 		'bind_dn' => '', 'bind_pwd' => '', 'base_dn' => '', 'login_attr' => 'sAMAccountName',
 		'user_filter' => '(&(objectCategory=person)(objectClass=user))',
-		'map' => ['first_name' => 'givenName', 'name' => 'sn', 'email' => 'mail', 'phone' => 'telephoneNumber', 'mobile_phone' => 'mobile', 'function' => 'title', 'employee_number' => 'employeeID', 'organization' => ''],
+		'map' => ['first_name' => 'givenName', 'name' => 'sn', 'email' => 'mail', 'phone' => 'telephoneNumber', 'mobile_phone' => 'mobile', 'function' => 'title', 'employee_number' => 'employeeID', 'organization' => '', 'other_emails' => 'proxyAddresses'],
 		'groups' => [], 'default_profiles' => [], 'org_id' => 0, 'language' => 'FR FR',
 		'jit' => true, 'sync' => false, 'interval' => 6, 'manage_profiles' => true, 'deactivate' => true, 'guard' => 20,
 	];
@@ -24,7 +24,7 @@ class DirectoryStore
 	{
 		$aServers = Config::Get(self::MODULE, 'servers', []);
 
-		return array_map(static fn ($a) => array_merge(self::DEFAULTS, $a), is_array($aServers) ? $aServers : []);
+		return array_map(static fn ($a) => ['map' => (array) ($a['map'] ?? []) + self::DEFAULTS['map']] + array_merge(self::DEFAULTS, $a), is_array($aServers) ? $aServers : []);
 	}
 
 	public static function Get(string $sId): array

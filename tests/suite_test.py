@@ -158,7 +158,7 @@ def modify(ldif):
 
 def directory(s, ids, d):
     print("Annuaire"); M = "itil-directory"
-    conf = dict(label="Annuaire de test", type="openldap", host=HOST, port=LDAPS, security="ldaps", verify=True, bind_dn="cn=lecture,dc=suite,dc=test", bind_pwd="Lire-123", base_dn="dc=suite,dc=test", login_attr="uid", user_filter="(objectClass=inetOrgPerson)",
+    conf = dict(label="Annuaire de test", type="openldap", host=HOST, port=LDAPS, security="ldaps", verify=True, bind_dn="cn=lecture,dc=suite,dc=test", bind_pwd="Lire-123", base_dn="dc=suite,dc=test", login_attr="uid", user_filter="(objectClass=inetOrgPerson)", map={"other_emails": "description"},
                 default_profiles=["Portal user"], groups=[{"dn": "cn=techniciens,dc=suite,dc=test", "profiles": ["Support Agent"]}], org_id=ids["org"], language="FR FR")
     r = s.ok(M, "test", server=conf)
     check([x["ok"] for x in r["steps"]] == [True, False] and "Autorite de test" in r["steps"][1]["detail"], "certificat d'une autorité inconnue refusé et expliqué", str(r["steps"]))
@@ -178,6 +178,8 @@ def directory(s, ids, d):
     check(php("credentials", "u1", "Secret-1-Ab!") and not php("credentials", "u1", "faux"), "connexion à l'application avec le mot de passe de l'annuaire")
     check("ibo-navigation-menu" in Session("u1", "Secret-1-Ab!").home, "session ouverte dans la console")
     check(s.ok(M, "sync", id=i)["updated"] == [], "second passage sans changement")
+    two = php("user", "u2")["contact"]; php("set", "Person", two, "other_emails", "main@perso.test"); modify("dn: uid=u2,ou=gens,dc=suite,dc=test\nchangetype: modify\nadd: description\ndescription: SMTP:u2@suite.test\ndescription: smtp:U2.alias@suite.test\ndescription: SIP:u2@suite.test\n"); s.ok(M, "sync", id=i)
+    check(php("get", "Person", two, "other_emails")["other_emails"] == "main@perso.test\nu2.alias@suite.test" and s.ok(M, "sync", id=i)["updated"] == [], "alias de messagerie repris, adresses ajoutées à la main gardées", str(php("get", "Person", two, "other_emails")))
     modify("dn: uid=u9,ou=gens,dc=suite,dc=test\nchangetype: delete\n\ndn: cn=techniciens,dc=suite,dc=test\nchangetype: modify\ndelete: member\nmember: uid=u1,ou=gens,dc=suite,dc=test\n\ndn: uid=u3,ou=gens,dc=suite,dc=test\nchangetype: modify\nreplace: mail\nmail: nouveau@suite.test\n")
     r = s.ok(M, "sync", id=i); check(r["disabled"] == ["u9"] and php("user", "u9")["status"] == "disabled" and php("user", "u1")["profiles"] == ["Portal user"] and php("user", "u3")["email"] == "nouveau@suite.test", "départ, changement de groupe et d'adresse répercutés")
     modify("dn: uid=u9,ou=gens,dc=suite,dc=test\nchangetype: add\nobjectClass: inetOrgPerson\nuid: u9\ncn: u9\nsn: Nom9\n")

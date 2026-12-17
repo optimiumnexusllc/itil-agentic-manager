@@ -9,7 +9,7 @@ SetupWebPage::AddModule(
 		'dependencies' => ['itil-suite-base/1.0.0', 'itil-request/1.0.0'],
 		'mandatory' => false,
 		'visible' => true,
-		'datamodel' => ['src/Inbox.php', 'src/InboxProcess.php'],
+		'datamodel' => ['src/People.php', 'src/Content.php', 'src/Inbox.php', 'src/InboxProcess.php'],
 		'webservice' => [],
 		'data.struct' => [],
 		'data.sample' => [],

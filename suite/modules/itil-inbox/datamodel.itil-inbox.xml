@@ -73,6 +73,11 @@
           <default_value></default_value>
           <is_null_allowed>true</is_null_allowed>
         </field>
+        <field id="notified_at" xsi:type="AttributeDateTime">
+          <sql>notified_at</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
         <field id="ticket_id" xsi:type="AttributeExternalKey">
           <sql>ticket_id</sql>
           <target_class>Ticket</target_class>
@@ -101,6 +106,7 @@
                     <item id="processed_at"><rank>50</rank></item>
                     <item id="outcome"><rank>60</rank></item>
                     <item id="reason"><rank>70</rank></item>
+                    <item id="notified_at"><rank>75</rank></item>
                     <item id="ticket_id"><rank>80</rank></item>
                     <item id="message_id"><rank>90</rank></item>
                   </items>

@@ -194,6 +194,52 @@
         </list>
       </presentation>
     </class>
+    <class id="TriggerOnAgentReply" _delta="define">
+      <parent>TriggerOnObject</parent>
+      <properties>
+        <category>grant_by_profile,core/cmdb,application</category>
+        <abstract>false</abstract>
+        <key_type>autoincrement</key_type>
+        <db_table>itil_trigger_onagentreply</db_table>
+        <db_key_field>id</db_key_field>
+        <db_final_class_field/>
+        <naming>
+          <attributes>
+            <attribute id="description"/>
+          </attributes>
+        </naming>
+        <style>
+          <icon>../../images/icons/icons8-mailing.svg</icon>
+        </style>
+        <reconciliation>
+          <attributes>
+            <attribute id="description"/>
+          </attributes>
+        </reconciliation>
+      </properties>
+      <fields/>
+      <methods/>
+      <presentation>
+        <details>
+          <items>
+            <item id="description"><rank>10</rank></item>
+            <item id="target_class"><rank>20</rank></item>
+            <item id="filter"><rank>30</rank></item>
+            <item id="action_list"><rank>90</rank></item>
+          </items>
+        </details>
+        <search>
+          <items>
+            <item id="description"><rank>10</rank></item>
+          </items>
+        </search>
+        <list>
+          <items>
+            <item id="target_class"><rank>10</rank></item>
+          </items>
+        </list>
+      </presentation>
+    </class>
     <class id="NotifyFiring" _delta="define">
       <parent>cmdbAbstractObject</parent>
       <properties>

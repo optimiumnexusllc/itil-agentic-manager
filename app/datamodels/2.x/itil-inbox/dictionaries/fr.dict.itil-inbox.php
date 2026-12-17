@@ -20,4 +20,5 @@ Dict::Add('FR FR', 'French', 'Français', [
 	'Class:InboxMessage/Attribute:reason' => 'Motif',
 	'Class:InboxMessage/Attribute:ticket_id' => 'Ticket',
 	'Class:InboxMessage/Attribute:ticket_ref' => 'Référence',
+	'Class:InboxMessage/Attribute:notified_at' => 'Expéditeur prévenu le',
 ]);

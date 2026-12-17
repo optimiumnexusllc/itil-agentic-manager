@@ -1,5 +1,33 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <itop_design xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" version="3.3">
+  <classes>
+    <class id="Person">
+      <fields>
+        <field id="other_emails" xsi:type="AttributeText" _delta="define">
+          <sql>other_emails</sql>
+          <default_value></default_value>
+          <is_null_allowed>true</is_null_allowed>
+        </field>
+      </fields>
+      <presentation>
+        <details>
+          <items>
+            <item id="col:col2">
+              <items>
+                <item id="fieldset:Person:notifiy">
+                  <items>
+                    <item id="other_emails" _delta="define">
+                      <rank>15</rank>
+                    </item>
+                  </items>
+                </item>
+              </items>
+            </item>
+          </items>
+        </details>
+      </presentation>
+    </class>
+  </classes>
   <menus>
     <menu id="ItilCockpit" xsi:type="WebPageMenuNode" _delta="define">
       <rank>5</rank>
